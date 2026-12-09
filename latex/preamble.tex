@@ -1,0 +1,200 @@
+% ============================================================================
+% preamble.tex — Cấu hình trình bày khớp chính xác file
+% DATN-GeoAI-Flood-Chuong-1-den-5.docx (A4, lề 2,54 cm, Times New Roman 12pt)
+% Hỗ trợ biên dịch cả pdfLaTeX (mặc định Overleaf) và XeLaTeX / LuaLaTeX
+% ============================================================================
+
+% --- 1. Khổ giấy A4 & lề trang khớp Word (top/bottom/left/right = 2,54 cm = 1in) ---
+\usepackage[
+  a4paper,
+  top=2.54cm,
+  bottom=2.54cm,
+  left=2.54cm,
+  right=2.54cm,
+  footskip=1.25cm
+]{geometry}
+
+% --- 2. Font Times New Roman + Tiếng Việt (hỗ trợ cả pdfLaTeX & XeLaTeX/LuaLaTeX) ---
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T5]{fontenc}
+  \usepackage[vietnamese]{babel}
+  \usepackage{tgtermes}        % TeX Gyre Termes (tương đương Times New Roman, đủ dấu T5)
+  \usepackage{tgheros}         % Sans-serif đồng bộ
+  \usepackage{tgcursor}        % Monospace đồng bộ (tương đương Courier New)
+\else
+  \usepackage{fontspec}
+  \usepackage{polyglossia}
+  \setdefaultlanguage{vietnamese}
+  \IfFontExistsTF{Times New Roman}{%
+    \setmainfont{Times New Roman}%
+  }{%
+    \setmainfont{TeX Gyre Termes}%
+  }
+  \IfFontExistsTF{Courier New}{%
+    \setmonofont[Scale=0.90]{Courier New}%
+  }{%
+    \setmonofont[Scale=0.90]{TeX Gyre Cursor}%
+  }
+\fi
+
+% --- 3. Toán học, hình ảnh, bảng biểu, liên kết ---
+\usepackage{amsmath,amssymb,amsfonts,mathtools}
+\usepackage{graphicx}
+\usepackage{float}             % Đặt hình [H] đúng vị trí như trong file Word
+\usepackage{array}
+\usepackage{longtable}         % Bảng tự ngắt trang mượt & lặp dòng tiêu đề
+\usepackage[table]{xcolor}     % Tự động nạp colortbl theo đúng thứ tự
+\usepackage{enumitem}
+\usepackage{fancyvrb}          % Khối mã / cây thư mục gọn gàng
+\usepackage{titlesec}
+\usepackage{xurl}              % Tự ngắt dòng URL dài không tràn lề
+\usepackage[
+  hidelinks,
+  unicode,
+  bookmarks=true,
+  bookmarksopen=true,
+  bookmarksnumbered=false
+]{hyperref}
+
+% --- 4. Bảng màu chuẩn khớp file Word ---
+\definecolor{tableheader}{HTML}{D9D9D9}      % Nền tiêu đề bảng (#D9D9D9)
+\definecolor{tableheaderlight}{HTML}{F2F2F2} % Nền tiêu đề bảng nhẹ Chương 4 (#F2F2F2)
+\definecolor{tableborder}{HTML}{808080}      % Viền bảng 0.5pt xám trung tính
+\definecolor{codebg}{HTML}{F7F7F7}           % Nền hộp cây thư mục
+
+% --- 5. Đánh số trang giữa chân trang (khớp word/footer1.xml) ---
+\pagestyle{plain}
+\pagenumbering{arabic}
+
+% --- 6. Căn lề đoạn văn, giãn dòng & danh sách khớp file Word ---
+\setlength{\parindent}{0pt}                  % Không thụt đầu dòng (giống file docx)
+\setlength{\parskip}{7pt plus 2pt minus 1pt} % Khoảng cách sau đoạn ~8pt
+\linespread{1.15}                            % Giãn dòng ~1.15 (khớp auto của Word)
+\emergencystretch=2.5em                      % Tránh tràn lề ở từ/định danh dài
+\clubpenalty=10000                           % Hạn chế dòng mồ côi
+\widowpenalty=10000
+
+\setlist[itemize]{
+  leftmargin=1.8em,
+  itemsep=3pt,
+  parsep=0pt,
+  topsep=3pt,
+  partopsep=0pt
+}
+\setlist[enumerate]{
+  leftmargin=2.0em,
+  itemsep=3pt,
+  parsep=0pt,
+  topsep=3pt,
+  partopsep=0pt
+}
+
+% --- 7. Kiểu bảng chuẩn khớp file Word (viền mảnh 0.5pt, giãn hàng thoáng) ---
+\arrayrulecolor{tableborder}
+\setlength{\arrayrulewidth}{0.5pt}
+\renewcommand{\arraystretch}{1.28}
+\setlength{\LTpre}{6pt}
+\setlength{\LTpost}{8pt}
+
+% --- 8. Hệ thống tiêu đề khớp tuyệt đối styles.xml của file Word ---
+%   Title    : 16pt, Bold, Căn giữa, spaceBelow 15pt, ngắt trang mới (mặc định)
+%   Heading 1: 15pt, Bold, Trái, before 18pt, after 9pt
+%   Heading 2: 13.5pt, Bold, Trái, before 14pt, after 7pt
+%   Heading 3: 12.5pt, Bold, Trái, before 11pt, after 6pt
+%   Heading 4: 12pt, Bold Italic, Trái, before 9pt, after 5pt
+
+\titleformat{\section}
+  {\fontsize{15}{19}\selectfont\bfseries\raggedright}{}{0pt}{}
+\titlespacing*{\section}{0pt}{18pt}{9pt}
+
+\titleformat{\subsection}
+  {\fontsize{13.5}{17}\selectfont\bfseries\raggedright}{}{0pt}{}
+\titlespacing*{\subsection}{0pt}{14pt}{7pt}
+
+\titleformat{\subsubsection}
+  {\fontsize{12.5}{16}\selectfont\bfseries\raggedright}{}{0pt}{}
+\titlespacing*{\subsubsection}{0pt}{11pt}{6pt}
+
+\titleformat{\paragraph}[block]
+  {\fontsize{12}{15}\selectfont\bfseries\itshape\raggedright}{}{0pt}{}
+\titlespacing*{\paragraph}{0pt}{9pt}{5pt}
+
+\makeatletter
+\newcommand{\chaptertitle}[2][pagebreak]{%
+  \def\tempopt{#1}%
+  \def\nopbopt{nopagebreak}%
+  \ifx\tempopt\nopbopt
+    \par\addvspace{16pt}%
+  \else
+    \clearpage
+  \fi
+  \phantomsection
+  \addcontentsline{toc}{section}{#2}%
+  \begingroup
+    \centering
+    \fontsize{16}{21}\selectfont\bfseries
+    #2\par
+  \endgroup
+  \vspace{10pt}\@afterheading
+}
+\makeatother
+
+\newcommand{\secHone}[1]{%
+  \phantomsection
+  \addcontentsline{toc}{section}{#1}%
+  \section*{#1}%
+}
+\newcommand{\secHtwo}[1]{%
+  \phantomsection
+  \addcontentsline{toc}{subsection}{#1}%
+  \subsection*{#1}%
+}
+\newcommand{\secHthree}[1]{%
+  \phantomsection
+  \addcontentsline{toc}{subsubsection}{#1}%
+  \subsubsection*{#1}%
+}
+\newcommand{\secHfour}[1]{%
+  \phantomsection
+  \paragraph*{#1}%
+}
+
+% --- 9. Chú thích Hình ảnh khớp file Word (11pt, in nghiêng, căn giữa) ---
+\newcommand{\docfigcaption}[1]{%
+  \par\vspace{4pt}%
+  \phantomsection
+  \addcontentsline{lof}{figure}{#1}%
+  {\centering\fontsize{11}{14}\selectfont\itshape #1\par}%
+  \vspace{2pt}%
+}
+
+% --- 10. Khối mã / cây thư mục (mục 5.6.2) ---
+\DefineVerbatimEnvironment{codeblock}{Verbatim}{
+  fontsize=\fontsize{10}{12.5}\selectfont,
+  frame=single,
+  rulecolor=\color{tableborder},
+  framesep=6pt,
+  xleftmargin=4pt,
+  xrightmargin=4pt
+}
+
+% --- 11. Môi trường Tài liệu tham khảo chuẩn IEEE (hanging indent 28pt) ---
+\newenvironment{ieeerefs}{%
+  \begingroup
+  \setlength{\parskip}{5pt}%
+  \setlength{\leftskip}{28pt}%
+  \setlength{\parindent}{-28pt}%
+  \fontsize{12}{15}\selectfont
+}{%
+  \par\endgroup
+}
+\newcommand{\refitem}{\par}
+
+% --- 12. Tiêu đề Mục lục / Danh mục tiếng Việt (khi bật TOC sau này) ---
+\AtBeginDocument{%
+  \renewcommand{\contentsname}{MỤC LỤC}%
+  \renewcommand{\listfigurename}{DANH MỤC HÌNH ẢNH}%
+  \renewcommand{\listtablename}{DANH MỤC BẢNG BIỂU}%
+}
