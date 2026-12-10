@@ -1,0 +1,628 @@
+\chaptertitle{CHƯƠNG 5: XÂY DỰNG ỨNG DỤNG PHÂN TÍCH TÁC ĐỘNG NGẬP LỤT}
+
+Chương này trình bày thiết kế ứng dụng web geoai-flood-app. Luồng dự kiến nhận khu vực do người dùng chọn, chạy mô hình trên ảnh PlanetScope và chồng lớp vùng nước với dữ liệu địa hình, công trình và đường giao thông để ước tính tác động.
+
+Nội dung chương gồm: yêu cầu của hệ thống, các ca sử dụng (use case) và kịch bản chức năng, kiến trúc tổng thể, sơ đồ triển khai, các sơ đồ tuần tự và hoạt động, thiết kế dữ liệu và lớp, giao diện lập trình (API), và phần thử nghiệm, đánh giá.
+
+Các kết quả thử nghiệm định lượng và ảnh chụp giao diện thực tế sẽ được cập nhật tương ứng theo phiên bản triển khai.
+
+\secHtwo{5.1. Yêu cầu của hệ thống}
+
+\secHthree{5.1.1. Bài toán đặt ra cho phần mềm}
+
+Ứng dụng phải giải quyết một bài toán thực tế. Khi một trận lũ xảy ra ở một khu vực, người dùng cần trả lời nhanh ba câu hỏi:
+
+\begin{enumerate}
+
+  \item \textbf{Nước đang ngập ở đâu?} Đây là đầu ra của mô hình phân đoạn.
+
+  \item \textbf{Ngập sâu khoảng bao nhiêu?} Câu hỏi này được ước lượng bằng mô hình số độ cao (DEM).
+
+  \item \textbf{Những công trình, tuyến đường nào bị ảnh hưởng?} Câu hỏi này được trả lời bằng cách chồng lớp vùng ngập lên dữ liệu công trình Overture Maps và OpenStreetMap.
+
+\end{enumerate}
+
+\secHthree{5.1.2. Yêu cầu chức năng}
+
+{
+\fontsize{11}{13.5}\selectfont
+\setlength{\tabcolsep}{5.0pt}
+\phantomsection\addcontentsline{lot}{table}{Bảng 5.1. Yêu cầu chức năng.}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.0894\textwidth - 2\tabcolsep - 1.550\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.9106\textwidth - 2\tabcolsep - 1.550\arrayrulewidth\relax}|}
+\multicolumn{2}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 5.1. Yêu cầu chức năng.}} \\[4pt]
+\hline
+\rowcolor{tableheader}
+\textbf{Mã} & \textbf{Yêu cầu} \\ \hline
+\endfirsthead
+\multicolumn{2}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 5.1. (tiếp theo)} \\[3pt]
+\hline
+\rowcolor{tableheader}
+\textbf{Mã} & \textbf{Yêu cầu} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+FR1 & Hiển thị bản đồ nền và ảnh vệ tinh PlanetScope của khu vực quan tâm \\ \hline
+FR2 & Cho phép người dùng vẽ hoặc chọn vùng quan tâm (Area of Interest, AOI) trên bản đồ \\ \hline
+FR3 & Cho phép chọn ảnh vệ tinh đầu vào (theo ngày hoặc theo kỳ basemap) và chọn mô hình (ClayV1.5 UNet Hybrid, ResNet34-UNet) \\ \hline
+FR4 & Gửi yêu cầu phân tích, xử lý bất đồng bộ (asynchronous) và cho phép theo dõi tiến trình \\ \hline
+FR5 & Chạy mô hình phân đoạn trên GPU từ xa và nhận lại mask nước dạng GeoTIFF \\ \hline
+FR6 & Kết hợp mask nước với DEM và dữ liệu công trình, đường giao thông để xác định đối tượng bị ảnh hưởng \\ \hline
+FR7 & Hiển thị kết quả trên bản đồ (lớp vùng ngập, lớp công trình bị ảnh hưởng) và bảng thống kê \\ \hline
+FR8 & Xuất kết quả: mask GeoTIFF, vùng ngập và công trình dạng GeoJSON, thống kê dạng CSV \\ \hline
+FR9 & Lưu và xem lại lịch sử các lần phân tích \\ \hline
+FR10 & Quản trị: quản lý GPU engine, kiểm tra trạng thái, quản lý dữ liệu nền \\ \hline
+\end{longtable}
+}
+
+\secHthree{5.1.3. Yêu cầu phi chức năng}
+
+{
+\fontsize{11}{13.5}\selectfont
+\setlength{\tabcolsep}{5.0pt}
+\phantomsection\addcontentsline{lot}{table}{Bảng 5.2. Yêu cầu phi chức năng.}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.2040\textwidth - 2\tabcolsep - 1.550\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.7960\textwidth - 2\tabcolsep - 1.550\arrayrulewidth\relax}|}
+\multicolumn{2}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 5.2. Yêu cầu phi chức năng.}} \\[4pt]
+\hline
+\rowcolor{tableheader}
+\textbf{Nhóm} & \textbf{Yêu cầu} \\ \hline
+\endfirsthead
+\multicolumn{2}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 5.2. (tiếp theo)} \\[3pt]
+\hline
+\rowcolor{tableheader}
+\textbf{Nhóm} & \textbf{Yêu cầu} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+Hiệu năng & Một AOI cỡ vài chục km$^2$ phải được phân tích trong vài phút. Giao diện không bị treo trong thời gian chờ nhờ cơ chế xử lý bất đồng bộ. \\ \hline
+Sẵn sàng (availability) & Không phụ thuộc vào một GPU duy nhất. Khi một engine (Kaggle, Colab, VM thuê) ngừng hoạt động, hệ thống tự chuyển sang engine khác. \\ \hline
+Bảo mật & GPU engine không mở cổng ra Internet công khai. Mọi truy cập đi qua Cloudflare Zero Trust. Thông tin bí maskm trong file cấu hình không đưa lên kho mã. \\ \hline
+Chi phí & Tận dụng GPU T4 miễn phí hoặc chi phí thấp. Máy chủ web và cơ sở dữ liệu dùng hạ tầng Oracle Cloud sẵn có. \\ \hline
+Dễ triển khai & Mỗi thành phần (backend, frontend, gpu-node) khởi động bằng \textbf{một} script start.sh. Mã GPU node chạy trực tiếp trong notebook Colab hoặc Kaggle. \\ \hline
+Mở rộng & Thêm mô hình mới hoặc engine mới chỉ cần sửa cấu hình, không phải sửa mã. \\ \hline
+\end{longtable}
+}
+
+\secHtwo{5.2. Phân tích ca sử dụng}
+
+\secHthree{5.2.1. Tác nhân}
+
+{
+\fontsize{11}{13.5}\selectfont
+\setlength{\tabcolsep}{5.0pt}
+\phantomsection\addcontentsline{lot}{table}{Bảng 5.3. Các tác nhân (actor) của hệ thống.}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.2632\textwidth - 2\tabcolsep - 1.550\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.7368\textwidth - 2\tabcolsep - 1.550\arrayrulewidth\relax}|}
+\multicolumn{2}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 5.3. Các tác nhân (actor) của hệ thống.}} \\[4pt]
+\hline
+\rowcolor{tableheader}
+\textbf{Tác nhân} & \textbf{Mô tả} \\ \hline
+\endfirsthead
+\multicolumn{2}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 5.3. (tiếp theo)} \\[3pt]
+\hline
+\rowcolor{tableheader}
+\textbf{Tác nhân} & \textbf{Mô tả} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+Người dùng (User) & Cán bộ phân tích, người làm công tác ứng phó thiên tai. Thực hiện phân tích và xem kết quả. \\ \hline
+Quản trị viên (Admin) & Người vận hành hệ thống: quản lý GPU engine, dữ liệu nền, tài khoản. \\ \hline
+GPU Engine & Tác nhân hệ thống: máy GPU từ xa (Kaggle, Colab, VM thuê) chạy mô hình phân đoạn. \\ \hline
+Nguồn dữ liệu ngoài & Tác nhân hệ thống: Planet (ảnh), USGS 3DEP (DEM), Overture Maps và OSM (công trình, đường). \\ \hline
+\end{longtable}
+}
+
+\secHthree{5.2.2. Sơ đồ ca sử dụng tổng quát}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{images/chuong-5/hinh-5-1.png}
+\docfigcaption{Hình 5.1. Sơ đồ ca sử dụng tổng quát. Đường nét đứt biểu diễn quan hệ include/extend.}
+\end{figure}
+
+Ca sử dụng trung tâm là \textbf{``Chạy phân tích ngập''} (UC4). Ca này bao gồm (include) việc chọn AOI, chọn ảnh và mô hình, và kích hoạt suy luận trên GPU Engine. Các ca sử dụng còn lại xoay quanh việc chuẩn bị đầu vào và khai thác kết quả của UC4.
+
+\secHthree{5.2.3. Kịch bản chức năng}
+
+{
+\fontsize{11}{13.5}\selectfont
+\setlength{\tabcolsep}{5.0pt}
+\phantomsection\addcontentsline{lot}{table}{Bảng 5.4. Kịch bản ca sử dụng ``Chạy phân tích ngập'' (UC4).}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.1990\textwidth - 2\tabcolsep - 1.550\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.8010\textwidth - 2\tabcolsep - 1.550\arrayrulewidth\relax}|}
+\multicolumn{2}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 5.4. Kịch bản ca sử dụng ``Chạy phân tích ngập'' (UC4).}} \\[4pt]
+\hline
+\rowcolor{tableheader}
+\textbf{Mục} & \textbf{Nội dung} \\ \hline
+\endfirsthead
+\multicolumn{2}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 5.4. (tiếp theo)} \\[3pt]
+\hline
+\rowcolor{tableheader}
+\textbf{Mục} & \textbf{Nội dung} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+Tác nhân & Người dùng; GPU Engine (thứ cấp) \\ \hline
+Mô tả & Người dùng yêu cầu hệ thống xác định vùng ngập và đối tượng bị ảnh hưởng trong một AOI \\ \hline
+Tiền điều kiện & Người dùng đã đăng nhập. Khu vực có ảnh PlanetScope 4 kênh, DEM và dữ liệu Overture trong kho dữ liệu. Có ít nhất một GPU engine đang hoạt động. \\ \hline
+Luồng chính & 1. Người dùng vẽ AOI trên bản đồ. 2. Người dùng chọn ảnh vệ tinh (ngày hoặc kỳ basemap) và chọn mô hình; mặc định là ClayV1.5 UNet Hybrid (có thể chuyển sang ResNet34-UNet ngưỡng 0,50). 3. Người dùng nhấn ``Phân tích''. 4. Hệ thống kiểm tra AOI (diện tích, có dữ liệu), tạo bản ghi phân tích với trạng thái queued, trả mã phân tích. 5. Hệ thống cắt ảnh theo AOI, chọn một GPU engine đang hoạt động, gửi ảnh. 6. GPU engine cắt tile, chạy mô hình, ghép kết quả, trả mask nước. 7. Hệ thống kết hợp mask với DEM và dữ liệu công trình, tính thống kê, lưu kết quả, chuyển trạng thái sang done. 8. Giao diện hiển thị lớp vùng ngập và bảng thống kê. \\ \hline
+Luồng thay thế & 4a. AOI quá lớn hoặc ngoài vùng có dữ liệu: hệ thống báo lỗi, không tạo phân tích. 5a. Engine được chọn không phản hồi: hệ thống thử engine kế tiếp trong danh sách. 5b. Không còn engine nào hoạt động: phân tích chuyển sang failed, kèm thông báo ``Không có GPU khả dụng''. 6a. Lỗi khi suy luận: ghi log, phân tích chuyển sang failed. \\ \hline
+Hậu điều kiện & Có một bản ghi phân tích trạng thái done, kèm file mask, file GeoJSON và thống kê, xem lại được trong lịch sử. \\ \hline
+\end{longtable}
+}
+
+{
+\fontsize{11}{13.5}\selectfont
+\setlength{\tabcolsep}{5.0pt}
+\phantomsection\addcontentsline{lot}{table}{Bảng 5.5. Kịch bản ca sử dụng ``Xem thống kê tác động'' (UC7).}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.1990\textwidth - 2\tabcolsep - 1.550\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.8010\textwidth - 2\tabcolsep - 1.550\arrayrulewidth\relax}|}
+\multicolumn{2}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 5.5. Kịch bản ca sử dụng ``Xem thống kê tác động'' (UC7).}} \\[4pt]
+\hline
+\rowcolor{tableheader}
+\textbf{Mục} & \textbf{Nội dung} \\ \hline
+\endfirsthead
+\multicolumn{2}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 5.5. (tiếp theo)} \\[3pt]
+\hline
+\rowcolor{tableheader}
+\textbf{Mục} & \textbf{Nội dung} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+Tác nhân & Người dùng \\ \hline
+Tiền điều kiện & Có phân tích ở trạng thái done \\ \hline
+Luồng chính & 1. Người dùng mở một phân tích (vừa chạy xong, hoặc từ lịch sử). 2. Hệ thống hiển thị: tổng diện tích ngập (km$^2$), độ sâu ngập ước tính (trung bình, lớn nhất), số công trình bị ảnh hưởng, tổng chiều dài đường bị ngập. 3. Người dùng nhấn vào một công trình trên bản đồ để xem chi tiết: loại công trình, độ sâu ước tính tại vị trí đó. 4. Người dùng có thể bật/tắt các lớp: ảnh gốc, vùng ngập, công trình, đường. \\ \hline
+Luồng thay thế & 2a. Khu vực không có dữ liệu công trình: chỉ hiển thị diện tích ngập, kèm cảnh báo thiếu dữ liệu. \\ \hline
+Hậu điều kiện & Không thay đổi dữ liệu \\ \hline
+\end{longtable}
+}
+
+{
+\fontsize{11}{13.5}\selectfont
+\setlength{\tabcolsep}{5.0pt}
+\phantomsection\addcontentsline{lot}{table}{Bảng 5.6. Kịch bản ca sử dụng ``Quản lý GPU engine'' (UC10).}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.1990\textwidth - 2\tabcolsep - 1.550\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.8010\textwidth - 2\tabcolsep - 1.550\arrayrulewidth\relax}|}
+\multicolumn{2}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 5.6. Kịch bản ca sử dụng ``Quản lý GPU engine'' (UC10).}} \\[4pt]
+\hline
+\rowcolor{tableheader}
+\textbf{Mục} & \textbf{Nội dung} \\ \hline
+\endfirsthead
+\multicolumn{2}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 5.6. (tiếp theo)} \\[3pt]
+\hline
+\rowcolor{tableheader}
+\textbf{Mục} & \textbf{Nội dung} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+Tác nhân & Quản trị viên \\ \hline
+Tiền điều kiện & Quản trị viên đã đăng nhập. GPU node đã chạy và có tunnel Cloudflare. \\ \hline
+Luồng chính & 1. Quản trị viên mở trang quản lý engine. 2. Hệ thống hiển thị danh sách engine (Kaggle, Colab, VM thuê) kèm trạng thái, mô hình đã nạp, GPU và thời điểm kiểm tra gần nhất. 3. Quản trị viên thêm engine mới (tên, địa chỉ tunnel, thứ tự ưu tiên) hoặc tạm ngưng một engine. 4. Quản trị viên nhấn ``Kiểm tra'', hệ thống gọi /health của engine và cập nhật trạng thái. \\ \hline
+Luồng thay thế & 4a. Engine không phản hồi trong thời gian chờ: đánh dấu offline. \\ \hline
+Hậu điều kiện & Danh sách engine và trạng thái được cập nhật \\ \hline
+\end{longtable}
+}
+
+\secHtwo{5.3. Kiến trúc hệ thống}
+
+\secHthree{5.3.1. Các quyết định thiết kế chính}
+
+Kiến trúc hệ thống xuất phát từ một ràng buộc thực tế: \textbf{máy chủ web không có GPU, còn GPU thì không cố định}. GPU T4 miễn phí trên Kaggle và Colab chỉ tồn tại trong một phiên làm việc có giới hạn thời gian. Vì vậy hệ thống được tách thành hai phần độc lập:
+
+\begin{itemize}
+
+  \item \textbf{Phần cố định} chạy trên một máy ảo Oracle Cloud: giao diện web, backend, cơ sở dữ liệu và kho dữ liệu địa lý. Phần này luôn hoạt động.
+
+  \item \textbf{Phần tính toán GPU (GPU node)} chạy ở bất kỳ đâu có GPU, có thể là notebook Kaggle, notebook Colab hoặc VM thuê. Mỗi GPU node nạp sẵn hai mô hình và cung cấp một API suy luận nhỏ.
+
+\end{itemize}
+
+Hai phần giao tiếp qua \textbf{Cloudflare Tunnel}. GPU node chủ động mở kết nối ra ngoài tới Cloudflare thông qua tiến trình cloudflared, nên không cần mở cổng hay có địa chỉ IP công khai. Điều này cũng là cách duy nhất khả thi trong môi trường notebook. Các yêu cầu từ backend tới GPU node được \textbf{Cloudflare Zero Trust (Access)} xác thực bằng service token. Các yêu cầu không kèm token hợp lệ sẽ bị từ chối truy cập vào API của GPU node ngay cả khi biết trước địa chỉ dịch vụ.
+
+Các quyết định khác:
+
+\begin{itemize}
+
+  \item \textbf{Xử lý bất đồng bộ.} Một lần phân tích mất từ vài chục giây đến vài phút. Backend nhận yêu cầu, trả ngay mã phân tích, rồi xử lý ở nền (background). Giao diện truy vấn trạng thái định kỳ (polling) cho đến khi hoàn tất.
+
+  \item \textbf{Backend giữ toàn bộ logic nghiệp vụ.} GPU node chỉ đảm nhiệm duy nhất tác vụ nhận ảnh đầu vào và trả về mask phân đoạn. Mọi xử lý địa lý (cắt ảnh theo AOI, chồng lớp DEM và công trình, thống kê) nằm ở backend. Nhờ vậy GPU node đơn giản, dễ khởi động lại, và có thể thay thế bất kỳ lúc nào.
+
+  \item \textbf{Cấu hình tập trung trong} \textbf{config.yml.} File này chứa địa chỉ engine, service token, thông tin kết nối cơ sở dữ liệu, đường dẫn kho dữ liệu, mô hình và ngưỡng mặc định. File không được đưa lên Git (.gitignore). Hệ thống không dùng biến môi trường.
+
+\end{itemize}
+
+\secHthree{5.3.2. Sơ đồ ngữ cảnh hệ thống}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{images/chuong-5/hinh-5-2.png}
+\docfigcaption{Hình 5.2. Sơ đồ ngữ cảnh. Nét đứt là dữ liệu được tải trước (offline), không truy cập trực tiếp khi người dùng phân tích.}
+\end{figure}
+
+Dữ liệu ảnh, DEM và Overture được \textbf{tải trước} cho các khu vực quan tâm và lưu trên block storage của máy chủ. Khi phân tích, hệ thống không phụ thuộc vào các dịch vụ ngoài, nên phản hồi nhanh và ổn định hơn.
+
+\secHthree{5.3.3. Sơ đồ kiến trúc thành phần}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=14.10cm,height=17.00cm,keepaspectratio]{images/chuong-5/hinh-5-3.png}
+\docfigcaption{Hình 5.3. Kiến trúc thành phần của hệ thống.}
+\end{figure}
+
+{
+\fontsize{11}{13.5}\selectfont
+\setlength{\tabcolsep}{5.0pt}
+\phantomsection\addcontentsline{lot}{table}{Bảng 5.7. Vai trò của từng thành phần.}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.2085\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.2519\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.5396\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|}
+\multicolumn{3}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 5.7. Vai trò của từng thành phần.}} \\[4pt]
+\hline
+\rowcolor{tableheader}
+\textbf{Thành phần} & \textbf{Công nghệ} & \textbf{Vai trò} \\ \hline
+\endfirsthead
+\multicolumn{3}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 5.7. (tiếp theo)} \\[3pt]
+\hline
+\rowcolor{tableheader}
+\textbf{Thành phần} & \textbf{Công nghệ} & \textbf{Vai trò} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+Frontend & Angular & Single Page Application (SPA). Hiển thị bản đồ, công cụ vẽ AOI, form phân tích, lớp kết quả, bảng thống kê, lịch sử. \\ \hline
+Web server & nginx & Phục vụ bản build tĩnh của Angular. Chuyển tiếp (reverse proxy) các yêu cầu /api tới backend. \\ \hline
+Backend & Python (thiết kế) & REST API, quản lý phân tích (job), chọn GPU engine, cắt ảnh, phân tích tác động, đọc ghi cơ sở dữ liệu. \\ \hline
+Cơ sở dữ liệu & MySQL HeatWave (Oracle Cloud) & Lưu người dùng, engine, phân tích, kết quả thống kê. Dịch vụ được quản lý (managed), không tự cài trên VM. \\ \hline
+Kho dữ liệu & Block storage của VM & Lưu ảnh vệ tinh, basemap, DEM, dữ liệu Overture và file kết quả. \\ \hline
+GPU node & Python + PyTorch, cloudflared & Nạp 2 mô hình, cung cấp API suy luận. Chạy trong notebook Kaggle/Colab hoặc trên VM GPU. \\ \hline
+Mạng và bảo mật & Cloudflare DNS, Tunnel, Zero Trust & Tên miền, TLS, che giấu địa chỉ máy chủ, xác thực truy cập GPU node. \\ \hline
+\end{longtable}
+}
+
+\secHthree{5.3.4. Sơ đồ triển khai}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{images/chuong-5/hinh-5-4.png}
+\docfigcaption{Hình 5.4. Sơ đồ triển khai. Các GPU node chỉ tạo kết nối outbound tới Cloudflare, không mở cổng nào.}
+\end{figure}
+
+Mỗi thành phần có đúng một script khởi động:
+
+{
+\fontsize{11}{13.5}\selectfont
+\setlength{\tabcolsep}{5.0pt}
+\phantomsection\addcontentsline{lot}{table}{Bảng 5.8. Cấu trúc triển khai.}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.2109\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.2047\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.5844\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|}
+\multicolumn{3}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 5.8. Cấu trúc triển khai.}} \\[4pt]
+\hline
+\rowcolor{tableheader}
+\textbf{Thư mục} & \textbf{Script} & \textbf{Chức năng chính} \\ \hline
+\endfirsthead
+\multicolumn{3}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 5.8. (tiếp theo)} \\[3pt]
+\hline
+\rowcolor{tableheader}
+\textbf{Thư mục} & \textbf{Script} & \textbf{Chức năng chính} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+frontend/ & start.sh & Cài thư viện, build Angular ở chế độ production, chép bản build vào thư mục nginx phục vụ \\ \hline
+backend/ & start.sh & Tạo môi trường Python, cài thư viện, đọc config.yml, khởi động API và job worker \\ \hline
+gpu-node/ & start.sh (VM thuê); trên Kaggle/Colab chạy trực tiếp file Python trong notebook & Nạp 3 checkpoint, khởi động model server, chạy cloudflared với tunnel đã đặt tên \\ \hline
+\end{longtable}
+}
+
+Mỗi GPU node dùng một \textbf{named tunnel} của Cloudflare với subdomain cố định (ví dụ gpu-kaggle.\textless{}tên miền\textgreater{}). Khi notebook khởi động lại, địa chỉ không đổi, và backend không phải cập nhật cấu hình.
+
+\secHtwo{5.4. Luồng xử lý của một lần phân tích}
+
+\secHthree{5.4.1. Sơ đồ tuần tự: chạy phân tích ngập}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{images/chuong-5/hinh-5-5.png}
+\docfigcaption{Hình 5.5. Sơ đồ tuần tự của ca sử dụng ``Chạy phân tích ngập'' (a) Tiếp nhận yêu cầu và suy luận.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{images/chuong-5/hinh-5-5-b.png}
+\docfigcaption{Hình 5.5 (b). Phân tích tác động và trả kết quả.}
+\end{figure}
+
+Có hai điểm đáng chú ý trong luồng này. Thứ nhất, backend trả \textbf{202 Accepted} ngay ở bước 5, trước khi phân tích thực sự diễn ra, nên người dùng không phải chờ một yêu cầu HTTP kéo dài vài phút, vốn dễ bị ngắt kết nối bởi proxy (timeout). Thứ hai, trạng thái của phân tích đi qua một chuỗi rõ ràng (Hình 5.7), giúp giao diện hiển thị tiến trình trực quan và hỗ trợ truy vết khi phát sinh sự cố.
+
+\secHthree{5.4.2. Sơ đồ tuần tự: chọn engine và failover}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{images/chuong-5/hinh-5-6.png}
+\docfigcaption{Hình 5.6. Chọn GPU engine và chuyển sang engine dự phòng khi engine ưu tiên không hoạt động.}
+\end{figure}
+
+Phiên notebook miễn phí có giới hạn thời gian, và Kaggle hay Colab có thể ngắt phiên bất kỳ lúc nào. Cơ chế failover này là điều kiện để hệ thống hoạt động ổn định trên hạ tầng không ổn định. Ngoài kiểm tra theo yêu cầu, engine manager còn kiểm tra định kỳ tất cả engine để trang quản trị luôn có trạng thái mới.
+
+\secHthree{5.4.3. Sơ đồ trạng thái của một phân tích}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{images/chuong-5/hinh-5-7.png}
+\docfigcaption{Hình 5.7. Vòng đời trạng thái của một phân tích.}
+\end{figure}
+
+\secHthree{5.4.4. Sơ đồ hoạt động: xử lý trên GPU node}
+
+Phía GPU node thực hiện đúng quy trình suy luận đã dùng khi đánh giá mô hình ở Chương 4. Nhờ vậy độ chính xác khi triển khai nhất quán với kết quả thực nghiệm.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=4.55cm,height=17.00cm,keepaspectratio]{images/chuong-5/hinh-5-8.png}
+\docfigcaption{Hình 5.8. Sơ đồ hoạt động của bước suy luận trên GPU node.}
+\end{figure}
+
+Một điểm kỹ thuật cần lưu ý là \textbf{chuẩn hóa đầu vào}. Khi huấn luyện, mỗi nguồn dữ liệu dùng mean và std riêng (Chương 3, mục 3.7). Khi triển khai, ảnh đầu vào không thuộc nguồn nào trong ba nguồn, nên phải chọn một bộ thống kê. Bộ thống kê được khai báo trong config.yml theo từng mô hình. Ảnh PlanetScope surface reflectance của Planet thường lưu dạng số nguyên nhân 10 000, nên được quy đổi theo thang dn\_10000 trước khi chuẩn hóa.
+
+\secHtwo{5.5. Phân tích tác động}
+
+Sau khi có mask nước, backend thực hiện phân tích tác động gồm bốn bước:
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{images/chuong-5/hinh-5-9.png}
+\docfigcaption{Hình 5.9. Quy trình phân tích tác động.}
+\end{figure}
+
+\begin{enumerate}
+
+  \item \textbf{Vector hóa (polygonize).} Mask raster được chuyển thành các polygon vùng ngập. Các vùng quá nhỏ, chỉ vài pixel, bị loại để giảm nhiễu.
+
+  \item \textbf{Ước tính độ sâu ngập.} Cao độ mặt nước được ước tính từ cao độ DEM tại \textbf{đường biên} của vùng ngập: tại đường bờ, cao độ mặt nước xấp xỉ cao độ bề mặt địa hình. Độ sâu tại mỗi pixel ngập bằng cao độ mặt nước trừ cao độ địa hình. Đây là ý tưởng của các phương pháp ước tính độ sâu từ ảnh vệ tinh như FwDET (Floodwater Depth Estimation Tool). Kết quả chỉ là ước lượng; độ chính xác phụ thuộc vào độ phân giải và độ chính xác của DEM.
+
+  \item \textbf{Chồng lớp với công trình và đường.} Footprint công trình từ Overture Maps và đường giao thông từ Overture hoặc OSM được giao (spatial intersection) với vùng ngập. Một công trình được coi là bị ảnh hưởng khi footprint của nó giao với vùng ngập. Mỗi công trình bị ảnh hưởng mang thêm độ sâu ước tính tại vị trí đó.
+
+  \item \textbf{Thống kê.} Hệ thống tính tổng diện tích ngập (km$^2$), độ sâu trung bình và lớn nhất, số công trình bị ảnh hưởng theo loại, và tổng chiều dài đường bị ngập (km).
+
+\end{enumerate}
+
+Mọi phép tính diện tích và chiều dài được thực hiện trong \textbf{hệ tọa độ phẳng} (UTM của vùng AOI), không tính trực tiếp trên tọa độ kinh vĩ độ, để tránh sai số do biến dạng.
+
+Phần lớn nước trên ảnh, như sông và hồ, là \textbf{nước thường xuyên} thay vì nước ngập do lũ (Chương 1, mục 1.3.1). Nếu kho dữ liệu có ảnh trước lũ của cùng khu vực, có thể chạy mô hình trên ảnh đó và lấy hiệu hai mask để tách riêng phần ngập mới.
+
+\secHtwo{5.6. Thiết kế dữ liệu}
+
+\secHthree{5.6.1. Cơ sở dữ liệu}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{images/chuong-5/hinh-5-10.png}
+\docfigcaption{Hình 5.10. Sơ đồ thực thể -- liên kết (ER) của cơ sở dữ liệu theo thiết kế.}
+\end{figure}
+
+Cơ sở dữ liệu chỉ lưu \textbf{metadata và thống kê}. Các file lớn như ảnh, mask và GeoJSON nằm trên block storage, cơ sở dữ liệu chỉ giữ đường dẫn. Cách tổ chức này giúp duy trì dung lượng cơ sở dữ liệu gọn nhẹ, tối ưu tốc độ sao lưu và tránh lưu trữ trực tiếp dữ liệu nhị phân kích thước lớn trong các bảng quan hệ.
+
+\secHthree{5.6.2. Tổ chức kho dữ liệu}
+
+\begin{codeblock}
+/mnt/block_storage/geoai-flood-app/
+|-- basemap/        # Planet basemap theo kỳ (mosaic)
+|-- satellite/      # ảnh PlanetScope theo cảnh / theo ngày
+|-- dem/            # DEM USGS 3DEP cho các vùng quan tâm
+|-- overture/       # công trình, đường (GeoParquet / GeoJSON)
+`-- results/
+    `-- <analysis_id>/
+        |-- input.tif          # ảnh đã cắt theo AOI
+        |-- mask.tif           # mask nước từ GPU node
+        |-- flood.geojson      # polygon vùng ngập (+ độ sâu)
+        |-- affected.geojson   # công trình, đường bị ảnh hưởng
+        `-- stats.csv
+\end{codeblock}
+
+\secHtwo{5.7. Thiết kế lớp}
+
+\secHthree{5.7.1. Backend}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{images/chuong-5/hinh-5-11.png}
+\docfigcaption{Hình 5.11. Sơ đồ lớp của backend theo thiết kế.}
+\end{figure}
+
+\secHthree{5.7.2. GPU node}
+
+\begin{figure}[H]
+\centering
+% TODO: Chèn ảnh cho Hình 5.12. Sơ đồ lớp của GPU node. khi có file hình
+\docfigcaption{Hình 5.12. Sơ đồ lớp của GPU node.}
+\end{figure}
+
+GPU node nạp cả hai mô hình (ClayV1.5 UNet Hybrid và ResNet34-UNet) một lần khi khởi động và giữ chúng trong bộ nhớ GPU. Người dùng có thể chọn mô hình cho từng lần phân tích mà không mất thời gian nạp lại. Hai mô hình có tổng cộng khoảng 367 triệu tham số; ở độ chính xác float16, riêng phần trọng số chiếm khoảng 0,75 GB, vừa với bộ nhớ 15--16 GB của GPU T4 và còn dư cho các batch suy luận.
+
+\secHthree{5.7.3. Frontend}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{images/chuong-5/hinh-5-13.png}
+\docfigcaption{Hình 5.13. Cấu trúc component của frontend Angular theo thiết kế.}
+\end{figure}
+
+\secHtwo{5.8. Giao diện lập trình (API)}
+
+{
+\fontsize{11}{13.5}\selectfont
+\setlength{\tabcolsep}{5.0pt}
+\phantomsection\addcontentsline{lot}{table}{Bảng 5.9. API của backend.}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.1568\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.3532\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.4899\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|}
+\multicolumn{3}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 5.9. API của backend.}} \\[4pt]
+\hline
+\rowcolor{tableheader}
+\textbf{Phương thức} & \textbf{Đường dẫn} & \textbf{Mô tả} \\ \hline
+\endfirsthead
+\multicolumn{3}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 5.9. (tiếp theo)} \\[3pt]
+\hline
+\rowcolor{tableheader}
+\textbf{Phương thức} & \textbf{Đường dẫn} & \textbf{Mô tả} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+POST & /api/auth/login & Đăng nhập, nhận token phiên \\ \hline
+GET & /api/imagery?bbox=\ldots{} & Danh sách ảnh có sẵn cho một khu vực \\ \hline
+GET & /api/models & Danh sách mô hình và ngưỡng mặc định \\ \hline
+POST & /api/analyses & Tạo phân tích mới, trả analysis\_id (202 Accepted) \\ \hline
+GET & /api/analyses/\{id\} & Trạng thái và tiến trình \\ \hline
+GET & /api/analyses/\{id\}/result & Thống kê và URL các lớp kết quả \\ \hline
+GET & /api/analyses/\{id\}/files/\{kind\} & Tải mask.tif, flood.geojson, affected.geojson, stats.csv \\ \hline
+GET & /api/analyses & Lịch sử phân tích của người dùng \\ \hline
+GET / POST / PATCH & /api/admin/engines & Xem, thêm, bật/tắt GPU engine \\ \hline
+POST & /api/admin/engines/\{id\}/check & Kiểm tra trạng thái engine \\ \hline
+\end{longtable}
+}
+
+{
+\fontsize{11}{13.5}\selectfont
+\setlength{\tabcolsep}{5.0pt}
+\phantomsection\addcontentsline{lot}{table}{Bảng 5.10. API của GPU node.}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.1568\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.3532\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.4899\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|}
+\multicolumn{3}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 5.10. API của GPU node.}} \\[4pt]
+\hline
+\rowcolor{tableheader}
+\textbf{Phương thức} & \textbf{Đường dẫn} & \textbf{Mô tả} \\ \hline
+\endfirsthead
+\multicolumn{3}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 5.10. (tiếp theo)} \\[3pt]
+\hline
+\rowcolor{tableheader}
+\textbf{Phương thức} & \textbf{Đường dẫn} & \textbf{Mô tả} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+GET & /health & Trạng thái, tên GPU, bộ nhớ trống, mô hình đã nạp \\ \hline
+GET & /models & Danh sách mô hình kèm ngưỡng và thống kê chuẩn hóa \\ \hline
+POST & /predict & Nhận GeoTIFF 4 band (multipart) + tên mô hình + ngưỡng, trả mask GeoTIFF \\ \hline
+\end{longtable}
+}
+
+Mọi yêu cầu tới GPU node phải kèm hai header của Cloudflare Access (CF-Access-Client-Id, CF-Access-Client-Secret) lấy từ config.yml. Yêu cầu thiếu hoặc sai token bị Cloudflare chặn ngay ở edge, không đến được GPU node.
+
+\secHtwo{5.9. Bảo mật}
+
+\begin{itemize}
+
+  \item \textbf{Không mở cổng trên GPU node.} cloudflared chỉ tạo kết nối outbound. Hệ thống không mở bất kỳ đường truy cập trực tiếp nào từ Internet tới môi trường notebook.
+
+  \item \textbf{Xác thực máy với máy} bằng service token của Cloudflare Zero Trust. Token có thể thu hồi bất kỳ lúc nào trên bảng điều khiển Cloudflare.
+
+  \item \textbf{Che địa chỉ máy chủ.} Người dùng truy cập qua tên miền được Cloudflare proxy, nên địa chỉ IP của VM không lộ ra ngoài. Tường lửa của VM có thể chỉ mở cổng web cho dải IP của Cloudflare.
+
+  \item \textbf{Cơ sở dữ liệu trong mạng riêng.} MySQL HeatWave nằm trong private subnet của Oracle Cloud, chỉ VM ứng dụng truy cập được.
+
+  \item \textbf{Tách biệt thông tin nhạy cảm khỏi mã nguồn.} Mật khẩu cơ sở dữ liệu và token đều nằm trong config.yml, file này nằm trong .gitignore.
+
+  \item \textbf{Kiểm tra đầu vào.} Backend giới hạn diện tích AOI, kiểm tra hình học hợp lệ và giới hạn kích thước file tải lên, tránh các yêu cầu làm quá tải GPU hoặc ổ đĩa.
+
+\end{itemize}
+
+\secHtwo{5.10. Thử nghiệm và đánh giá}
+
+\secHthree{5.10.1. Môi trường thử nghiệm}
+
+{
+\fontsize{11}{13.5}\selectfont
+\setlength{\tabcolsep}{5.0pt}
+\phantomsection\addcontentsline{lot}{table}{Bảng 5.11. Môi trường thử nghiệm ứng dụng.}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.5000\textwidth - 2\tabcolsep - 1.550\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.5000\textwidth - 2\tabcolsep - 1.550\arrayrulewidth\relax}|}
+\multicolumn{2}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 5.11. Môi trường thử nghiệm ứng dụng.}} \\[4pt]
+\hline
+\rowcolor{tableheader}
+\textbf{Thành phần} & \textbf{Cấu hình} \\ \hline
+\endfirsthead
+\multicolumn{2}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 5.11. (tiếp theo)} \\[3pt]
+\hline
+\rowcolor{tableheader}
+\textbf{Thành phần} & \textbf{Cấu hình} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+VM ứng dụng & Oracle Cloud, Oracle Linux 9.5. Cấu hình chưa xác nhận. \\ \hline
+Cơ sở dữ liệu & MySQL HeatWave, Oracle Cloud \\ \hline
+GPU node & Kaggle T4, Colab T4, VM thuê T4 \\ \hline
+Khu vực thử nghiệm & Chưa xác nhận \\ \hline
+Dữ liệu & PlanetScope (chương trình sinh viên), DEM USGS 3DEP, Overture Maps \\ \hline
+\end{longtable}
+}
+
+\secHthree{5.10.2. Thử nghiệm chức năng}
+
+{
+\fontsize{11}{13.5}\selectfont
+\setlength{\tabcolsep}{5.0pt}
+\phantomsection\addcontentsline{lot}{table}{Bảng 5.12. Kịch bản thử nghiệm chức năng.}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.0655\textwidth - 2\tabcolsep - 1.300\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.2878\textwidth - 2\tabcolsep - 1.300\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.3935\textwidth - 2\tabcolsep - 1.300\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.2531\textwidth - 2\tabcolsep - 1.300\arrayrulewidth\relax}|}
+\multicolumn{4}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 5.12. Kịch bản thử nghiệm chức năng.}} \\[4pt]
+\hline
+\rowcolor{tableheader}
+\textbf{Mã} & \textbf{Kịch bản} & \textbf{Kết quả mong đợi} & \textbf{Kết quả} \\ \hline
+\endfirsthead
+\multicolumn{4}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 5.12. (tiếp theo)} \\[3pt]
+\hline
+\rowcolor{tableheader}
+\textbf{Mã} & \textbf{Kịch bản} & \textbf{Kết quả mong đợi} & \textbf{Kết quả} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+TC1 & Vẽ AOI hợp lệ, chọn ResNet34-UNet, chạy phân tích & Trạng thái đi từ queued đến done, hiển thị vùng ngập và thống kê & Chưa xác nhận \\ \hline
+TC2 & Chạy cùng AOI với ClayV1.5 UNet Hybrid & Cả hai mô hình đều trả kết quả, có thể so sánh & Chưa ghi nhận \\ \hline
+TC3 & AOI vượt giới hạn diện tích & Báo lỗi, không tạo phân tích & Chưa ghi nhận \\ \hline
+TC4 & AOI ngoài vùng có dữ liệu & Báo lỗi ``không có ảnh cho khu vực'' & Chưa ghi nhận \\ \hline
+TC5 & Tắt GPU engine ưu tiên 1 trong khi phân tích & Tự chuyển sang engine ưu tiên 2, phân tích vẫn hoàn tất & Chưa ghi nhận \\ \hline
+TC6 & Tắt tất cả GPU engine & Phân tích chuyển sang failed, thông báo rõ ràng & Chưa ghi nhận \\ \hline
+TC7 & Gọi /predict của GPU node không kèm token & Bị Cloudflare chặn (403) & Chưa ghi nhận \\ \hline
+TC8 & Tải các file kết quả & File GeoTIFF và GeoJSON mở được trong QGIS, đúng vị trí địa lý & Chưa ghi nhận \\ \hline
+TC9 & Xem lại phân tích cũ từ lịch sử & Hiển thị lại đúng kết quả đã lưu & Chưa ghi nhận \\ \hline
+\end{longtable}
+}
+
+\secHthree{5.10.3. Đánh giá hiệu năng}
+
+{
+\fontsize{10}{12.5}\selectfont
+\setlength{\tabcolsep}{3.5pt}
+\phantomsection\addcontentsline{lot}{table}{Bảng 5.13. Thời gian xử lý theo kích thước AOI (ResNet34-UNet, GPU T4).}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.1260\textwidth - 2\tabcolsep - 1.193\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.1574\textwidth - 2\tabcolsep - 1.193\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.1071\textwidth - 2\tabcolsep - 1.193\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.1448\textwidth - 2\tabcolsep - 1.193\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.1448\textwidth - 2\tabcolsep - 1.193\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.1795\textwidth - 2\tabcolsep - 1.193\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.1404\textwidth - 2\tabcolsep - 1.193\arrayrulewidth\relax}|}
+\multicolumn{7}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 5.13. Thời gian xử lý theo kích thước AOI (ResNet34-UNet, GPU T4).}} \\[4pt]
+\hline
+\rowcolor{tableheader}
+\textbf{Diện tích AOI} & \textbf{Kích thước ảnh (pixel)} & \textbf{Số tile} & \textbf{Cắt ảnh} & \textbf{Suy luận} & \textbf{Phân tích tác động} & \textbf{Tổng} \\ \hline
+\endfirsthead
+\multicolumn{7}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 5.13. (tiếp theo)} \\[3pt]
+\hline
+\rowcolor{tableheader}
+\textbf{Diện tích AOI} & \textbf{Kích thước ảnh (pixel)} & \textbf{Số tile} & \textbf{Cắt ảnh} & \textbf{Suy luận} & \textbf{Phân tích tác động} & \textbf{Tổng} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+\textasciitilde{}5 km$^2$ & Chưa ghi nhận & Chưa ghi nhận & Chưa ghi nhận & Chưa ghi nhận & Chưa ghi nhận & Chưa ghi nhận \\ \hline
+\textasciitilde{}25 km$^2$ & Chưa ghi nhận & Chưa ghi nhận & Chưa ghi nhận & Chưa ghi nhận & Chưa ghi nhận & Chưa ghi nhận \\ \hline
+\textasciitilde{}100 km$^2$ & Chưa ghi nhận & Chưa ghi nhận & Chưa ghi nhận & Chưa ghi nhận & Chưa ghi nhận & Chưa ghi nhận \\ \hline
+\end{longtable}
+}
+
+Thời gian suy luận tham chiếu Bảng 4.13. Thời gian truyền ảnh qua tunnel cần được đo riêng khi đánh giá toàn bộ luồng.
+
+\secHthree{5.10.4. Giao diện ứng dụng}
+
+Ảnh giao diện và kết quả phân tích trên bản đồ được bổ sung sau khi kiểm tra phiên bản triển khai, gồm màn hình chọn khu vực, biểu mẫu phân tích, bản đồ kết quả, bảng thống kê và trang quản trị GPU.
+
+\secHthree{5.10.5. Đánh giá chung}
+
+\begin{itemize}
+
+  \item \textbf{Phụ thuộc ảnh quang học không mây.} Hệ thống không xử lý được khu vực bị mây che, vốn thường gặp ngay sau lũ (Chương 1, mục 1.2.3).
+
+  \item \textbf{Dữ liệu phải tải trước.} Khu vực mới cần chuẩn bị ảnh, DEM và Overture trước khi phân tích được.
+
+  \item \textbf{Không tách được nước lũ với nước thường xuyên} nếu không có ảnh trước lũ.
+
+  \item \textbf{Độ sâu chỉ là ước lượng}, phụ thuộc chất lượng DEM và độ chính xác của đường biên vùng ngập.
+
+  \item \textbf{Sai số của mô hình truyền sang phân tích tác động.} Trong vùng đô thị, mô hình có xu hướng báo nhầm, chẳng hạn precision trên UrbanFlood đạt khoảng 0,72 ở ResNet34-UNet (Chương 4). Số công trình bị ảnh hưởng vì vậy có thể bị ước tính cao hơn thực tế.
+
+  \item \textbf{Một GPU node xử lý tuần tự.} Khi có nhiều yêu cầu đồng thời, các tác vụ phải chờ xử lý lần lượt trong hàng đợi.
+
+\end{itemize}
+
+\clearpage
+
+\secHtwo{5.11. Kết luận chương 5}
+
+Chương 5 trình bày thiết kế phân tích tác động ngập, từ tiếp nhận khu vực đến suy luận trên GPU và phân tích không gian. Cơ chế xử lý nền và chuyển đổi GPU dự phòng là các phần trong thiết kế. Kết quả về độ sâu và hạ tầng cần được kiểm chứng trên khu vực có ảnh và dữ liệu địa hình phù hợp.
