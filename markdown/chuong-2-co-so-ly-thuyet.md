@@ -70,7 +70,7 @@ $$
 
 Đường tắt $+x$ giúp gradient truyền thẳng về các lớp đầu. Nhờ đó có thể huấn luyện mạng rất sâu. Kết nối dư cũng có mặt trong mọi khối Transformer.
 
-![Hình 2.1. Khối BasicBlock của ResNet34.](images/chuong-2/hinh-2-1.png)
+![Hình 2.1. Khối BasicBlock của ResNet34.](../images/chuong-2/hinh-2-1.png)
 
 *Hình 2.1. Khối BasicBlock của ResNet34.*
 
@@ -86,7 +86,7 @@ Kiến trúc **encoder–decoder** dung hòa hai yêu cầu này:
 
 Hai mô hình của đồ án đều theo khung chung này, khác nhau ở việc chỉ dùng encoder CNN thuần (ResNet34) hay kết hợp bổ sung nhánh ngữ cảnh toàn cục từ Transformer nền tảng (Clay v1.5).
 
-![Hình 2.2. Khung encoder–decoder chung của ba mô hình. Đường nét đứt là các đặc trưng đa tỉ lệ được đưa sang decoder.](images/chuong-2/hinh-2-2.png)
+![Hình 2.2. Khung encoder–decoder chung của ba mô hình. Đường nét đứt là các đặc trưng đa tỉ lệ được đưa sang decoder.](../images/chuong-2/hinh-2-2.png)
 
 *Hình 2.2. Khung encoder–decoder chung của hai mô hình. Đường nét đứt là các đặc trưng đa tỉ lệ được đưa sang decoder.*
 
@@ -148,7 +148,7 @@ Kết nối tắt (skip connection) là thành phần cốt lõi của kiến tr
 
 Decoder của smp có năm khối với số kênh lần lượt 256, 128, 64, 32, 16. Mỗi khối gồm phóng to ×2 → ghép với đặc trưng encoder tương ứng → hai lớp Conv 3×3 + BN + ReLU. Cuối cùng là một lớp tích chập 3×3 đưa ra **1 kênh logit**. Tổng số tham số khoảng **24,4 triệu**.
 
-![Hình 2.3. Kiến trúc U-Net với encoder ResNet34 dùng trong Notebook 02.](images/chuong-2/hinh-2-3.png)
+![Hình 2.3. Kiến trúc U-Net với encoder ResNet34 dùng trong Notebook 02.](../images/chuong-2/hinh-2-3.png)
 
 *Hình 2.3. Kiến trúc U-Net với encoder ResNet34 dùng trong Notebook 02.*
 
@@ -224,7 +224,7 @@ trong đó MHSA có 16 head × 64 chiều (Q, K, V không bias), còn FFN là $1
 
 Thay vì thay thế hoàn toàn encoder CNN, kiến trúc lai (ClayV1.5 UNet Hybrid) giữ nguyên khung ResNet34-UNet làm xương sống để bảo toàn khả năng bắt biên sắc nét, đồng thời bổ sung ngữ cảnh rộng từ Clay v1.5 (toàn cục trong phạm vi mỗi ô $256\times 256$ px $\approx 768\text{ m} \times 768\text{ m}$ ở GSD 3 m) tại ba mức độ phân giải sâu của encoder ($1/8$, $1/16$ và $1/32$).
 
-![Kiến trúc mô hình lai ClayV1.5 UNet Hybrid (ResNet34-UNet + Clay v1.5)](images/chuong-2/kien-truc-clay-unet-hybrid.png)
+![Kiến trúc mô hình lai ClayV1.5 UNet Hybrid (ResNet34-UNet + Clay v1.5)](../images/chuong-2/kien-truc-clay-unet-hybrid.png)
 
 #### 2.5.2.1. Luồng biến đổi kích thước tensor
 
@@ -531,7 +531,7 @@ $$
 
 Với các kiến trúc kết hợp Transformer và khối ghép ngữ cảnh, AdamW là lựa chọn tiêu chuẩn. Trong đồ án, cả ResNet34-UNet và ClayV1.5 UNet Hybrid đều sử dụng AdamW với weight decay nhằm kiểm soát độ lớn trọng số trong quá trình tinh chỉnh.
 
-![Hình 2.7. Một vòng lặp huấn luyện (training step).](images/chuong-2/hinh-2-7.png)
+![Hình 2.7. Một vòng lặp huấn luyện (training step).](../images/chuong-2/hinh-2-7.png)
 
 *Hình 2.7. Một vòng lặp huấn luyện (training step).*
 
@@ -549,7 +549,7 @@ $$
 
 Giai đoạn **warmup** tăng dần learning rate từ gần 0. Nguyên nhân là ở các bước cập nhật đầu tiên, decoder được khởi tạo ngẫu nhiên nên tạo ra gradient có biên độ lớn và biến thiên mạnh; nếu sử dụng tốc độ học lớn ngay từ đầu, các trọng số tiền huấn luyện của encoder dễ bị sai lệch. Transformer đặc biệt nhạy cảm với vấn đề này. Sau giai đoạn warmup, tốc độ học suy giảm mượt theo hàm cosine, giúp quá trình tối ưu hội tụ tinh dần quanh điểm tối ưu ở giai đoạn cuối.
 
-![Hình 2.8. Dạng lịch warmup + cosine annealing.](images/chuong-2/hinh-2-8.png)
+![Hình 2.8. Dạng lịch warmup + cosine annealing.](../images/chuong-2/hinh-2-8.png)
 
 *Hình 2.8. Dạng lịch warmup + cosine annealing.*
 

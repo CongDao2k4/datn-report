@@ -261,7 +261,7 @@ Số tham số encoder & 311,44 triệu \\ \hline
 
   \item Chia ô theo độ phân giải: cắt thành \textbf{4 ô con} kích thước 256 x 256 trước khi đưa vào encoder. Toàn bộ quá trình lan truyền thuận trên nhánh này luôn chạy trong ngữ cảnh \textbf{torch.no\_grad()} nhằm tiết kiệm bộ nhớ GPU.
 
-  \item Patch embedding thích ứng bước sóng: Thay vì sử dụng ma trận trọng số đầu vào cố định, lớp patch embedding của Clay tự sinh trọng số động dựa trên bước sóng từng kênh đầu vào (Blue: 0,490 $\mu$m, Green: 0,565 $\mu$m, Red: 0.665 $\mu$m, NIR: 0,865 $\mu$m).
+  \item Patch embedding thích ứng bước sóng: Thay vì sử dụng ma trận trọng số đầu vào cố định, lớp patch embedding của Clay tự sinh trọng số động dựa trên bước sóng từng kênh đầu vào (Blue: 0,490 $\mu$m, Green: 0,565 $\mu$m, Red: 0,665 $\mu$m, NIR: 0,865 $\mu$m).
 
 \end{itemize}
 
@@ -330,24 +330,78 @@ Token CLS + LayerNorm cuối & \textasciitilde{}3 nghìn \\ \hline
 
 \secHthree{2.5.2. Ghép ngữ cảnh Clay vào ResNet34-UNet}
 
-Thay vì thay thế hoàn toàn encoder CNN, kiến trúc lai (ClayV1.5 UNet Hybrid) giữ nguyên khung ResNet34-UNet làm backbone để bảo toàn khả năng bắt biên sắc nét, đồng thời bổ sung ngữ cảnh toàn cục từ Clay v1.5 tại ba mức độ phân giải sâu của encoder ($1/8$, $1/16$ và $1/32$).
+Thay vì thay thế hoàn toàn encoder CNN, kiến trúc lai (ClayV1.5 UNet Hybrid) giữ nguyên khung ResNet34-UNet làm backbone để bảo toàn khả năng bắt biên sắc nét, đồng thời bổ sung ngữ cảnh rộng từ Clay v1.5 (toàn cục trong phạm vi mỗi ô $256 \times 256$ px $\approx 768\,\text{m} \times 768\,\text{m}$ ở GSD 3 m) tại ba mức độ phân giải sâu của encoder ($1/8$, $1/16$ và $1/32$).
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{images/chuong-2/kien-truc-clay-unet-hybrid.png}
+\docfigcaption{Hình 2.4. Kiến trúc mô hình lai ClayV1.5 UNet Hybrid (ResNet34-UNet + Clay v1.5).}
 \end{figure}
 
-\secHfour{2.5.2.1. Trích xuất và nén context map đa tầng}
+\secHfour{2.5.2.1. Luồng biến đổi kích thước tensor}
 
-Đặc trưng trung gian từ nhánh Clay được trích xuất đồng thời tại ba lớp Transformer thứ \textbf{8, 16 và 24} (đại diện cho ngữ cảnh từ mức trung bình đến mức ngữ nghĩa cao). Ba feature map này được nối theo chiều kênh thành \textbf{3072 kênh} ($3\times 1024$), sau đó đưa qua một lớp tích chập $1\times 1$ để nén về \textbf{256 kênh}, tạo thành context map hợp nhất ($\mathrm{ctx}$).
+Đầu vào là một batch $B \times 4 \times 512 \times 512$ đã chuẩn hóa z-score theo nguồn dữ liệu. \textbf{Cả hai nhánh nhận cùng một tensor}, nên Clay không dùng bộ chuẩn hóa riêng lúc pretrain.
+
+{
+\fontsize{10.5}{13}\selectfont
+\setlength{\tabcolsep}{4.5pt}
+\phantomsection\addcontentsline{lot}{table}{Bảng 2.4. Luồng tensor qua nhánh Clay (chạy trong \texttt{torch.no\_grad()}).}
+\begin{longtable}{|>{\centering\arraybackslash}p{\dimexpr 0.08\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.56\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.36\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|}
+\multicolumn{3}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 2.4. Luồng tensor qua nhánh Clay (chạy trong \texttt{torch.no\_grad()}).}} \\[4pt]
+\hline
+\rowcolor{tableheaderlight}
+\textbf{Bước} & \textbf{Phép toán} & \textbf{Kích thước đầu ra} \\ \hline
+\endfirsthead
+\multicolumn{3}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 2.4. (tiếp theo)} \\[3pt]
+\hline
+\rowcolor{tableheaderlight}
+\textbf{Bước} & \textbf{Phép toán} & \textbf{Kích thước đầu ra} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+0 & Ảnh đầu vào & $B \times 4 \times 512 \times 512$ \\ \hline
+1 & Chia lưới $2 \times 2$ ô $256 \times 256$ (\texttt{rearrange}); ảnh không chia hết 256 thì đệm phản xạ trước & $4B \times 4 \times 256 \times 256$ \\ \hline
+2 & Nhúng patch động $8 \times 8$, stride 8 & $4B \times 1024 \times 1024$ (token $\times$ chiều) \\ \hline
+3 & + vị trí GSD + siêu dữ liệu ($=0$), thêm CLS & $4B \times 1025 \times 1024$ \\ \hline
+4 & Qua 24 khối; lấy đầu ra khối \textbf{8, 16, 24} (chỉ số 7, 15, 23) $\rightarrow$ LN $\rightarrow$ bỏ CLS & $3 \times [4B \times 1024 \times 1024]$ \\ \hline
+5 & Reshape mỗi tầng về lưới $32 \times 32$ và \textbf{ghép 4 ô về đúng vị trí} & $3 \times [B \times 1024 \times 64 \times 64]$ \\ \hline
+6 & Nối kênh 3 tầng & $B \times 3072 \times 64 \times 64$ \\ \hline
+7 & Nén: Conv1$\times$1 $\rightarrow$ BN $\rightarrow$ GELU (mục 2.5.2.2) & $B \times 256 \times 64 \times 64$ = \textbf{ctx} (tỉ lệ 1/8) \\ \hline
+8 & Khi train: Dropout2d 0,1 rồi context dropout 0,3 (mục 2.5.2.4) & $B \times 256 \times 64 \times 64$ \\ \hline
+\end{longtable}
+}
+
+{
+\fontsize{10.5}{13}\selectfont
+\setlength{\tabcolsep}{4.5pt}
+\phantomsection\addcontentsline{lot}{table}{Bảng 2.5. Đặc trưng của encoder ResNet34 (đo với ảnh $512 \times 512$).}
+\begin{longtable}{|>{\centering\arraybackslash}p{\dimexpr 0.14\textwidth - 2\tabcolsep - 1.300\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.12\textwidth - 2\tabcolsep - 1.300\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.52\textwidth - 2\tabcolsep - 1.300\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.22\textwidth - 2\tabcolsep - 1.300\arrayrulewidth\relax}|}
+\multicolumn{4}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 2.5. Đặc trưng của encoder ResNet34 (đo với ảnh $512 \times 512$).}} \\[4pt]
+\hline
+\rowcolor{tableheaderlight}
+\textbf{Chỉ số tầng} & \textbf{Tỉ lệ} & \textbf{Kích thước} & \textbf{Có ghép Clay?} \\ \hline
+\endfirsthead
+\multicolumn{4}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 2.5. (tiếp theo)} \\[3pt]
+\hline
+\rowcolor{tableheaderlight}
+\textbf{Chỉ số tầng} & \textbf{Tỉ lệ} & \textbf{Kích thước} & \textbf{Có ghép Clay?} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+0 & 1/1  & $B \times 4 \times 512 \times 512$ (ảnh gốc, decoder không dùng) & --- \\ \hline
+1 & 1/2  & $B \times 64 \times 256 \times 256$ & Không \\ \hline
+2 & 1/4  & $B \times 64 \times 128 \times 128$ & Không \\ \hline
+3 & 1/8  & $B \times 128 \times 64 \times 64$  & \textbf{FuseBlock} \\ \hline
+4 & 1/16 & $B \times 256 \times 32 \times 32$  & \textbf{FuseBlock} \\ \hline
+5 & 1/32 & $B \times 512 \times 16 \times 16$  & \textbf{FuseBlock} \\ \hline
+\end{longtable}
+}
 
 \secHfour{2.5.2.2. Trích xuất và nén bản đồ ngữ cảnh đa tầng}
 
-Đặc trưng trung gian từ nhánh Clay được trích xuất đồng thời tại ba lớp Transformer thứ \textbf{8, 16 và 24} (chỉ số 7, 15, 23).
+Đặc trưng trung gian từ nhánh Clay được trích xuất đồng thời tại ba lớp Transformer thứ \textbf{8, 16 và 24} (chỉ số 7, 15, 23). Các khối đầu của ViT còn giữ nhiều thông tin phổ và vị trí cục bộ, trong khi các khối sâu hơn mang ngữ nghĩa cảnh. Bài toán phân đoạn cần cả hai, nên đồ án lấy một khối ở mỗi phần ba độ sâu --- tương tự cách UPerNet/ViTDet trích xuất đặc trưng đa tầng từ ViT.
 
-Các khối đầu của ViT còn giữ nhiều thông tin phổ và vị trí cục bộ, trong khi các khối sâu hơn mang ngữ nghĩa cảnh.
-
-Sau khi ghép 4 ô con về lưới $64 \times 64$ và nối ba tầng theo chiều kênh thành \textbf{3072 kênh} ($3 \times 1024$), bản đồ đặc trưng được đưa qua \textbf{khối nén ngữ cảnh} (clay\_proj) gồm \textbf{Conv1$\times$1 (3072$\rightarrow$256, không bias) $\rightarrow$ BatchNorm2d(256) $\rightarrow$ GELU}:
+Sau khi ghép 4 ô con về lưới $64 \times 64$ và nối ba tầng theo chiều kênh thành \textbf{3072 kênh} ($3 \times 1024$), bản đồ đặc trưng được đưa qua \textbf{khối nén ngữ cảnh} (\texttt{clay\_proj}) gồm \textbf{Conv1$\times$1 (3072$\rightarrow$256, không bias) $\rightarrow$ BatchNorm2d(256) $\rightarrow$ GELU}:
 
 \[
 \mathrm{ctx} = \mathrm{GELU}\!\left(\mathrm{BN}\!\left(W_p * [z_8;\, z_{16};\, z_{24}]\right)\right), \qquad W_p \in \mathbb{R}^{256 \times 3072 \times 1 \times 1}
@@ -415,7 +469,39 @@ Cụ thể, cấu trúc tuần tự gồm 5 bước:
 \end{longtable}
 }
 
-\secHfour{2.5.2.4. Decoder U-Net và đường đi của ngữ cảnh}
+Phần lớn tham số nằm ở tầng 1/32, vì tích chập $3 \times 3$ có $768 \times 512 \times 9 \approx 3{,}54$ triệu trọng số.
+
+\textbf{Phân tích khởi tạo zero (Zero-Init):} ở bước 0, $W_o = 0$ và $b_o = 0$, nên $\Delta f = 0$ và $f' = f$ tại mọi tầng. \textbf{Đầu ra của mô hình lai trùng khớp với ResNet34-UNet} có cùng trọng số, đảm bảo Clay chưa thể làm hỏng các đặc trưng ImageNet đã học. Mô hình vẫn học được vì với $g = \partial L / \partial f'$:
+
+\[
+\frac{\partial L}{\partial W_o} = g\, h^{\top} \neq 0, \qquad \frac{\partial L}{\partial h} = W_o^{\top} g = 0 \ \text{(chỉ ở bước 0)}
+\]
+
+\begin{itemize}
+  \item Ở bước đầu, chỉ $W_o, b_o$ nhận gradient vì $h \neq 0$ (đầu ra ReLU của dữ liệu thật).
+  \item Từ bước thứ hai, $W_o \neq 0$ nên gradient chảy ngược vào $W_3$, BN và khối nén \texttt{clay\_proj}.
+  \item Mức đóng góp của Clay tăng dần từ 0, \textbf{chỉ khi quá trình tối ưu thấy ngữ cảnh giúp giảm mất mát}. Kỹ thuật này tương tự ``zero convolution'' trong ControlNet.
+\end{itemize}
+
+\textbf{Tại sao nối kênh rồi tích chập, thay vì cộng thẳng ctx vào $f$?} Phép cộng $f + \mathrm{proj}(\mathrm{ctx})$ buộc ngữ cảnh tác động như nhau ở mọi vị trí bất kể đặc trưng CNN tại đó là gì. Nối kênh rồi tích chập $3 \times 3$ cho phép \textbf{lượng điều chỉnh $\Delta f$ phụ thuộc vào cả $f$ lẫn ctx} (tính ``có điều kiện''): cùng một pixel tối, nếu ngữ cảnh là ``đô thị'' thì có thể là bóng nhà, còn nếu ngữ cảnh là ``đồng bằng ngập'' thì nhiều khả năng là nước.
+
+\textbf{Tại sao chỉ ghép ở 1/8, 1/16, 1/32?} Patch của Clay là $8 \times 8$ nên \textbf{độ phân giải gốc cao nhất của ctx là 1/8}. Phóng ctx lên 1/4 hay 1/2 không thêm chi tiết biên mà chỉ tốn thêm VRAM. Đồng thời, các tầng 1/2 và 1/4 của ResNet34 chuyên bắt cạnh và chi tiết nhỏ (sông hẹp, mép nước); giữ nguyên chúng giúp các skip connection tầng nông của U-Net không bị nhiễu bởi ngữ cảnh thô.
+
+\secHfour{2.5.2.4. Điều chuẩn nhánh ngữ cảnh}
+
+Hai dạng dropout được áp \textbf{liên tiếp} lên ctx (chỉ khi huấn luyện):
+
+\begin{enumerate}
+  \item \textbf{Dropout theo kênh (\texttt{Dropout2d}, $p_c = 0{,}1$):} mỗi kênh trong 256 kênh của mỗi mẫu bị tắt toàn bộ bản đồ với xác suất 0,1; các kênh còn lại được nhân $1/(1-p_c)$. Mô hình không thể dựa vào một vài kênh ngữ cảnh riêng lẻ.
+  \item \textbf{Context dropout theo mẫu ($p_s = 0{,}3$):} với mỗi mẫu $i$ trong batch, rút $m_i \sim \mathrm{Bernoulli}(1-p_s)$:
+  \[
+  \mathrm{ctx}_i \leftarrow \frac{m_i}{1 - p_s}\,\mathrm{ctx}_i
+  \]
+\end{enumerate}
+
+Khoảng 30\% mẫu train \textbf{không có ngữ cảnh Clay}: khi đó $\tilde{c} = 0$, FuseBlock chỉ còn nhìn thấy $f$. Hệ số $1/(1-p_s)$ (inverted dropout) giữ kỳ vọng của ctx không đổi, nên lúc suy luận chỉ cần tắt dropout mà không phải chỉnh thang đo. Mục đích là buộc nhánh ResNet34 học tốt đặc trưng độc lập, không ``lười'' phụ thuộc hoàn toàn vào Clay --- điều quan trọng vì Clay đóng băng và chưa từng thấy ảnh 8-bit đã giãn màu của FloodPlanet.
+
+\secHfour{2.5.2.5. Decoder U-Net và đường đi của ngữ cảnh}
 
 Decoder giữ nguyên kiến trúc U-Net của segmentation-models-pytorch với số kênh (256, 128, 64, 32, 16). Mỗi khối decoder thực hiện phóng $\times$2 (nearest), nối với skip cùng tỉ lệ, rồi 2 lần Conv3$\times$3--BN--ReLU.
 
@@ -447,12 +533,94 @@ Head & Conv3$\times$3, 16 $\rightarrow$ 1 & --- & logit $B \times 1 \times 512 \
 
 Như vậy, ngữ cảnh Clay đi vào decoder qua \textbf{ba đường}: bottleneck $f'_5$ và hai skip $f'_4$, $f'_3$. Hai skip tầng nông $f_1$, $f_2$ giữ nguyên đặc trưng CNN để khôi phục biên. Decoder và head có 3,15 triệu tham số.
 
-\secHthree{2.5.3. Ưu và nhược điểm của mô hình Clay - Resnet Unet}
+\secHfour{2.5.2.6. Quy mô tham số và chi phí tính toán}
 
 {
-\fontsize{11}{13.5}\selectfont
+\fontsize{10.5}{13}\selectfont
+\setlength{\tabcolsep}{4.5pt}
+\phantomsection\addcontentsline{lot}{table}{Bảng 2.8. Phân bổ tham số của ClayV1.5 UNet Hybrid (đo trực tiếp).}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.34\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|>{\raggedleft\arraybackslash}p{\dimexpr 0.20\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.46\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|}
+\multicolumn{3}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 2.8. Phân bổ tham số của ClayV1.5 UNet Hybrid (đo trực tiếp).}} \\[4pt]
+\hline
+\rowcolor{tableheaderlight}
+\textbf{Khối} & \textbf{Tham số} & \textbf{Trạng thái} \\ \hline
+\endfirsthead
+\multicolumn{3}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 2.8. (tiếp theo)} \\[3pt]
+\hline
+\rowcolor{tableheaderlight}
+\textbf{Khối} & \textbf{Tham số} & \textbf{Trạng thái} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+Encoder ResNet34 (4 kênh) & 21,29 triệu & Huấn luyện (LR $\times$0,2; đóng băng epoch 1 của giai đoạn 1) \\ \hline
+Decoder U-Net + head & 3,15 triệu & Huấn luyện \\ \hline
+Khối nén \texttt{clay\_proj} & 0,79 triệu & Huấn luyện \\ \hline
+3 FuseBlock & 5,51 triệu & Huấn luyện \\ \hline
+\textbf{Phần huấn luyện được} & \textbf{30,73 triệu} & \\ \hline
+Encoder Clay v1.5 & 311,44 triệu & \textbf{Đóng băng} (không lưu vào checkpoint) \\ \hline
+\textbf{Tổng} & \textbf{342,18 triệu} & \\ \hline
+\end{longtable}
+}
+
+So với ResNet34-UNet thuần (24,44 triệu), mô hình lai \textbf{chỉ thêm 6,29 triệu tham số học được} (\texttt{clay\_proj} + FuseBlock). Lợi ích còn lại đến từ tri thức đóng băng của Clay.
+
+{
+\fontsize{10.5}{13}\selectfont
+\setlength{\tabcolsep}{4.5pt}
+\phantomsection\addcontentsline{lot}{table}{Bảng 2.9. Chi phí tính toán một lượt forward trên một tile $512 \times 512$ (FLOPs đo bằng \texttt{torch.utils.flop\_counter}).}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.56\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|>{\raggedleft\arraybackslash}p{\dimexpr 0.24\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|>{\raggedleft\arraybackslash}p{\dimexpr 0.20\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|}
+\multicolumn{3}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 2.9. Chi phí tính toán một lượt forward trên một tile $512 \times 512$ (FLOPs đo bằng \texttt{torch.utils.flop\_counter}).}} \\[4pt]
+\hline
+\rowcolor{tableheaderlight}
+\textbf{Nhánh} & \textbf{FLOPs/tile} & \textbf{Tỉ lệ} \\ \hline
+\endfirsthead
+\multicolumn{3}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 2.9. (tiếp theo)} \\[3pt]
+\hline
+\rowcolor{tableheaderlight}
+\textbf{Nhánh} & \textbf{FLOPs/tile} & \textbf{Tỉ lệ} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+ResNet34-UNet & \textasciitilde{}63 GFLOP & 1$\times$ \\ \hline
+Encoder Clay (4 ô $256 \times 256$, 24 khối) & \textasciitilde{}2 892 GFLOP & \textasciitilde{}46$\times$ \\ \hline
+\textbf{ClayV1.5 UNet Hybrid} & \textbf{\textasciitilde{}2,96 TFLOP} & \textbf{\textasciitilde{}47$\times$} \\ \hline
+\end{longtable}
+}
+
+Gần như toàn bộ chi phí tính toán nằm ở nhánh Clay dù Clay không được huấn luyện. Vì vậy, quá trình huấn luyện cần GPU L4 (\texttt{bfloat16}) thay vì T4; checkpoint chỉ lưu \textasciitilde{}31 triệu tham số học được còn Clay được nạp lại từ tệp \texttt{clay-v1.5-encoder.pt} (\textasciitilde{}1,25 GB); và trên GPU node (T4, \texttt{float16}), suy luận chậm hơn ResNet34-UNet nhiều lần --- đây cũng là lý do hệ thống giữ ResNet34-UNet làm mô hình dự phòng.
+
+\secHfour{2.5.2.7. Mã giả lượt lan truyền thuận (forward)}
+
+\begin{codeblock}
+Input: x in R^{B x 4 x 512 x 512}  (da chuan hoa z-score theo nguon)
+
+# Nhanh CNN
+f1..f5 <- ResNet34Encoder(x)                 # 1/2 ... 1/32
+
+# Nhanh Clay (no_grad, dong bang)
+chips      <- split_2x2(x)                   # 4B x 4 x 256 x 256
+z7,z15,z23 <- ClayEncoder(chips, waves=BGRN, gsd=3.0, meta=0)
+Z          <- concat(merge_2x2(z7), merge_2x2(z15), merge_2x2(z23))
+ctx        <- GELU(BN(Conv1x1(Z)))           # B x 256 x 64 x 64
+if training:
+    ctx <- Dropout2d(ctx, 0.1)
+    ctx <- SampleDrop(ctx, 0.3)              # nhan m_i / (1 - 0.3)
+
+# Ghep ngu canh
+for k in {3, 4, 5}:
+    c   <- bilinear(ctx, size(f_k))
+    f_k <- f_k + Conv1x1_zero(ReLU(BN(Conv3x3([f_k; c]))))
+
+# Decoder
+logit <- SegHead(UNetDecoder(f1, f2, f3, f4, f5))   # B x 1 x 512 x 512
+\end{codeblock}
+
+\secHthree{2.5.3. Ưu và nhược điểm của mô hình ClayV1.5 UNet Hybrid}
+
+{
+\fontsize{10.5}{13}\selectfont
 \setlength{\tabcolsep}{5.0pt}
-\begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.5000\textwidth - 2\tabcolsep - 1.550\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.5000\textwidth - 2\tabcolsep - 1.550\arrayrulewidth\relax}|}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.48\textwidth - 2\tabcolsep - 1.550\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.52\textwidth - 2\tabcolsep - 1.550\arrayrulewidth\relax}|}
 \hline
 \rowcolor{tableheaderlight}
 \textbf{Ưu điểm} & \textbf{Nhược điểm} \\ \hline
@@ -463,9 +631,10 @@ Như vậy, ngữ cảnh Clay đi vào decoder qua \textbf{ba đường}: bottle
 \endhead
 \endfoot
 \endlastfoot
-\textbf{Bảo toàn chi tiết đường biên:} Giữ nguyên cấu trúc skip connection của U-Net nên ranh giới vùng nước vẫn sắc nét. & \textbf{Tăng độ phức tạp huấn luyện:} Phát sinh thêm nhiều siêu tham số cần tinh chỉnh (tỉ lệ dropout nhánh ngữ cảnh, số kênh nén, vị trí ghép). \\ \hline
-\textbf{Khởi tạo an toàn:} Cơ chế \textbf{Conv\textsuperscript{zero}\textsubscript{1x1}}   đảm bảo mô hình bắt kịp ResNet34-UNet thuần tại điểm bắt đầu. & \textbf{Chi phí suy luận cao:} Dù đóng băng, encoder 311,44 triệu tham số vẫn phải chạy lan truyền thuận đầy đủ, làm tăng đáng kể VRAM và thời gian suy luận. \\ \hline
-\textbf{Khái quát hóa tốt hơn:} Tri thức tiền huấn luyện từ 70 triệu ảnh vệ tinh giúp cải thiện khả năng nhận diện trên các sự kiện ngập lụt hoặc khu vực địa lý mới. & \textbf{Hiệu ứng biên giữa các ô con:} Việc cắt tile 512$\times$512 thành 4 ô 256$\times$256 độc lập trước khi qua Clay có thể làm ngữ cảnh kém mượt tại đường ranh giới nối giữa 4 ô. \\ \hline
+\textbf{Bảo toàn chi tiết đường biên:} Giữ nguyên cấu trúc skip connection tầng nông (1/2, 1/4) của U-Net nên ranh giới vùng nước vẫn sắc nét. & \textbf{Chi phí suy luận và huấn luyện cao:} Dù đóng băng, encoder 311,44 triệu tham số vẫn phải chạy lan truyền thuận đầy đủ (\textasciitilde{}2,96 TFLOP/tile, gấp \textasciitilde{}47$\times$ ResNet34-UNet), làm tăng đáng kể VRAM và thời gian suy luận. \\ \hline
+\textbf{Khởi tạo an toàn:} Cơ chế $\mathrm{Conv}_{1\times 1}^{\mathrm{zero}}$ đảm bảo mô hình khởi đầu tương đương ResNet34-UNet thuần, chỉ tiếp nhận ngữ cảnh Clay khi giúp giảm mất mát. & \textbf{Ngữ cảnh bị giới hạn trong từng ô $256 \times 256$ px:} Self-attention chỉ chạy độc lập trong mỗi ô (\textasciitilde{}768 m $\times$ 768 m ở GSD 3 m) khi cắt tile $512 \times 512$ thành 4 ô con; bốn ô không trao đổi thông tin trong Clay mà chỉ trộn lại ở FuseBlock/decoder, dễ tạo bất liên tục tại đường nối giữa các ô. \\ \hline
+\textbf{Khái quát hóa tốt hơn:} Tri thức tiền huấn luyện từ \textasciitilde{}70 triệu ảnh vệ tinh giúp cải thiện khả năng nhận diện trên các sự kiện ngập lụt hoặc khu vực địa lý mới (đặc biệt vùng đô thị). & \textbf{Không dùng siêu dữ liệu thời gian và vị trí:} Truyền 0 cho 8 chiều thời gian/tọa độ để tránh học thuộc địa điểm sự kiện, nhưng bỏ qua một phần thông tin mà Clay được pretrain để khai thác. \\ \hline
+\textbf{Ít tham số học thêm:} Chỉ thêm 6,29 triệu tham số huấn luyện so với ResNet34-UNet, dễ lưu checkpoint nhỏ gọn (\textasciitilde{}31 triệu tham số). & \textbf{Khác biệt chuẩn hóa và đóng băng hoàn toàn:} Clay nhận cùng tensor z-score theo nguồn với CNN (khác chuẩn hóa lúc pretrain và khác ảnh 8-bit giãn màu của FloodPlanet). Việc đóng băng toàn bộ Clay (do mở 2 khối cuối ở v1 gây overfit nhanh) khiến phần thích nghi miền dồn hết vào \texttt{clay\_proj} và FuseBlock. Ngoài ra, thu nhỏ ctx từ $64 \times 64$ xuống $16 \times 16$ bằng nội suy song tuyến không chống răng cưa có thể làm mất một phần thông tin ở tầng 1/32, đồng thời phát sinh thêm siêu tham số cần tinh chỉnh. \\ \hline
 \end{longtable}
 }
 
@@ -474,14 +643,14 @@ Như vậy, ngữ cảnh Clay đi vào decoder qua \textbf{ba đường}: bottle
 {
 \fontsize{11}{13.5}\selectfont
 \setlength{\tabcolsep}{5.0pt}
-\phantomsection\addcontentsline{lot}{table}{Bảng 2.4. So sánh đặc điểm của hai mô hình.}
+\phantomsection\addcontentsline{lot}{table}{Bảng 2.10. So sánh đặc điểm của hai mô hình.}
 \begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.2773\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.3512\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.3715\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|}
-\multicolumn{3}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 2.4. So sánh đặc điểm của hai mô hình.}} \\[4pt]
+\multicolumn{3}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 2.10. So sánh đặc điểm của hai mô hình.}} \\[4pt]
 \hline
 \rowcolor{tableheader}
 \textbf{Tiêu chí} & \textbf{ResNet34-UNet} & \textbf{ClayV1.5 UNet Hybrid} \\ \hline
 \endfirsthead
-\multicolumn{3}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 2.4. (tiếp theo)} \\[3pt]
+\multicolumn{3}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 2.10. (tiếp theo)} \\[3pt]
 \hline
 \rowcolor{tableheader}
 \textbf{Tiêu chí} & \textbf{ResNet34-UNet} & \textbf{ClayV1.5 UNet Hybrid} \\ \hline
@@ -490,14 +659,14 @@ Như vậy, ngữ cảnh Clay đi vào decoder qua \textbf{ba đường}: bottle
 \endlastfoot
 Loại encoder & CNN & CNN (ResNet34) + ngữ cảnh Clay v1.5 \\ \hline
 Pretrain & ImageNet-1k & ImageNet-1k (nhánh CNN) + Clay v1.5 (\textasciitilde{}70 triệu ảnh vệ tinh) \\ \hline
-Số tham số & \textasciitilde{}24,4M & 342,18 triệu (\textasciitilde{}30,73M huấn luyện) \\ \hline
+Số tham số & \textasciitilde{}24,44M & 342,18M (\textasciitilde{}30,73M huấn luyện; 311,44M Clay đóng băng) \\ \hline
 Decoder & U-Net (skip connection) & U-Net (skip connection) \\ \hline
 Độ phân giải dự đoán & 1/1 (đầy đủ) & 1/1 (đầy đủ, qua decoder U-Net không đổi) \\ \hline
-Ngữ cảnh toàn cục & Hạn chế & Tốt (nhờ bổ sung từ Clay) \\ \hline
+Ngữ cảnh & Cục bộ (hạn chế) & Rộng trong phạm vi ô $256 \times 256$ px (\textasciitilde{}768 m $\times$ 768 m, từ Clay) \\ \hline
 Chi tiết đường biên & Tốt nhất & Tốt \\ \hline
-Nhu cầu dữ liệu & Thấp & Thấp - Trung bình \\ \hline
-Chi phí tính toán & Thấp & Cao \\ \hline
-Vai trò trong đồ án & Đại diện CNN cổ điển, nhẹ & Đại diện Transformer đặc thù cho bài toán ảnh vệ tinh \\ \hline
+Nhu cầu dữ liệu & Thấp & Thấp -- trung bình \\ \hline
+Chi phí tính toán & Thấp (\textasciitilde{}63 GFLOP/tile) & \textbf{Cao (\textasciitilde{}2,96 TFLOP/tile, gấp \textasciitilde{}47$\times$)} \\ \hline
+Vai trò trong đồ án & Đại diện CNN cổ điển, nhẹ & Đại diện kết hợp Transformer nền tảng địa không gian cho ảnh vệ tinh \\ \hline
 \end{longtable}
 }
 
@@ -699,14 +868,14 @@ Mọi độ đo đều xuất phát từ việc đếm bốn loại pixel. Chỉ
 {
 \fontsize{11}{13.5}\selectfont
 \setlength{\tabcolsep}{5.0pt}
-\phantomsection\addcontentsline{lot}{table}{Bảng 2.5. Ma trận nhầm lẫn (confusion matrix) cho bài toán nước / không nước.}
+\phantomsection\addcontentsline{lot}{table}{Bảng 2.11. Ma trận nhầm lẫn (confusion matrix) cho bài toán nước / không nước.}
 \begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.3333\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.3333\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.3333\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|}
-\multicolumn{3}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 2.5. Ma trận nhầm lẫn (confusion matrix) cho bài toán nước / không nước.}} \\[4pt]
+\multicolumn{3}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 2.11. Ma trận nhầm lẫn (confusion matrix) cho bài toán nước / không nước.}} \\[4pt]
 \hline
 \rowcolor{tableheader}
  & \textbf{Thực tế: nước} & \textbf{Thực tế: không nước} \\ \hline
 \endfirsthead
-\multicolumn{3}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 2.5. (tiếp theo)} \\[3pt]
+\multicolumn{3}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 2.11. (tiếp theo)} \\[3pt]
 \hline
 \rowcolor{tableheader}
  & \textbf{Thực tế: nước} & \textbf{Thực tế: không nước} \\ \hline
@@ -768,7 +937,14 @@ Nước lũ thường có diện tích lớn, nên một mô hình có thể đ�
 
 \secHthree{2.11.5. Chọn ngưỡng quyết định}
 
-Mô hình xuất ra xác suất, và mặc định ngưỡng là . Tuy nhiên ngưỡng tối ưu có thể khác 0,5 tùy độ cân bằng của dữ liệu. Ngưỡng thấp hơn tăng recall nhưng giảm precision, và ngược lại. Đồ án quét  từ 0,30 đến 0,90 với bước 0,05, \textbf{chỉ trên tập validation}, chọn ngưỡng tối ưu theo độ đo mục tiêu (global IoU với ClayV1.5 UNet Hybrid; hoặc val\_event\_iou / val\_source\_event\_iou kèm vùng ổn định $\pm$0,005 quanh 0,50 với ResNet34-UNet V2), rồi áp dụng ngưỡng đó cho tập test. Tuyệt đối không chọn ngưỡng trên tập test; làm vậy sẽ khiến kết quả lạc quan hơn thực tế.
+Mô hình xuất ra xác suất, và mặc định ngưỡng là 0,5. Tuy nhiên ngưỡng tối ưu có thể khác 0,5 tùy độ cân bằng của dữ liệu. Ngưỡng thấp hơn tăng recall nhưng giảm precision, và ngược lại. Việc quét ngưỡng được thực hiện \textbf{chỉ trên tập validation}, rồi áp dụng ngưỡng đã chọn cho tập test:
+
+\begin{itemize}
+  \item \textbf{ResNet34-UNet:} quét $\tau$ từ 0,30 đến 0,90 với bước 0,05, chọn theo \texttt{val\_event\_iou} (giai đoạn 1) hoặc \texttt{val\_source\_event\_iou} (giai đoạn 2) kèm vùng ổn định $\pm 0{,}005$ ưu tiên giữ 0,50 khi sai khác nhỏ.
+  \item \textbf{ClayV1.5 UNet Hybrid:} quét $\tau$ từ 0,20 đến 0,80 với bước 0,05, chọn theo IoU trung bình đều giữa các nguồn trên tập validation (ở giai đoạn 1 chỉ có FloodPlanet nên trùng với global IoU FloodPlanet).
+\end{itemize}
+
+Tuyệt đối không chọn ngưỡng trên tập test; làm vậy sẽ khiến kết quả lạc quan hơn thực tế.
 
 \secHtwo{2.12. Phương pháp baseline: ngưỡng chỉ số NDWI}
 

@@ -4,7 +4,7 @@
 
 Cả hai mô hình được huấn luyện theo cùng một quy trình hai giai đoạn (Hình 4.1). Nhánh CNN của cả hai khởi tạo từ trọng số ImageNet, lớp đầu được chuyển từ 3 kênh sang 4 kênh (B, G, R, NIR). Riêng ClayV1.5 UNet Hybrid nạp thêm encoder Clay v1.5 và giữ đóng băng nhánh này trong suốt hai giai đoạn.
 
-![Hình 4.1. Quy trình huấn luyện hai giai đoạn cho ResNet34-UNet và ClayV1.5 UNet Hybrid.](images/chuong-4/hinh-4-1.png)
+![Hình 4.1. Quy trình huấn luyện hai giai đoạn cho ResNet34-UNet và ClayV1.5 UNet Hybrid.](../images/chuong-4/hinh-4-1.png)
 
 *Hình 4.1. Quy trình huấn luyện hai giai đoạn cho ResNet34-UNet và ClayV1.5 UNet Hybrid.*
 
@@ -67,7 +67,7 @@ $$
 
 Tile của tập validation và test được cắt chồng lấn với stride 256 (Chương 3, mục 3.7). Nếu tính độ đo trên toàn bộ tile, mỗi pixel ở giữa ảnh sẽ bị đếm tới bốn lần. Lớp PreparedTiles vì vậy dùng chế độ đánh giá vùng lõi (eval_core): với mỗi tile, chỉ tính độ đo trên vùng lõi 256 × 256 ở giữa, tức bỏ lề 128 pixel mỗi phía. Riêng các tile nằm ở mép scene thì giữ cả phần lề phía mép đó.
 
-![Hình 4.2. Đánh giá trên vùng lõi để tránh đếm trùng pixel ở vùng chồng lấn.](images/chuong-4/hinh-4-2.png)
+![Hình 4.2. Đánh giá trên vùng lõi để tránh đếm trùng pixel ở vùng chồng lấn.](../images/chuong-4/hinh-4-2.png)
 
 *Hình 4.2. Đánh giá trên vùng lõi để tránh đếm trùng pixel ở vùng chồng lấn.*
 
@@ -128,11 +128,11 @@ Tập validation được dùng để chọn checkpoint, ngưỡng và siêu tha
 
 **ResNet34-UNet** đạt val source-event IoU cao nhất ở epoch 5 (0,7107; tương ứng val event IoU 0,7849 và val global IoU 0,7374), sau đó dừng sớm ở epoch 17 sau 12 epoch không cải thiện (Hình 4.3, Hình 4.4).
 
-![Hình 4.3. Val source-event IoU của ResNet34-UNet ở giai đoạn 2. Đạt đỉnh ở epoch 5 (0,7107); learning rate giảm một nửa ở các epoch 9, 13 và 17.](images/chuong-4/hinh-4-3.png)
+![Hình 4.3. Val source-event IoU của ResNet34-UNet ở giai đoạn 2. Đạt đỉnh ở epoch 5 (0,7107); learning rate giảm một nửa ở các epoch 9, 13 và 17.](../images/chuong-4/hinh-4-3.png)
 
 *Hình 4.3. Val source-event IoU của ResNet34-UNet ở giai đoạn 2. Đạt đỉnh ở epoch 5 (0,7107); learning rate giảm một nửa ở các epoch 9, 13 và 17.*
 
-![Hình 4.4. Loss và độ đo validation của ResNet34-UNet ở giai đoạn 2. Val loss dao động mạnh từ epoch 6.](images/chuong-4/hinh-4-4.png)
+![Hình 4.4. Loss và độ đo validation của ResNet34-UNet ở giai đoạn 2. Val loss dao động mạnh từ epoch 6.](../images/chuong-4/hinh-4-4.png)
 
 *Hình 4.4. Loss và độ đo validation của ResNet34-UNet ở giai đoạn 2. Val loss dao động mạnh từ epoch 6.*
 
@@ -150,11 +150,11 @@ Tập validation được dùng để chọn checkpoint, ngưỡng và siêu tha
 
 Các đường val tăng đều đến epoch 4 rồi đi ngang, val loss giữ quanh 0,34 (Hình 4.5, Hình 4.6).
 
-![Hình 4.5. Diễn biến huấn luyện ClayV1.5 UNet Hybrid ở giai đoạn 1 (FloodPlanet), trích từ Notebook 06 v3. Val loss tăng từ epoch 2 trong khi train loss vẫn giảm.](images/chuong-4/hinh-4-5.png)
+![Hình 4.5. Diễn biến huấn luyện ClayV1.5 UNet Hybrid ở giai đoạn 1 (FloodPlanet), trích từ Notebook 06 v3. Val loss tăng từ epoch 2 trong khi train loss vẫn giảm.](../images/chuong-4/hinh-4-5.png)
 
 *Hình 4.5. Diễn biến huấn luyện ClayV1.5 UNet Hybrid ở giai đoạn 1 (FloodPlanet), trích từ Notebook 06 v3. Val loss tăng từ epoch 2 trong khi train loss vẫn giảm.*
 
-![Hình 4.6. Diễn biến huấn luyện ClayV1.5 UNet Hybrid ở giai đoạn 2 (đa nguồn), trích từ Notebook 06 v3. Đường val_score (đen) đạt đỉnh ở epoch 4.](images/chuong-4/hinh-4-6.png)
+![Hình 4.6. Diễn biến huấn luyện ClayV1.5 UNet Hybrid ở giai đoạn 2 (đa nguồn), trích từ Notebook 06 v3. Đường val_score (đen) đạt đỉnh ở epoch 4.](../images/chuong-4/hinh-4-6.png)
 
 *Hình 4.6. Diễn biến huấn luyện ClayV1.5 UNet Hybrid ở giai đoạn 2 (đa nguồn), trích từ Notebook 06 v3. Đường val_score (đen) đạt đỉnh ở epoch 4.*
 
@@ -202,7 +202,7 @@ Hai mô hình dùng tiêu chí quét ngưỡng khác nhau (Mục 4.3.2), nên k�
 
 Ở giai đoạn 1, quét ngưỡng trên val FloodPlanet của ClayV1.5 UNet Hybrid chọn **0,45** (IoU 0,7002, so với 0,7000 ở 0,50).
 
-![Hình 4.7. Độ đo validation theo ngưỡng của hai mô hình ở giai đoạn 2: (a) ResNet34-UNet, global IoU gộp 3 nguồn; (b) ClayV1.5 UNet Hybrid, IoU trung bình đều 3 nguồn.](images/chuong-4/hinh-4-7.png)
+![Hình 4.7. Độ đo validation theo ngưỡng của hai mô hình ở giai đoạn 2: (a) ResNet34-UNet, global IoU gộp 3 nguồn; (b) ClayV1.5 UNet Hybrid, IoU trung bình đều 3 nguồn.](../images/chuong-4/hinh-4-7.png)
 
 *Hình 4.7. Độ đo validation theo ngưỡng của hai mô hình ở giai đoạn 2: (a) ResNet34-UNet, global IoU gộp 3 nguồn; (b) ClayV1.5 UNet Hybrid, IoU trung bình đều 3 nguồn.*
 
@@ -265,7 +265,7 @@ Cả hai mô hình đều chọn đúng 0,50 trên tập xác thực, nên Bản
 | ResNet34-UNet        | chọn trên val (0,50) | 0,7402         | 0,8470        | 0,6349               |
 | ClayV1.5 UNet Hybrid | chọn trên val (0,50) | **0,7573**     | **0,8581**    | **0,6386**           |
 
-![Hình 4.8. Global IoU trên tập test theo nguồn của hai mô hình (ngưỡng 0,50, không TTA).](images/chuong-4/hinh-4-8.png)
+![Hình 4.8. Global IoU trên tập test theo nguồn của hai mô hình (ngưỡng 0,50, không TTA).](../images/chuong-4/hinh-4-8.png)
 
 *Hình 4.8. Global IoU trên tập test theo nguồn của hai mô hình (ngưỡng 0,50, không TTA).*
 
@@ -318,15 +318,15 @@ Hình 4.9–4.11 minh họa các dạng lỗi điển hình, trích từ lượt
 
 Trên bản đồ lỗi, đỏ là pixel báo nhầm nước, xanh là pixel nước bị bỏ sót, xám là pixel bỏ qua. Hai ví dụ mỗi nguồn cho thấy sai khác giữa các tile của cùng một mô hình.
 
-![Hình 4.9. Hai tile kiểm tra FloodPlanet từ Resnet Unet.](images/chuong-4/hinh-4-9.png)
+![Hình 4.9. Hai tile kiểm tra FloodPlanet từ Resnet Unet.](../images/chuong-4/hinh-4-9.png)
 
 *Hình 4.9. Hai tile kiểm tra FloodPlanet từ Resnet Unet.*
 
-![Hình 4.10. Hai tile kiểm tra RiverScope từResetUnet.](images/chuong-4/hinh-4-10.png)
+![Hình 4.10. Hai tile kiểm tra RiverScope từResetUnet.](../images/chuong-4/hinh-4-10.png)
 
 *Hình 4.10. Hai tile kiểm tra RiverScope từResetUnet.*
 
-![Hình 4.11. Hai tile kiểm tra UrbanFlood từ Notebook 02.](images/chuong-4/hinh-4-11.png)
+![Hình 4.11. Hai tile kiểm tra UrbanFlood từ Notebook 02.](../images/chuong-4/hinh-4-11.png)
 
 *Hình 4.11. Hai tile kiểm tra UrbanFlood từ Notebook 02.*
 
