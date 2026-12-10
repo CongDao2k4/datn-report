@@ -4,17 +4,17 @@
 
 Lũ lụt là loại thiên tai xảy ra thường xuyên nhất và gây thiệt hại trên diện rộng nhất trên thế giới. Một trận lũ có thể làm ngập hàng trăm đến km$^2$ chỉ trong vài ngày, gây chia cắt giao thông và tàn phá nhà cửa, mùa màng cùng cơ sở hạ tầng. Việt Nam có địa hình dốc từ tây sang đông, mạng lưới sông dày đặc và chịu ảnh hưởng mạnh của bão và áp thấp nhiệt đới, nên thuộc nhóm quốc gia chịu tác động nặng nề nhất.
 
-Khi lũ xảy ra, câu hỏi đầu tiên mà cơ quan ứng phó cần trả lời là \textbf{nước đang ngập ở đâu và ngập rộng đến mức nào}. Thông tin này là cơ sở để ước tính số dân bị ảnh hưởng, xác định các tuyến đường còn khả năng lưu thông và ưu tiên công tác cứu hộ.
+Khi lũ xảy ra, câu hỏi đầu tiên mà cơ quan ứng phó cần trả lời là nước đang ngập ở đâu và ngập rộng đến mức nào. Thông tin này là cơ sở để ước tính số dân bị ảnh hưởng, xác định các tuyến đường còn khả năng lưu thông và ưu tiên công tác cứu hộ.
 
-Ảnh vệ tinh cung cấp góc quan sát bao quát trên diện rộng tại cùng một thời điểm, do đó trở thành nguồn dữ liệu chủ đạo để lập \textbf{bản đồ ngập lụt (flood mapping)}.
+Ảnh vệ tinh cung cấp góc quan sát bao quát trên diện rộng tại cùng một thời điểm, do đó trở thành nguồn dữ liệu chủ đạo để lập bản đồ ngập lụt (flood mapping).
 
-Câu hỏi đặt ra cho đồ án là: \textbf{có thể dùng mô hình học sâu (deep learning) để tự động khoanh vùng nước ngập trên ảnh vệ tinh độ phân giải cao, đủ chính xác và đủ nhanh để phục vụ phân tích tác động hay không?} Khi đó, bản đồ ngập có thể được kết hợp trực tiếp với dữ liệu các khu dân cư, công trình và tuyến giao thông nằm trong phạm vi ngập.
+Câu hỏi đặt ra cho đồ án là: có thể dùng mô hình học sâu (deep learning) để tự động khoanh vùng nước ngập trên ảnh vệ tinh độ phân giải cao, đủ chính xác và đủ nhanh để phục vụ phân tích tác động hay không? Khi đó, bản đồ ngập có thể được kết hợp trực tiếp với dữ liệu các khu dân cư, công trình và tuyến giao thông nằm trong phạm vi ngập.
 
 \secHtwo{1.2. Viễn thám và ảnh vệ tinh}
 
 \secHthree{1.2.1. Khái niệm viễn thám}
 
-Mỗi loại bề mặt phản xạ ánh sáng theo một cách riêng, gọi là \textbf{đặc trưng phổ (spectral signature)}. Nước là trường hợp điển hình. Nước trong phản xạ tương đối ở dải xanh lam và xanh lục, nhưng hấp thụ gần như hoàn toàn ánh sáng ở dải \textbf{cận hồng ngoại (Near-Infrared, NIR)}. Ngược lại, thực vật khỏe mạnh phản xạ rất mạnh ở dải NIR. Sự tương phản này là nền tảng của hầu hết các phương pháp phát hiện nước bằng ảnh quang học.
+Mỗi loại bề mặt phản xạ ánh sáng theo một cách riêng, gọi là đặc trưng phổ (spectral signature). Nước là trường hợp điển hình. Nước trong phản xạ tương đối ở dải xanh lam và xanh lục, nhưng hấp thụ gần như hoàn toàn ánh sáng ở dải cận hồng ngoại (Near-Infrared, NIR). Ngược lại, thực vật khỏe mạnh phản xạ rất mạnh ở dải NIR. Sự tương phản này là nền tảng của hầu hết các phương pháp phát hiện nước bằng ảnh quang học.
 
 \begin{figure}[H]
 \centering
@@ -28,13 +28,13 @@ Khi lựa chọn nguồn ảnh cho bài toán viễn thám, cần xem xét bốn
 
 \begin{itemize}
 
-  \item \textbf{Độ phân giải không gian (spatial resolution)}, hay kích thước mặt đất của một pixel (Ground Sample Distance, GSD). Ở độ phân giải 3 m, ảnh có thể phân biệt được các kênh rạch nhỏ hoặc dãy công trình ven sông, trong khi ở độ phân giải 30 m chỉ nhận diện được các vùng nước có diện tích lớn.
+  \item Độ phân giải không gian (spatial resolution), hay kích thước mặt đất của một pixel (Ground Sample Distance, GSD). Ở độ phân giải 3 m, ảnh có thể phân biệt được các kênh rạch nhỏ hoặc dãy công trình ven sông, trong khi ở độ phân giải 30 m chỉ nhận diện được các vùng nước có diện tích lớn.
 
-  \item \textbf{Độ phân giải phổ (spectral resolution)}, tức số kênh phổ và độ rộng của mỗi kênh.
+  \item Độ phân giải phổ (spectral resolution), tức số kênh phổ và độ rộng của mỗi kênh.
 
-  \item \textbf{Độ phân giải thời gian (temporal resolution)}, tức khoảng thời gian giữa hai lần vệ tinh chụp lại cùng một khu vực.
+  \item Độ phân giải thời gian (temporal resolution), tức khoảng thời gian giữa hai lần vệ tinh chụp lại cùng một khu vực.
 
-  \item \textbf{Độ phân giải bức xạ (radiometric resolution)}, tức số bit dùng để lưu giá trị mỗi pixel (8 bit, 12 bit, 16 bit), quyết định mức độ chi tiết về cường độ sáng.
+  \item Độ phân giải bức xạ (radiometric resolution), tức số bit dùng để lưu giá trị mỗi pixel (8 bit, 12 bit, 16 bit), quyết định mức độ chi tiết về cường độ sáng.
 
 \end{itemize}
 
@@ -44,13 +44,13 @@ Có hai nhóm cảm biến chính được dùng trong lập bản đồ ngập:
 
 \begin{itemize}
 
-  \item \textbf{Ảnh quang học (optical imagery):} thu nhận ánh sáng Mặt Trời phản xạ từ bề mặt Trái Đất trên các dải phổ khả kiến và cận hồng ngoại (RGB, NIR, SWIR). Ảnh quang học trực quan, dễ đối chiếu kiểm chứng và tách biệt rõ mặt nước nhờ độ tương phản phổ mạnh trên kênh NIR, nhưng bị hạn chế khi khu vực có mây che hoặc vào ban đêm.
+  \item Ảnh quang học (optical imagery): thu nhận ánh sáng Mặt Trời phản xạ từ bề mặt Trái Đất trên các dải phổ khả kiến và cận hồng ngoại (RGB, NIR, SWIR). Ảnh quang học trực quan, dễ đối chiếu kiểm chứng và tách biệt rõ mặt nước nhờ độ tương phản phổ mạnh trên kênh NIR, nhưng bị hạn chế khi khu vực có mây che hoặc vào ban đêm.
 
-  \item \textbf{Ảnh radar khẩu độ tổng hợp (Synthetic Aperture Radar, SAR):} cảm biến chủ động tự phát và thu sóng vi ba phản xạ ngược từ mặt đất. Nhờ khả năng xuyên mây và hoạt động cả ngày lẫn đêm, ảnh SAR rất hữu ích trong điều kiện thời tiết bão lũ; tuy nhiên ảnh chứa nhiễu đốm (speckle), độ phân giải phổ thông thấp hơn (\textasciitilde{}10 m ở Sentinel-1) và dễ bị tán xạ kép hoặc che khuất tại khu vực đô thị có nhiều công trình.
+  \item Ảnh radar khẩu độ tổng hợp (Synthetic Aperture Radar, SAR): cảm biến chủ động tự phát và thu sóng vi ba phản xạ ngược từ mặt đất. Nhờ khả năng xuyên mây và hoạt động cả ngày lẫn đêm, ảnh SAR rất hữu ích trong điều kiện thời tiết bão lũ; tuy nhiên ảnh chứa nhiễu đốm (speckle), độ phân giải phổ thông thấp hơn (\textasciitilde{}10 m ở Sentinel-1) và dễ bị tán xạ kép hoặc che khuất tại khu vực đô thị có nhiều công trình.
 
 \end{itemize}
 
-Đồ án này tập trung vào \textbf{ảnh quang học PlanetScope} vì ba lý do chính.
+Đồ án này tập trung vào ảnh quang học PlanetScope vì ba lý do chính.
 
 \begin{itemize}
 
@@ -96,13 +96,13 @@ Từ bảng so sánh trên, Sentinel-2 và Landsat 8/9 tuy miễn phí và có t
 
 \secHthree{1.3.1. Phát biểu bài toán}
 
-Dưới góc nhìn thị giác máy tính, xác định vùng nước ngập là bài toán \textbf{phân đoạn ngữ nghĩa nhị phân (binary semantic segmentation)}. Khác với bài toán phân loại ảnh (image classification) chỉ dự đoán một nhãn chung cho toàn ảnh, mô hình phân đoạn phải gán nhãn cho \textbf{từng pixel}.
+Dưới góc nhìn thị giác máy tính, xác định vùng nước ngập là bài toán phân đoạn ngữ nghĩa nhị phân (binary semantic segmentation). Khác với bài toán phân loại ảnh (image classification) chỉ dự đoán một nhãn chung cho toàn ảnh, mô hình phân đoạn phải gán nhãn cho từng pixel.
 
 \begin{itemize}
 
-  \item \textbf{Đầu vào (input):} một ảnh đa phổ $X \in \mathbb{R}^{C \times H \times W}$. Trong đồ án, $C=4$ kênh theo thứ tự Blue, Green, Red, NIR; $H$ và $W$ là chiều cao và chiều rộng (pixel).
+  \item Đầu vào (input): một ảnh đa phổ $X \in \mathbb{R}^{C \times H \times W}$. Trong đồ án, $C=4$ kênh theo thứ tự Blue, Green, Red, NIR; $H$ và $W$ là chiều cao và chiều rộng (pixel).
 
-  \item \textbf{Đầu ra (output):} một mask $Y \in \{0, 1\}^{H \times W}$. Giá trị $1$ là pixel nước, $0$ là không phải nước.
+  \item Đầu ra (output): một mask $Y \in \{0, 1\}^{H \times W}$. Giá trị $1$ là pixel nước, $0$ là không phải nước.
 
 \end{itemize}
 
@@ -114,7 +114,7 @@ Trên thực tế mô hình xuất ra một probability map $P \in [0, 1]^{H \ti
 \docfigcaption{Hình 1.2. Phát biểu bài toán phân đoạn vùng nước ở mức pixel.}
 \end{figure}
 
-Cách tiếp cận của dự án là xét \textbf{toàn bộ nước bề mặt (surface water)} có trên ảnh tại thời điểm chụp, bao gồm cả nước thường xuyên như sông, hồ và nước ngập do lũ. Lý do là trên một ảnh đơn lẻ, về mặt phổ, nước lũ và nước sông không khác nhau. Để tách riêng phạm vi ngập mới phát sinh, cần đối chiếu bổ sung với ảnh trước lũ hoặc bản đồ mặt nước thường xuyên ở bước phân tích tác động phía sau.
+Cách tiếp cận của dự án là xét toàn bộ nước bề mặt (surface water) có trên ảnh tại thời điểm chụp, bao gồm cả nước thường xuyên như sông, hồ và nước ngập do lũ. Lý do là trên một ảnh đơn lẻ, về mặt phổ, nước lũ và nước sông không khác nhau. Để tách riêng phạm vi ngập mới phát sinh, cần đối chiếu bổ sung với ảnh trước lũ hoặc bản đồ mặt nước thường xuyên ở bước phân tích tác động phía sau.
 
 \secHthree{1.3.2. Những khó khăn của bài toán}
 
@@ -122,17 +122,17 @@ Mặc dù nước bề mặt có đặc trưng phản xạ thấp trên kênh c�
 
 \begin{enumerate}
 
-  \item \textbf{Mây và bóng mây:} Mây che khuất hoàn toàn bề mặt đất, trong khi bóng mây có cường độ phản xạ thấp tương tự nước, dễ gây dự đoán false positive.
+  \item Mây và bóng mây: Mây che khuất hoàn toàn bề mặt đất, trong khi bóng mây có cường độ phản xạ thấp tương tự nước, dễ gây dự đoán false positive.
 
-  \item \textbf{Nước đục:} Nước lũ thường mang hàm lượng phù sa cao nên phản xạ mạnh hơn nước trong ở cả kênh đỏ (Red) và cận hồng ngoại (NIR), khiến đặc trưng phổ của nước tiệm cận với đất ẩm.
+  \item Nước đục: Nước lũ thường mang hàm lượng phù sa cao nên phản xạ mạnh hơn nước trong ở cả kênh đỏ (Red) và cận hồng ngoại (NIR), khiến đặc trưng phổ của nước tiệm cận với đất ẩm.
 
-  \item \textbf{Ngập vùng dân cư:} Vùng nước thường phân bố hẹp và phân mảnh (đôi khi chỉ rộng vài pixel), xen kẽ với mái nhà, mặt đường nhựa và bóng đổ. Đây là kịch bản phức tạp nhất nhưng cũng có ý nghĩa lớn nhất trong đánh giá thiệt hại.
+  \item Ngập vùng dân cư: Vùng nước thường phân bố hẹp và phân mảnh (đôi khi chỉ rộng vài pixel), xen kẽ với mái nhà, mặt đường nhựa và bóng đổ. Đây là kịch bản phức tạp nhất nhưng cũng có ý nghĩa lớn nhất trong đánh giá thiệt hại.
 
-  \item \textbf{Mất cân bằng dữ liệu:} Trên nhiều ảnh vệ tinh, lớp nước chỉ chiếm tỉ lệ nhỏ. Khi đó, mô hình dễ bị thiên lệch về lớp đa số (dự đoán toàn bộ là không nước) nhưng vẫn đạt độ chính xác tổng thể (accuracy) cao.
+  \item Mất cân bằng dữ liệu: Trên nhiều ảnh vệ tinh, lớp nước chỉ chiếm tỉ lệ nhỏ. Khi đó, mô hình dễ bị thiên lệch về lớp đa số (dự đoán toàn bộ là không nước) nhưng vẫn đạt độ chính xác tổng thể (accuracy) cao.
 
-  \item \textbf{Khan hiếm nhãn.} Việc gán nhãn ở mức pixel cho ảnh vệ tinh đòi hỏi nhiều công sức và kiến thức chuyên môn, nên các bộ dữ liệu có nhãn chất lượng cao thường có quy mô hạn chế so với các bộ dữ liệu ảnh tự nhiên.
+  \item Khan hiếm nhãn. Việc gán nhãn ở mức pixel cho ảnh vệ tinh đòi hỏi nhiều công sức và kiến thức chuyên môn, nên các bộ dữ liệu có nhãn chất lượng cao thường có quy mô hạn chế so với các bộ dữ liệu ảnh tự nhiên.
 
-  \item \textbf{Khác biệt giữa các nguồn dữ liệu (domain shift).} Ảnh thu nhận từ các vùng địa lý, thời điểm, thế hệ vệ tinh hoặc mức xử lý khác nhau có phân bố giá trị phổ không đồng nhất, khiến mô hình đạt hiệu năng cao trên một khu vực chưa chắc tổng quát hóa tốt sang khu vực khác.
+  \item Khác biệt giữa các nguồn dữ liệu (domain shift). Ảnh thu nhận từ các vùng địa lý, thời điểm, thế hệ vệ tinh hoặc mức xử lý khác nhau có phân bố giá trị phổ không đồng nhất, khiến mô hình đạt hiệu năng cao trên một khu vực chưa chắc tổng quát hóa tốt sang khu vực khác.
 
 \end{enumerate}
 
@@ -146,7 +146,7 @@ Mặc dù nước bề mặt có đặc trưng phản xạ thấp trên kênh c�
 
 \secHthree{1.4.1. Phương pháp ngưỡng chỉ số phổ}
 
-Cách tiếp cận lâu đời và phổ biến nhất là tính một \textbf{chỉ số phổ (spectral index)} làm nổi bật nước rồi so với một ngưỡng. Chỉ số kinh điển là \textbf{Normalized Difference Water Index (NDWI)} do McFeeters đề xuất năm 1996:
+Cách tiếp cận lâu đời và phổ biến nhất là tính một chỉ số phổ (spectral index) làm nổi bật nước rồi so với một ngưỡng. Chỉ số kinh điển là Normalized Difference Water Index (NDWI) do McFeeters đề xuất năm 1996:
 
 \[
 \mathrm{NDWI} = \frac{\rho_{\mathrm{Green}} - \rho_{\mathrm{NIR}}}{\rho_{\mathrm{Green}} + \rho_{\mathrm{NIR}}}
@@ -158,7 +158,7 @@ trong đó
 
   \item $\rho $ là giá trị phản xạ (reflectance) của từng kênh. Nước có NDWI dương, còn đất và thực vật thường có NDWI âm.
 
-  \item Ngưỡng có thể chọn cố định (thường là $0$) hoặc tự động bằng phương pháp \textbf{Otsu}, phương pháp tìm ngưỡng chia histogram thành hai nhóm sao cho phương sai giữa hai nhóm lớn nhất.
+  \item Ngưỡng có thể chọn cố định (thường là $0$) hoặc tự động bằng phương pháp Otsu, phương pháp tìm ngưỡng chia histogram thành hai nhóm sao cho phương sai giữa hai nhóm lớn nhất.
 
 \end{itemize}
 
@@ -168,7 +168,7 @@ Nhược điểm cũng rõ ràng. Ngưỡng tối ưu thay đổi theo từng �
 
 \secHthree{1.4.2. Học máy truyền thống}
 
-Các phương pháp như \textbf{Support Vector Machine (SVM) hay cây quyết định} học ranh giới phân loại từ dữ liệu có nhãn.
+Các phương pháp như Support Vector Machine (SVM) hay cây quyết định học ranh giới phân loại từ dữ liệu có nhãn.
 
 Đầu vào là các đặc trưng của từng pixel: giá trị các kênh, các chỉ số phổ.
 
@@ -178,9 +178,9 @@ So với phương pháp ngưỡng cố định, các mô hình học máy truy�
 
 \begin{itemize}
 
-  \item \textbf{Mạng nơ-ron tích chập (Convolutional Neural Network, CNN)} theo kiểu \textbf{encoder--decoder}, tiêu biểu là \textbf{U-Net}. Encoder thu nhỏ ảnh để nắm ngữ cảnh, decoder phóng to trở lại để khôi phục chi tiết. Các \textbf{skip connection} giữa hai nhánh giữ lại thông tin đường biên.
+  \item Mạng nơ-ron tích chập (Convolutional Neural Network, CNN) theo kiểu encoder--decoder, tiêu biểu là U-Net. Encoder thu nhỏ ảnh để nắm ngữ cảnh, decoder phóng to trở lại để khôi phục chi tiết. Các skip connection giữa hai nhánh giữ lại thông tin đường biên.
 
-  \item \textbf{Vision Transformer}, dựa trên cơ chế \textbf{self-attention} cho phép mỗi vùng ảnh tương tác trực tiếp với mọi vùng khác trên toàn ảnh, nhờ đó nắm bắt quan hệ phụ thuộc tầm xa hiệu quả hơn so với CNN. Mô hình nền tảng địa không gian (Geospatial Foundation Model) dùng kiến trúc Vision Transformer như \textbf{Clay v1.5} được tiền huấn luyện trên hàng chục triệu ảnh vệ tinh đa phổ giúp tăng cường ngữ cảnh toàn cục cho bài toán phân đoạn viễn thám.
+  \item Vision Transformer, dựa trên cơ chế self-attention cho phép mỗi vùng ảnh tương tác trực tiếp với mọi vùng khác trên toàn ảnh, nhờ đó nắm bắt quan hệ phụ thuộc tầm xa hiệu quả hơn so với CNN. Mô hình nền tảng địa không gian (Geospatial Foundation Model) dùng kiến trúc Vision Transformer như Clay v1.5 được tiền huấn luyện trên hàng chục triệu ảnh vệ tinh đa phổ giúp tăng cường ngữ cảnh toàn cục cho bài toán phân đoạn viễn thám.
 
 \end{itemize}
 
@@ -214,7 +214,7 @@ Khả năng giải thích & Cao & Trung bình & Thấp \\ \hline
 \end{longtable}
 }
 
-Đồ án chọn hướng học sâu làm phương pháp chính, đồng thời dùng NDWI làm \textbf{mô hình cơ sở (baseline)} nhằm định lượng mức cải thiện của các mô hình học sâu so với phương pháp truyền thống.
+Đồ án chọn hướng học sâu làm phương pháp chính, đồng thời dùng NDWI làm mô hình cơ sở (baseline) nhằm định lượng mức cải thiện của các mô hình học sâu so với phương pháp truyền thống.
 
 \secHtwo{1.5. Ứng dụng của bản đồ vùng nước ngập}
 
@@ -222,15 +222,15 @@ Bản đồ ngập lụt có giá trị trong nhiều tình huống:
 
 \begin{itemize}
 
-  \item \textbf{Ứng phó khẩn cấp.} Xác định khu dân cư bị cô lập, tuyến đường còn đi được, điểm cần ưu tiên cứu hộ và tiếp tế.
+  \item Ứng phó khẩn cấp. Xác định khu dân cư bị cô lập, tuyến đường còn đi được, điểm cần ưu tiên cứu hộ và tiếp tế.
 
-  \item \textbf{Đánh giá thiệt hại.} Khi chồng lớp bản đồ ngập lên dữ liệu nhà cửa, đường sá, đất nông nghiệp, có thể ước tính số công trình và diện tích bị ảnh hưởng.
+  \item Đánh giá thiệt hại. Khi chồng lớp bản đồ ngập lên dữ liệu nhà cửa, đường sá, đất nông nghiệp, có thể ước tính số công trình và diện tích bị ảnh hưởng.
 
-  \item \textbf{Kiểm chứng mô hình thủy văn.} Bản đồ ngập quan sát được dùng để hiệu chỉnh và kiểm tra các mô hình mô phỏng lũ.
+  \item Kiểm chứng mô hình thủy văn. Bản đồ ngập quan sát được dùng để hiệu chỉnh và kiểm tra các mô hình mô phỏng lũ.
 
 \end{itemize}
 
-Đồ án hướng đến ứng dụng thứ hai và phát triển thêm ứng dụng thứ nhất. Bản đồ nước do mô hình tạo ra được kết hợp dữ liệu công trình, từ \textbf{OpenStreetMap (OSM)} để xác định các hạ tầng nằm trong vùng ngập.
+Đồ án hướng đến ứng dụng thứ hai và phát triển thêm ứng dụng thứ nhất. Bản đồ nước do mô hình tạo ra được kết hợp dữ liệu công trình, từ OpenStreetMap (OSM) để xác định các hạ tầng nằm trong vùng ngập.
 
 \secHtwo{1.6. Mục tiêu, phạm vi và đóng góp của đề tài}
 
@@ -240,11 +240,11 @@ Bản đồ ngập lụt có giá trị trong nhiều tình huống:
 
 \begin{enumerate}
 
-  \item \textbf{Xây dựng quy trình tiền xử lý} thống nhất cho nhiều bộ dữ liệu ảnh PlanetScope có nhãn nước. Quy trình gồm chuẩn hóa nhãn, chia tập theo sự kiện và cắt ảnh thành các ô (tile) 512$\times$512 pixel, sẵn sàng cho huấn luyện.
+  \item Xây dựng quy trình tiền xử lý thống nhất cho nhiều bộ dữ liệu ảnh PlanetScope có nhãn nước. Quy trình gồm chuẩn hóa nhãn, chia tập theo sự kiện và cắt ảnh thành các ô (tile) 512$\times$512 pixel, sẵn sàng cho huấn luyện.
 
-  \item \textbf{Huấn luyện và so sánh hai kiến trúc học sâu đại diện cho hai hướng thiết kế: U-Net với encoder ResNet34 (CNN thuần) và ClayV1.5 UNet Hybrid (kết hợp CNN với mô hình nền tảng địa không gian Clay v1.5). Từ đó chọn mô hình phù hợp nhất và đối chiếu với baseline NDWI.}
+  \item Huấn luyện và so sánh hai kiến trúc học sâu đại diện cho hai hướng thiết kế: U-Net với encoder ResNet34 (CNN thuần) và ClayV1.5 UNet Hybrid (kết hợp CNN với mô hình nền tảng địa không gian Clay v1.5). Từ đó chọn mô hình phù hợp nhất và đối chiếu với baseline NDWI.
 
-  \item \textbf{Xây dựng ứng dụng web phân tích tác động ngập}. Ứng dụng dùng mô hình đã chọn để tạo bản đồ nước, rồi kết hợp DEM và dữ liệu công trình để xác định hạ tầng bị ảnh hưởng.
+  \item Xây dựng ứng dụng web phân tích tác động ngập. Ứng dụng dùng mô hình đã chọn để tạo bản đồ nước, rồi kết hợp DEM và dữ liệu công trình để xác định hạ tầng bị ảnh hưởng.
 
 \end{enumerate}
 
@@ -252,13 +252,13 @@ Bản đồ ngập lụt có giá trị trong nhiều tình huống:
 
 \begin{itemize}
 
-  \item \textbf{Dữ liệu:} chỉ dùng ảnh quang học \textbf{PlanetScope 4 kênh (B, G, R, NIR), độ phân giải \textasciitilde{}3 m} từ ba bộ dữ liệu FloodPlanet, RiverScope và UrbanFlood. Ảnh Sentinel-2 (WorldFloodsv2, RiverScope phiên bản Sentinel-2) đã được thử trong giai đoạn đầu nhưng không dùng cho kết quả cuối. Lý do là chúng có độ phân giải 10 m, khác biệt với ảnh PlanetScope mà ứng dụng sẽ xử lý.
+  \item Dữ liệu: chỉ dùng ảnh quang học PlanetScope 4 kênh (B, G, R, NIR), độ phân giải \textasciitilde{}3 m từ ba bộ dữ liệu FloodPlanet, RiverScope và UrbanFlood. Ảnh Sentinel-2 (WorldFloodsv2, RiverScope phiên bản Sentinel-2) đã được thử trong giai đoạn đầu nhưng không dùng cho kết quả cuối. Lý do là chúng có độ phân giải 10 m, khác biệt với ảnh PlanetScope mà ứng dụng sẽ xử lý.
 
-  \item \textbf{Bài toán:} phân đoạn nhị phân nước / không nước trên từng ảnh đơn. Không phân biệt nước lũ với nước thường xuyên ở bước mô hình.
+  \item Bài toán: phân đoạn nhị phân nước / không nước trên từng ảnh đơn. Không phân biệt nước lũ với nước thường xuyên ở bước mô hình.
 
-  \item \textbf{Hạ tầng tính toán:} huấn luyện trên Google Colab với GPU NVIDIA T4 và L4. Suy luận triển khai trên GPU T4 (Kaggle, Colab hoặc máy ảo thuê).
+  \item Hạ tầng tính toán: huấn luyện trên Google Colab với GPU NVIDIA T4 và L4. Suy luận triển khai trên GPU T4 (Kaggle, Colab hoặc máy ảo thuê).
 
-  \item \textbf{Không bao gồm:} ảnh radar SAR, dự báo lũ, và mô phỏng thủy lực.
+  \item Không bao gồm: ảnh radar SAR, dự báo lũ, và mô phỏng thủy lực.
 
 \end{itemize}
 
@@ -288,15 +288,15 @@ Ngoài phần mở đầu và kết luận, đồ án gồm năm chương:
 
 \begin{itemize}
 
-  \item \textbf{Chương 1 --- Tổng quan:} bối cảnh, bài toán, các hướng tiếp cận, mục tiêu và phạm vi của đề tài.
+  \item Chương 1 --- Tổng quan: bối cảnh, bài toán, các hướng tiếp cận, mục tiêu và phạm vi của đề tài.
 
-  \item \textbf{Chương 2 --- Cơ sở lý thuyết:} các kiến thức nền về học sâu, hai kiến trúc mô hình được sử dụng, hàm mất mát, thuật toán tối ưu, các kỹ thuật huấn luyện và độ đo đánh giá.
+  \item Chương 2 --- Cơ sở lý thuyết: các kiến thức nền về học sâu, hai kiến trúc mô hình được sử dụng, hàm mất mát, thuật toán tối ưu, các kỹ thuật huấn luyện và độ đo đánh giá.
 
-  \item \textbf{Chương 3 --- Dữ liệu và tiền xử lý:} ba bộ dữ liệu PlanetScope và toàn bộ quy trình tiền xử lý trong Notebook 01, cùng cách dữ liệu được nạp vào mô hình.
+  \item Chương 3 --- Dữ liệu và tiền xử lý: ba bộ dữ liệu PlanetScope và toàn bộ quy trình tiền xử lý trong Notebook 01, cùng cách dữ liệu được nạp vào mô hình.
 
-  \item \textbf{Chương 4 --- Huấn luyện và thực nghiệm:} cấu hình huấn luyện, kết quả của hai mô hình, so sánh với baseline và lựa chọn mô hình.
+  \item Chương 4 --- Huấn luyện và thực nghiệm: cấu hình huấn luyện, kết quả của hai mô hình, so sánh với baseline và lựa chọn mô hình.
 
-  \item \textbf{Chương 5 --- Ứng dụng phân tích tác động ngập:} kiến trúc hệ thống, tích hợp mô hình và kết quả thử nghiệm ứng dụng.
+  \item Chương 5 --- Ứng dụng phân tích tác động ngập: kiến trúc hệ thống, tích hợp mô hình và kết quả thử nghiệm ứng dụng.
 
 \end{itemize}
 
