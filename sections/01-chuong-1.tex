@@ -50,7 +50,7 @@ Có hai nhóm cảm biến chính được dùng trong lập bản đồ ngập:
 
 \end{itemize}
 
-Đồ án này tập trung vào ảnh quang học PlanetScope vì ba lý do chính.
+Đồ án này tập trung vào ảnh quang học PlanetScope [1] vì ba lý do chính.
 
 \begin{itemize}
 
@@ -178,13 +178,13 @@ So với phương pháp ngưỡng cố định, các mô hình học máy truy�
 
 \begin{itemize}
 
-  \item Mạng nơ-ron tích chập (Convolutional Neural Network, CNN) theo kiểu encoder--decoder, tiêu biểu là U-Net. Encoder thu nhỏ ảnh để nắm ngữ cảnh, decoder phóng to trở lại để khôi phục chi tiết. Các skip connection giữa hai nhánh giữ lại thông tin đường biên.
+  \item Mạng nơ-ron tích chập (Convolutional Neural Network, CNN) theo kiểu encoder--decoder, tiêu biểu là U-Net. Encoder thu nhỏ ảnh để nắm ngữ cảnh, decoder phóng to trở lại để khôi phục chi tiết. Các skip connection giữa hai nhánh giữ lại thông tin đường biên. Mạng CNN với encoder ResNet đã được áp dụng cho bài toán phân đoạn mặt nước từ ảnh vệ tinh và cho kết quả tốt [2].
 
-  \item Vision Transformer, dựa trên cơ chế self-attention cho phép mỗi vùng ảnh tương tác trực tiếp với mọi vùng khác trên toàn ảnh, nhờ đó nắm bắt quan hệ phụ thuộc tầm xa hiệu quả hơn so với CNN. Mô hình nền tảng địa không gian (Geospatial Foundation Model) dùng kiến trúc Vision Transformer như Clay v1.5 được tiền huấn luyện trên hàng chục triệu ảnh vệ tinh đa phổ giúp tăng cường ngữ cảnh toàn cục cho bài toán phân đoạn viễn thám.
+  \item Vision Transformer [3], dựa trên cơ chế self-attention [4] cho phép mỗi vùng ảnh tương tác trực tiếp với mọi vùng khác trên toàn ảnh, nhờ đó nắm bắt quan hệ phụ thuộc tầm xa hiệu quả hơn so với CNN. Mô hình nền tảng địa không gian (Geospatial Foundation Model) dùng kiến trúc Vision Transformer như Clay v1.5 [5] được tiền huấn luyện trên hàng chục triệu ảnh vệ tinh đa phổ giúp tăng cường ngữ cảnh toàn cục cho bài toán phân đoạn viễn thám.
 
 \end{itemize}
 
-Trong lĩnh vực ngập lụt, nhiều bộ dữ liệu có nhãn đã được công bố để huấn luyện và đánh giá mô hình học sâu như: FloodPlanet, RiverScope và UrbanFlood.
+Trong lĩnh vực ngập lụt, nhiều bộ dữ liệu có nhãn đã được công bố để huấn luyện và đánh giá mô hình học sâu, như FloodPlanet [6], RiverScope [7] và UrbanFlood [8] trên ảnh PlanetScope.
 
 Ba bộ dữ liệu PlanetScope này là nguồn dữ liệu chính của đồ án và được trình bày chi tiết ở Chương 3.
 
@@ -230,7 +230,7 @@ Bản đồ ngập lụt có giá trị trong nhiều tình huống:
 
 \end{itemize}
 
-Đồ án hướng đến ứng dụng thứ hai và phát triển thêm ứng dụng thứ nhất. Bản đồ nước do mô hình tạo ra được kết hợp dữ liệu công trình, từ OpenStreetMap (OSM) để xác định các hạ tầng nằm trong vùng ngập.
+Đồ án hướng đến ứng dụng thứ hai và phát triển thêm ứng dụng thứ nhất. Bản đồ nước do mô hình tạo ra được kết hợp dữ liệu công trình, từ OpenStreetMap (OSM) [9] để xác định các hạ tầng nằm trong vùng ngập.
 
 \secHtwo{1.6. Mục tiêu, phạm vi và đóng góp của đề tài}
 
@@ -292,11 +292,9 @@ Ngoài phần mở đầu và kết luận, đồ án gồm năm chương:
 
   \item Chương 2 --- Cơ sở lý thuyết: các kiến thức nền về học sâu, hai kiến trúc mô hình được sử dụng, hàm mất mát, thuật toán tối ưu, các kỹ thuật huấn luyện và độ đo đánh giá.
 
-  \item Chương 3 --- Dữ liệu và tiền xử lý: ba bộ dữ liệu PlanetScope và toàn bộ quy trình tiền xử lý trong Notebook 01, cùng cách dữ liệu được nạp vào mô hình.
+  \item Chương 3 --- Dữ liệu và tiền xử lý: ba bộ dữ liệu PlanetScope, khảo sát dữ liệu và các bước tiền xử lý.
 
-  \item Chương 4 --- Huấn luyện và thực nghiệm: cấu hình huấn luyện, kết quả của hai mô hình, so sánh với baseline và lựa chọn mô hình.
-
-  \item Chương 5 --- Ứng dụng phân tích tác động ngập: kiến trúc hệ thống, tích hợp mô hình và kết quả thử nghiệm ứng dụng.
+  \item Chương 4 --- Huấn luyện, thử nghiệm và đánh giá: cài đặt tham số, quá trình huấn luyện, kết quả của hai mô hình trên tập kiểm tra, so sánh với phương pháp ngưỡng NDWI, lựa chọn mô hình triển khai và ứng dụng thực tế của mô hình.
 
 \end{itemize}
 
