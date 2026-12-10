@@ -1,0 +1,100 @@
+% ============================================================================
+% BÌA 1: BÌA NGOÀI (CÓ KHUNG VIỀN VÀ GÁY SÁCH BÊN TRÁI)
+% ============================================================================
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture, overlay]
+  % Khung ngoài
+  \draw[line width=0.8pt]
+    ($(current page.north west)+(1.5cm,-1.5cm)$)
+    rectangle
+    ($(current page.south east)+(-1.5cm,1.5cm)$);
+  % Đường kẻ ngăn gáy sách bên trái (rộng 2.0 cm)
+  \draw[line width=0.8pt]
+    ($(current page.north west)+(3.5cm,-1.5cm)$)
+    --
+    ($(current page.south west)+(3.5cm,1.5cm)$);
+  % Chữ dọc trên gáy sách (đọc từ trên xuống dưới)
+  \node[rotate=-90, anchor=west, font=\fontsize{10.5}{12}\selectfont]
+    at ($(current page.north west)+(2.5cm,-2.1cm)$)
+    {HỌ VÀ TÊN SINH VIÊN THỰC HIỆN: \MakeUppercase{\thesisstudentone} -- \MakeUppercase{\thesisstudenttwo}};
+  \node[rotate=-90, anchor=east, font=\fontsize{10.5}{12}\selectfont]
+    at ($(current page.south west)+(2.5cm,2.1cm)$)
+    {LỚP: \thesisclass};
+\end{tikzpicture}
+
+\noindent\hspace*{1.2cm}%
+\begin{minipage}[t][\dimexpr\textheight-0.4cm\relax][s]{\dimexpr\textwidth-1.2cm\relax}
+\centering
+\vspace*{0.2cm}
+{\fontsize{13.5}{17}\selectfont\bfseries HỌC VIỆN CÔNG NGHỆ BƯU CHÍNH VIỄN THÔNG}\\[4pt]
+{\fontsize{13.5}{17}\selectfont\bfseries KHOA CÔNG NGHỆ THÔNG TIN 1}\\[4pt]
+{\fontsize{11}{13}\selectfont -------------- o0o --------------}\\[1.1cm]
+
+\includegraphics[width=2.8cm,keepaspectratio]{images/ptit_logo_1.png}\\[1.3cm]
+
+{\fontsize{16}{20}\selectfont\bfseries ĐỒ ÁN TỐT NGHIỆP ĐẠI HỌC}\\[1.3cm]
+
+{\fontsize{13.5}{17}\selectfont\bfseries Đề tài}\\[0.35cm]
+\parbox{0.92\linewidth}{\centering\fontsize{14}{19}\selectfont\bfseries \thesistitle}\\[1.6cm]
+
+\begin{tabular}{@{}l@{\hspace{1.2cm}}l@{}}
+{\bfseries Giảng viên hướng dẫn:} & {\bfseries \thesisadvisor} \\[6pt]
+{\bfseries Sinh viên thực hiện:}  & {\bfseries \thesisstudentone} \\[3pt]
+                                  & {\bfseries \thesisstudenttwo} \\[6pt]
+{\bfseries Lớp:}                  & {\bfseries \thesisclass} \\[6pt]
+{\bfseries Mã SV:}                & {\bfseries \thesismssvone\ -- \thesismssvtwo} \\[6pt]
+{\bfseries Hệ đào tạo:}           & {\bfseries Đại học chính quy} \\
+\end{tabular}
+
+\vfill
+{\fontsize{13}{16}\selectfont\bfseries HÀ NỘI, \thesisyear}
+\vspace*{0.2cm}
+\end{minipage}
+\end{titlepage}
+
+% ============================================================================
+% BÌA 2: BÌA PHỤ / BÌA LÓT (KHUNG VIỀN ĐÔI, KHÔNG GÁY SÁCH)
+% ============================================================================
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture, overlay]
+  % Viền đôi ngoài (đậm) + trong (mảnh)
+  \draw[line width=1.6pt]
+    ($(current page.north west)+(1.7cm,-1.5cm)$)
+    rectangle
+    ($(current page.south east)+(-1.7cm,1.5cm)$);
+  \draw[line width=0.6pt]
+    ($(current page.north west)+(1.82cm,-1.62cm)$)
+    rectangle
+    ($(current page.south east)+(-1.82cm,1.62cm)$);
+\end{tikzpicture}
+
+\begin{minipage}[t][\dimexpr\textheight-0.4cm\relax][s]{\textwidth}
+\centering
+\vspace*{0.2cm}
+{\fontsize{13.5}{17}\selectfont\bfseries HỌC VIỆN CÔNG NGHỆ BƯU CHÍNH VIỄN THÔNG}\\[4pt]
+{\fontsize{13.5}{17}\selectfont\bfseries KHOA CÔNG NGHỆ THÔNG TIN 1}\\[4pt]
+{\fontsize{11}{13}\selectfont -------------- o0o --------------}\\[1.1cm]
+
+\includegraphics[width=2.8cm,keepaspectratio]{images/ptit_logo_1.png}\\[1.3cm]
+
+{\fontsize{16}{20}\selectfont\bfseries ĐỒ ÁN TỐT NGHIỆP ĐẠI HỌC}\\[1.3cm]
+
+{\fontsize{13.5}{17}\selectfont\bfseries Đề tài}\\[0.35cm]
+\parbox{0.88\linewidth}{\centering\fontsize{14}{19}\selectfont\bfseries \thesistitle}\\[1.6cm]
+
+\begin{tabular}{@{}l@{\hspace{1.4cm}}l@{}}
+{\bfseries Giảng viên hướng dẫn:} & {\bfseries \thesisadvisor} \\[6pt]
+{\bfseries Sinh viên thực hiện:}  & {\bfseries \thesisstudentone} \\[3pt]
+                                  & {\bfseries \thesisstudenttwo} \\[6pt]
+{\bfseries Lớp:}                  & {\bfseries \thesisclass} \\[6pt]
+{\bfseries Mã SV:}                & {\bfseries \thesismssvone\ -- \thesismssvtwo} \\[6pt]
+{\bfseries Hệ đào tạo:}           & {\bfseries Đại học chính quy} \\
+\end{tabular}
+
+\vfill
+{\fontsize{13}{16}\selectfont\bfseries HÀ NỘI, \thesisyear}
+\vspace*{0.2cm}
+\end{minipage}
+\end{titlepage}

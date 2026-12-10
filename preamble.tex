@@ -50,6 +50,7 @@
 \usepackage{fancyvrb}          % Khối mã / cây thư mục gọn gàng
 \usepackage{tikz}
 \usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,backgrounds,calc}
+\usepackage{fancyhdr}
 \usepackage{titlesec}
 \usepackage{xurl}              % Tự ngắt dòng URL dài không tràn lề
 \usepackage[
@@ -65,10 +66,39 @@
 \definecolor{tableheaderlight}{HTML}{F2F2F2} % Nền tiêu đề bảng nhẹ Chương 4 (#F2F2F2)
 \definecolor{tableborder}{HTML}{808080}      % Viền bảng 0.5pt xám trung tính
 \definecolor{codebg}{HTML}{F7F7F7}           % Nền hộp cây thư mục
+\definecolor{headerrule}{HTML}{3B6EA5}       % Đường kẻ mảnh header/footer chuẩn ĐATN
 
-% --- 5. Đánh số trang giữa chân trang (khớp word/footer1.xml) ---
-\pagestyle{plain}
-\pagenumbering{arabic}
+% --- Thông tin đồ án (chỉnh 1 chỗ, tự đồng bộ cả 2 bìa & chân trang) ---
+\newcommand{\thesistitle}{Phân đoạn vùng nước ngập từ ảnh vệ tinh PlanetScope bằng học sâu và xây dựng ứng dụng phân tích tác động ngập lụt}
+\newcommand{\thesisadvisor}{[Cập nhật tên giảng viên hướng dẫn]}
+\newcommand{\thesisclass}{D22CQKH01-B}
+\newcommand{\thesisstudentone}{Đào Văn Công}
+\newcommand{\thesismssvone}{B22DCKH010}
+\newcommand{\thesisstudenttwo}{Nguyễn Văn Quý}
+\newcommand{\thesismssvtwo}{B22DCKH100}
+\newcommand{\thesisyear}{2026}
+\newcommand{\thesismonthyear}{tháng 06 năm 2026}
+\newcommand{\thesisfooterleft}{ĐÀO VĂN CÔNG -- B22DCKH010 \quad|\quad NGUYỄN VĂN QUÝ -- B22DCKH100}
+
+% --- 5. Header & Footer chuẩn ĐATN PTIT ---
+\setlength{\headheight}{16pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\fontsize{10}{12}\selectfont\color{black!75} ĐỒ ÁN TỐT NGHIỆP}
+\fancyfoot[L]{\fontsize{10}{12}\selectfont\color{black!75} \thesisfooterleft}
+\fancyfoot[R]{\fontsize{10}{12}\selectfont\color{black!75} \thepage}
+\renewcommand{\headrulewidth}{0.6pt}
+\renewcommand{\footrulewidth}{0.6pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{headerrule}\leaders\hrule height \headrulewidth\hfill}}
+\renewcommand{\footrule}{\hbox to\headwidth{\color{headerrule}\leaders\hrule height \footrulewidth\hfill}}
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \fancyhead[L]{\fontsize{10}{12}\selectfont\color{black!75} ĐỒ ÁN TỐT NGHIỆP}%
+  \fancyfoot[L]{\fontsize{10}{12}\selectfont\color{black!75} \thesisfooterleft}%
+  \fancyfoot[R]{\fontsize{10}{12}\selectfont\color{black!75} \thepage}%
+  \renewcommand{\headrulewidth}{0.6pt}%
+  \renewcommand{\footrulewidth}{0.6pt}%
+}
 
 % --- 6. Căn lề đoạn văn, giãn dòng & danh sách khớp file Word ---
 \setlength{\parindent}{0pt}                  % Không thụt đầu dòng (giống file docx)
@@ -194,9 +224,27 @@
 }
 \newcommand{\refitem}{\par}
 
-% --- 12. Tiêu đề Mục lục / Danh mục tiếng Việt (khi bật TOC sau này) ---
+% --- 12. Tiêu đề Mục lục / Danh mục tiếng Việt & đường chấm mục lục ---
+\makeatletter
+\renewcommand*\l@section[2]{%
+  \ifnum \c@tocdepth >\z@
+    \addpenalty\@secpenalty
+    \addvspace{0.45em \@plus\p@}%
+    \setlength\@tempdima{1.5em}%
+    \begingroup
+      \parindent \z@ \rightskip \@pnumwidth
+      \parfillskip -\@pnumwidth
+      \leavevmode \bfseries
+      \advance\leftskip\@tempdima
+      \hskip -\leftskip
+      #1\nobreak\leaders\hbox{$\m@th\mkern \@dotsep mu\hbox{.}\mkern \@dotsep mu$}\hfill
+      \nobreak\hb@xt@\@pnumwidth{\hss #2}\par
+    \endgroup
+  \fi}
+\makeatother
+
 \AtBeginDocument{%
-  \renewcommand{\contentsname}{MỤC LỤC}%
-  \renewcommand{\listfigurename}{DANH MỤC HÌNH ẢNH}%
-  \renewcommand{\listtablename}{DANH MỤC BẢNG BIỂU}%
+  \renewcommand{\contentsname}{\centering\fontsize{16}{21}\selectfont\bfseries MỤC LỤC}%
+  \renewcommand{\listfigurename}{\centering\fontsize{16}{21}\selectfont\bfseries DANH MỤC HÌNH VẼ}%
+  \renewcommand{\listtablename}{\centering\fontsize{16}{21}\selectfont\bfseries DANH MỤC BẢNG BIỂU}%
 }
