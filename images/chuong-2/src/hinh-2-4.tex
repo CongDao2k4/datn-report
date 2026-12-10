@@ -1,0 +1,73 @@
+\documentclass{article}
+\usepackage[paperwidth=60cm,paperheight=60cm,margin=1cm]{geometry}
+\pagestyle{empty}
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+\usepackage{tgtermes}
+\usepackage{tgcursor}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,backgrounds,calc}
+\definecolor{tableheader}{HTML}{D9D9D9}
+\definecolor{tableheaderlight}{HTML}{F2F2F2}
+\definecolor{tableborder}{HTML}{808080}
+\definecolor{codebg}{HTML}{F7F7F7}
+\begin{document}
+\begin{tikzpicture}[
+  font=\small,
+  blk/.style={draw=tableborder, rounded corners=2pt, fill=codebg, align=center,
+              minimum height=1.0cm, minimum width=3.2cm, inner sep=3pt},
+  enc/.style={blk, fill=orange!12},
+  dec/.style={blk, fill=blue!8},
+  fuse/.style={blk, fill=green!18, minimum width=2.4cm},
+  clay/.style={blk, fill=gray!22, minimum width=6.4cm, minimum height=1.2cm},
+  arr/.style={-{Stealth[length=2mm]}, thick, draw=black!75},
+  skip/.style={arr, dashed},
+  ctxa/.style={-{Stealth[length=2mm]}, thick, draw=orange!80!black},
+  lbl/.style={font=\footnotesize, inner sep=1pt}
+]
+  \node[blk] (in) at (0,0) {Input\\$4 \times 512 \times 512$};
+  \node[enc] (e1) at (0,-1.6) {Stem (1/2)\\$f_1$: $64 \times 256^2$};
+  \node[enc] (e2) at (0,-3.2) {Layer 1 (1/4)\\$f_2$: $64 \times 128^2$};
+  \node[enc] (e3) at (0,-4.8) {Layer 2 (1/8)\\$f_3$: $128 \times 64^2$};
+  \node[enc] (e4) at (0,-6.4) {Layer 3 (1/16)\\$f_4$: $256 \times 32^2$};
+  \node[enc] (e5) at (0,-8.0) {Layer 4 (1/32)\\$f_5$: $512 \times 16^2$};
+  \foreach \a/\b in {in/e1, e1/e2, e2/e3, e3/e4, e4/e5} \draw[arr] (\a) -- (\b);
+
+  \node[fuse] (f3) at (5.8,-4.8) {FuseBlock\\$f'_3$};
+  \node[fuse] (f4) at (5.8,-6.4) {FuseBlock\\$f'_4$};
+  \node[fuse] (f5) at (5.8,-8.0) {FuseBlock\\$f'_5$};
+  \draw[arr] ([yshift=5pt]e3.east) -- ([yshift=5pt]f3.west);
+  \draw[arr] ([yshift=5pt]e4.east) -- ([yshift=5pt]f4.west);
+  \draw[arr] ([yshift=5pt]e5.east) -- ([yshift=5pt]f5.west);
+
+  \node[dec] (d5) at (11.6,0)    {Decoder D5 (1/1)\\$16 \times 512^2$};
+  \node[dec] (d4) at (11.6,-1.6) {Decoder D4 (1/2)\\$32 \times 256^2$};
+  \node[dec] (d3) at (11.6,-3.2) {Decoder D3 (1/4)\\$64 \times 128^2$};
+  \node[dec] (d2) at (11.6,-4.8) {Decoder D2 (1/8)\\$128 \times 64^2$};
+  \node[dec] (d1) at (11.6,-6.4) {Decoder D1 (1/16)\\$256 \times 32^2$};
+  \foreach \a/\b in {d1/d2, d2/d3, d3/d4, d4/d5}
+    \draw[arr] (\a) -- node[lbl, right] {up $\times 2$} (\b);
+
+  \draw[skip] (e1.east) -- node[lbl, above] {skip $f_1$} (d4.west);
+  \draw[skip] (e2.east) -- node[lbl, above] {skip $f_2$} (d3.west);
+  \draw[arr] (f3.east) -- node[lbl, above] {skip $f'_3$} (d2.west);
+  \draw[arr] (f4.east) -- node[lbl, above] {skip $f'_4$} (d1.west);
+  \draw[arr] (f5.east) -| node[lbl, below, pos=0.25] {bottleneck $f'_5$} (d1.south);
+
+  \node[blk, fill=blue!15] (head) at (16.2,0) {Seg. head: Conv $3 \times 3$\\Sigmoid, threshold $\tau$};
+  \node[blk, fill=white] (out) at (16.2,-1.8) {Water mask\\$1 \times 512 \times 512$};
+  \draw[arr] (d5) -- (head);
+  \draw[arr] (head) -- (out);
+
+  \node[clay] (clay) at (5.8,-10.2) {\textbf{Clay v1.5 context branch} (frozen)\\ctx: $256 \times 64 \times 64$};
+  \draw[arr] (in.west) -- ++(-0.8,0) |- (clay.west);
+  \draw[thick, draw=orange!80!black] (3.6,-9.6) -- (3.6,-5.0);
+  \draw[ctxa] (3.6,-5.05) -- ([yshift=-6pt]f3.west);
+  \draw[ctxa] (3.6,-6.65) -- ([yshift=-6pt]f4.west);
+  \draw[ctxa] (3.6,-8.25) -- ([yshift=-6pt]f5.west);
+  \node[lbl, text=orange!70!black, rotate=90, anchor=south] at (3.6,-9.0) {ctx};
+\end{tikzpicture}
+\end{document}
