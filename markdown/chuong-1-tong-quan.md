@@ -16,7 +16,7 @@ Câu hỏi đặt ra cho đồ án là: **có thể dùng mô hình học sâu (
 
 Mỗi loại bề mặt phản xạ ánh sáng theo một cách riêng, gọi là **đặc trưng phổ (spectral signature)**. Nước là trường hợp điển hình. Nước trong phản xạ tương đối ở dải xanh lam và xanh lục, nhưng hấp thụ gần như hoàn toàn ánh sáng ở dải **cận hồng ngoại (Near-Infrared, NIR)**. Ngược lại, thực vật khỏe mạnh phản xạ rất mạnh ở dải NIR. Sự tương phản này là nền tảng của hầu hết các phương pháp phát hiện nước bằng ảnh quang học.
 
-![Hình 1.1. Nguyên lý thu nhận ảnh viễn thám quang học và quá trình tạo bản đồ ngập.](images/chuong-1/hinh-1-1.png)
+![Hình 1.1. Nguyên lý thu nhận ảnh viễn thám quang học và quá trình tạo bản đồ ngập.](../images/chuong-1/hinh-1-1.png)
 
 *Hình 1.1. Nguyên lý thu nhận ảnh viễn thám quang học và quá trình tạo bản đồ ngập.*
 
@@ -63,7 +63,7 @@ Dưới góc nhìn thị giác máy tính, xác định vùng nước ngập là
 
 Trên thực tế mô hình xuất ra một bản đồ xác suất $P\in [0,1{]}^{H\times W}$, trong đó $P_{ij}$ là xác suất pixel $\left( j \right)$ là nước. Mặt nạ cuối cùng có được bằng cách so với một ngưỡng (threshold) $\tau$:
 
-![Hình 1.2. Phát biểu bài toán phân đoạn vùng nước ở mức pixel.](images/chuong-1/hinh-1-2.png)
+![Hình 1.2. Phát biểu bài toán phân đoạn vùng nước ở mức pixel.](../images/chuong-1/hinh-1-2.png)
 
 *Hình 1.2. Phát biểu bài toán phân đoạn vùng nước ở mức pixel.*
 
@@ -89,7 +89,7 @@ Mặc dù nước bề mặt có đặc trưng phản xạ thấp trên kênh c�
 
 ## 1.4. Các hướng tiếp cận
 
-![Hình 1.3. Phân loại các hướng tiếp cận chính.](images/chuong-1/hinh-1-3.png)
+![Hình 1.3. Phân loại các hướng tiếp cận chính.](../images/chuong-1/hinh-1-3.png)
 
 *Hình 1.3. Phân loại các hướng tiếp cận chính.*
 
@@ -174,7 +174,7 @@ Bản đồ ngập tự động có giá trị trong nhiều tình huống:
 
 ## 1.7. Tổng quan giải pháp
 
-![Hình 1.4. Tổng quan giải pháp của đồ án và vị trí của từng chương.](images/chuong-1/hinh-1-4.png)
+![Hình 1.4. Tổng quan giải pháp của đồ án và vị trí của từng chương.](../images/chuong-1/hinh-1-4.png)
 
 *Hình 1.4. Tổng quan giải pháp của đồ án và vị trí của từng chương.*
 

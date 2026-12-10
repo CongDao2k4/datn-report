@@ -6,7 +6,7 @@ Ba bộ dữ liệu được công bố bởi các nhóm nghiên cứu khác nha
 
 > ***Tiền xử lý chịu trách nhiệm toàn bộ việc xử lý dữ liệu.** Các model muốn huấn luyện chỉ đồng bộ thư mục prepared/ đã chuẩn bị sẵn về ổ đĩa cục bộ và đọc tile. Hai mô hình nhờ đó dùng **chính xác cùng một dữ liệu**, là điều kiện để so sánh công bằng.*
 
-![Hình 3.1. Luồng dữ liệu từ nguồn thô đến mô hình.](images/chuong-3/hinh-3-1.png)
+![Hình 3.1. Luồng dữ liệu từ nguồn thô đến mô hình.](../images/chuong-3/hinh-3-1.png)
 
 *Hình 3.1. Luồng dữ liệu từ nguồn thô đến mô hình.*
 
@@ -102,11 +102,11 @@ Trước khi xây dựng quy trình tiền xử lý, đồ án tiến hành kh�
 
 Các kết quả khảo sát dữ liệu thô trên trực tiếp định hướng các bước chuẩn hóa, chia tập, cắt tile ở các mục tiếp theo và thiết kế đầu vào bốn kênh cho mô hình phân đoạn ở Chương 4.
 
-![Hình 3.1a. Phân bố số lượng ảnh thô theo sự kiện và đoạn sông trên ba nguồn PlanetScope.](images/chuong-3/hinh-3-1-a.png)
+![Hình 3.1a. Phân bố số lượng ảnh thô theo sự kiện và đoạn sông trên ba nguồn PlanetScope.](../images/chuong-3/hinh-3-1a.png)
 
 *Hình 3.1a. Phân bố số lượng ảnh thô theo sự kiện và đoạn sông trên ba nguồn PlanetScope.*
 
-![Hình 3.1b. Chữ ký phổ bốn kênh (Blue, Green, Red, NIR) và phân bố chỉ số NDWI giữa lớp nước và không nước trên dữ liệu thô.](images/chuong-3/hinh-3-1-b.png)
+![Hình 3.1b. Chữ ký phổ bốn kênh (Blue, Green, Red, NIR) và phân bố chỉ số NDWI giữa lớp nước và không nước trên dữ liệu thô.](../images/chuong-3/hinh-3-1b.png)
 
 *Hình 3.1b. Chữ ký phổ bốn kênh (Blue, Green, Red, NIR) và phân bố chỉ số NDWI giữa lớp nước và không nước trên dữ liệu thô.*
 
@@ -140,7 +140,7 @@ Ba bộ dữ liệu dùng ba quy ước nhãn khác nhau. Notebook 01 đưa tấ
 
 Có hai nguyên tắc an toàn trong bước này. Thứ nhất, **mọi pixel ảnh không hợp lệ đều bị gán 255**, bất kể nhãn gốc là gì. Thứ hai, **dừng thực thi ngay khi gặp giá trị nhãn ngoài quy ước** thay vì tự suy diễn, nhằm tránh lỗi ngầm làm sai lệch dữ liệu huấn luyện.
 
-![Hình 3.2. Quy trình đọc ảnh và chuẩn hóa nhãn.](images/chuong-3/hinh-3-2.png)
+![Hình 3.2. Quy trình đọc ảnh và chuẩn hóa nhãn.](../images/chuong-3/hinh-3-2.png)
 
 *Hình 3.2. Quy trình đọc ảnh và chuẩn hóa nhãn.*
 
@@ -164,7 +164,7 @@ Vì vậy đồ án chia tập **theo nhóm (group split)**: toàn bộ ảnh c�
 
 Thuật toán chia nhóm hoạt động như sau. Danh sách nhóm được sắp xếp, xáo trộn bằng bộ sinh số ngẫu nhiên với **seed cố định 42**, rồi cắt theo tỉ lệ: các nhóm cuối danh sách làm test, nhóm kế đó làm validation, phần còn lại làm train. Vì seed cố định, chạy lại bao nhiêu lần cũng cho đúng cùng một cách chia.
 
-![Hình 3.3. Chia tập theo nhóm để tránh rò rỉ dữ liệu.](images/chuong-3/hinh-3-3.png)
+![Hình 3.3. Chia tập theo nhóm để tránh rò rỉ dữ liệu.](../images/chuong-3/hinh-3-3.png)
 
 *Hình 3.3. Chia tập theo nhóm để tránh rò rỉ dữ liệu.*
 
@@ -208,7 +208,7 @@ $$
 
 Ví dụ, ảnh FloodPlanet 1024×1024 cho **9 tile** ở cả train và val/test. Với train, vị trí tile theo mỗi chiều là 0, 384 và 512 (tile cuối sát mép). Với val/test, vị trí là 0, 256 và 512. Các ảnh RiverScope (từ 19×166 đến 500×500) đều nhỏ hơn 512×512 nên mỗi ảnh được đệm thành đúng 1 tile (riêng tập train loại bỏ 91 ảnh quá nhỏ có dưới 10% pixel hợp lệ, còn lại 696 tile).
 
-![Hình 3.4. Quy trình cắt tile cho một scene.](images/chuong-3/hinh-3-4.png)
+![Hình 3.4. Quy trình cắt tile cho một scene.](../images/chuong-3/hinh-3-4.png)
 
 *Hình 3.4. Quy trình cắt tile cho một scene.*
 
@@ -250,7 +250,7 @@ Kênh NIR có giá trị trung bình cao nhất, phù hợp với việc ảnh c
 |             | test               | 21        | 2        | 189                  | 79,9                 | 0,214             | 1,00              |
 | **Tổng**    | train / val / test |           |          | **4866 / 708 / 847** |                      |                   |                   |
 
-![Hình 3.5. Số tile huấn luyện, xác thực và kiểm tra theo nguồn dữ liệu.](images/chuong-3/hinh-3-5.png)
+![Hình 3.5. Số tile huấn luyện, xác thực và kiểm tra theo nguồn dữ liệu.](../images/chuong-3/hinh-3-5.png)
 
 > *Hình 3.5. Số tile huấn luyện, xác thực và kiểm tra theo nguồn dữ liệu.*
 
@@ -284,7 +284,7 @@ Trong công thức, $x_{c}$ là giá trị của kênh c sau bước quy đổi 
 
 4.  Trả về một dict gồm image (4×512×512), mask (1×512×512), valid (1×512×512), event (dạng nguồn:nhóm, dùng để tính độ đo theo sự kiện) và source.
 
-![Hình 3.6. Quy trình đọc một tile trong lớp PreparedTiles.](images/chuong-3/hinh-3-6.png)
+![Hình 3.6. Quy trình đọc một tile trong lớp PreparedTiles.](../images/chuong-3/hinh-3-6.png)
 
 *Hình 3.6. Quy trình đọc một tile trong lớp PreparedTiles.*
 
@@ -310,7 +310,7 @@ Lật và xoay được áp dụng **đồng thời cho ảnh, mask và valid** 
 
 Đồ án **không dùng** các phép biến dạng hình học mạnh như co giãn, cắt xén ngẫu nhiên hay biến dạng đàn hồi. Lý do là kích thước vật thể trên ảnh vệ tinh gắn với độ phân giải mặt đất cố định (3 m/pixel), và việc co giãn sẽ tạo ra những tỉ lệ không tồn tại trong thực tế.
 
-![Hình 3.7. Minh họa tăng cường ảnh từ một tile FloodPlanet không mây (khu vực Bangladesh).](images/chuong-3/hinh-3-7.png)
+![Hình 3.7. Minh họa tăng cường ảnh từ một tile FloodPlanet không mây (khu vực Bangladesh).](../images/chuong-3/hinh-3-7.png)
 
 *Hình 3.7. Minh họa tăng cường ảnh từ một tile FloodPlanet không mây (khu vực Bangladesh).*
 
@@ -330,6 +330,6 @@ với
 
 -   $\mid D_{s}\mid$ là số tile train của nguồn $s$, do đó mỗi nguồn có xác suất chọn bằng nhau.
 
-![Hình 3.8. Phân bố tile train theo nguồn. Sau khi dùng WeightedRandomSampler, mỗi nguồn chiếm khoảng 1/3 số mẫu của một epoch.](images/chuong-3/hinh-3-8.png)
+![Hình 3.8. Phân bố tile train theo nguồn. Sau khi dùng WeightedRandomSampler, mỗi nguồn chiếm khoảng 1/3 số mẫu của một epoch.](../images/chuong-3/hinh-3-8.png)
 
 *Hình 3.8. Phân bố tile train theo nguồn. Sau khi dùng WeightedRandomSampler, mỗi nguồn chiếm khoảng 1/3 số mẫu của một epoch.*
