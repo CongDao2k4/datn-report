@@ -16,7 +16,8 @@ Giai đoạn 1 huấn luyện trên FloodPlanet, nhằm đánh giá mô hình tr
 
 | Siêu tham số                      | ResNet34-UNet                                                   | ClayV1.5 UNet Hybrid                                                                   |
 |-------------------|--------------------|---------------------------------|
-| Số tham số                        | 24,44M                                                          | 342,2M (\~30,7M có thể huấn luyện; 311,4M của Clay đóng băng)                          |
+| Số tham số                        | 24,44M                                                          | 342,18M (~30,73M có thể huấn luyện; 311,44M của Clay đóng băng)                        |
+| Chi phí tính toán (FLOPs/tile)    | ~63 GFLOP (1×)                                                  | ~2,96 TFLOP (~47×; riêng nhánh Clay ~2 892 GFLOP)                                      |
 | Pretrain                          | ImageNet-1k                                                     | ImageNet-1k (nhánh CNN) + Clay v1.5 (\~70 triệu ảnh vệ tinh, nhánh ngữ cảnh đóng băng) |
 | GPU / kiểu số                     | T4 / float16                                                    | L4 / bfloat16                                                                          |
 | Kích thước tile                   | 512 × 512                                                       | 512 × 512 (nhánh Clay xử lý qua 4 ô 256 × 256)                                         |
@@ -343,7 +344,7 @@ Ngữ cảnh từ Clay chỉ phát huy rõ khi huấn luyện đa nguồn. Ở g
 
 Mức cải thiện chủ yếu đến từ precision: +6,94 điểm phần trăm trên UrbanFlood và +3,24 trên RiverScope. Clay được huấn luyện trước trên ảnh vệ tinh đa phổ, nên bổ sung hiểu biết về ngữ cảnh rộng (khu dân cư, dòng sông), giúp loại bớt các vùng tối không phải nước. Trên FloodPlanet, nơi vùng ngập rộng và liền mảng, lợi ích này nhỏ hơn.
 
-Khối ghép khởi tạo bằng 0, EMA và dropout ngữ cảnh giúp quá trình huấn luyện ổn định: đường val giai đoạn 2 tăng đều, không có epoch "may mắn" như ResNet34-UNet. Đổi lại, mô hình nặng hơn khoảng 14 lần về số tham số, và nhánh Clay vẫn phải chạy forward đầy đủ khi suy luận.
+Khối ghép khởi tạo bằng 0, EMA và dropout ngữ cảnh giúp quá trình huấn luyện ổn định: đường val giai đoạn 2 tăng đều, không có epoch "may mắn" như ResNet34-UNet. Đổi lại, mô hình nặng hơn khoảng 14 lần về số tham số (342,18 triệu so với 24,44 triệu), và nhánh Clay vẫn phải chạy forward đầy đủ khi suy luận, khiến chi phí tính toán đạt khoảng 2,96 TFLOP/tile (gấp ~47 lần ResNet34-UNet với ~63 GFLOP/tile).
 
 ### 4.9.3. Khác biệt giữa kết quả val và test
 
@@ -383,7 +384,8 @@ Có thể đánh giá độ ổn định bằng cách lặp lại nhiều seed v
 | Event IoU RiverScope (48 đoạn sông) | 0,773                                         | **0,775**                            |
 | Precision FloodPlanet               | **0,776**                                     | 0,770                                |
 | Ổn định khi huấn luyện              | Đạt đỉnh sớm (ep 3 / ep 5), val loss dao động | Ổn định với EMA (6 epoch, đỉnh ep 4) |
-| Số tham số                          | **24,4M**                                     | 342,2M (\~30,7M huấn luyện)          |
+| Số tham số                          | **24,44M**                                    | 342,18M (~30,73M huấn luyện; 311,44M đóng băng) |
+| Chi phí tính toán (FLOPs/tile)      | **~63 GFLOP (1×)**                            | ~2,96 TFLOP (~47×)                              |
 | GPU đã huấn luyện                   | T4                                            | L4                                   |
 
 Hệ thống triển khai đồng thời hai mô hình: ClayV1.5 UNet Hybrid là mô hình chính, ResNet34-UNet (ngưỡng 0,50) là mô hình dự phòng gọn nhẹ. Lựa chọn dựa trên ba tiêu chí:
