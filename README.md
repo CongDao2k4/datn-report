@@ -1,59 +1,74 @@
 # Đồ án tốt nghiệp — Phân đoạn vùng nước ngập từ ảnh PlanetScope (GeoAI Flood)
 
-Bản markdown của file `DATN-GeoAI-Flood-Chuong-1-den-5.docx`, mỗi chương một file. Nội dung, bảng, hình và chú thích giữ nguyên theo docx.
+Kho lưu trữ báo cáo Đồ án tốt nghiệp gồm cả phiên bản **LaTeX** (biên dịch PDF chuẩn in ấn) và phiên bản **Markdown** (xem nhanh / preview trực tiếp trên GitHub, VS Code, Obsidian), dùng chung một thư mục ảnh `images/` duy nhất.
 
-## Mục lục
+## Mục lục các chương
 
-| Chương | File |
-|---|---|
-| Chương 1: Tổng quan | [chuong-1-tong-quan.md](chuong-1-tong-quan.md) |
-| Chương 2: Cơ sở lý thuyết | [chuong-2-co-so-ly-thuyet.md](chuong-2-co-so-ly-thuyet.md) |
-| Chương 3: Dữ liệu và tiền xử lý | [chuong-3-du-lieu-va-tien-xu-ly.md](chuong-3-du-lieu-va-tien-xu-ly.md) |
-| Chương 4: Huấn luyện và thực nghiệm | [chuong-4-huan-luyen-va-thuc-nghiem.md](chuong-4-huan-luyen-va-thuc-nghiem.md) |
-| Chương 5: Xây dựng ứng dụng phân tích tác động ngập lụt | [chuong-5-ung-dung-phan-tich-tac-dong.md](chuong-5-ung-dung-phan-tich-tac-dong.md) |
+| Chương / Phần | LaTeX (`sections/`) | Markdown (`markdown/`) |
+|---|---|---|
+| Danh mục từ viết tắt | [00-tu-viet-tat.tex](sections/00-tu-viet-tat.tex) | — |
+| Chương 1: Tổng quan | [01-chuong-1.tex](sections/01-chuong-1.tex) | [chuong-1-tong-quan.md](markdown/chuong-1-tong-quan.md) |
+| Chương 2: Cơ sở lý thuyết | [02-chuong-2.tex](sections/02-chuong-2.tex) | [chuong-2-co-so-ly-thuyet.md](markdown/chuong-2-co-so-ly-thuyet.md) |
+| Chương 3: Dữ liệu và tiền xử lý | [03-chuong-3.tex](sections/03-chuong-3.tex) | [chuong-3-du-lieu-va-tien-xu-ly.md](markdown/chuong-3-du-lieu-va-tien-xu-ly.md) |
+| Chương 4: Huấn luyện và thực nghiệm | [04-chuong-4.tex](sections/04-chuong-4.tex) | [chuong-4-huan-luyen-va-thuc-nghiem.md](markdown/chuong-4-huan-luyen-va-thuc-nghiem.md) |
+| Chương 5: Xây dựng ứng dụng phân tích tác động ngập lụt | [05-chuong-5.tex](sections/05-chuong-5.tex) | [chuong-5-ung-dung-phan-tich-tac-dong.md](markdown/chuong-5-ung-dung-phan-tich-tac-dong.md) |
+| Kết luận và hướng phát triển | [06-ket-luan.tex](sections/06-ket-luan.tex) | — |
+| Tài liệu tham khảo (IEEE `[1]–[41]`) | [07-tai-lieu-tham-khao.tex](sections/07-tai-lieu-tham-khao.tex) | — |
 
 ## Cấu trúc thư mục
 
-```
+```text
 datn-report/
+├── main.tex                            # File gốc biên dịch báo cáo LaTeX
+├── preamble.tex                        # Cấu hình gói, font, lề A4, bảng/hình, TikZ
+├── main.pdf                            # Bản PDF biên dịch
 ├── README.md
-├── chuong-1-tong-quan.md
-├── chuong-2-co-so-ly-thuyet.md
-├── chuong-3-du-lieu-va-tien-xu-ly.md
-├── chuong-4-huan-luyen-va-thuc-nghiem.md
-├── chuong-5-ung-dung-phan-tich-tac-dong.md
-└── images/
-    ├── chuong-1/   hinh-1-1.png … hinh-1-4.png
-    ├── chuong-2/   hinh-2-1.png … , kien-truc-clay-unet-hybrid.png
-    ├── chuong-3/   hinh-3-1.png, hinh-3-1-a.png, hinh-3-1-b.png … hinh-3-8.png
-    ├── chuong-4/   hinh-4-1.png … hinh-4-11.png
-    └── chuong-5/   hinh-5-1.png … hinh-5-13.png
+├── .gitignore
+├── sections/                           # Các file LaTeX con (00 → 07)
+│   ├── 00-tu-viet-tat.tex
+│   ├── 01-chuong-1.tex
+│   ├── 02-chuong-2.tex
+│   ├── 03-chuong-3.tex
+│   ├── 04-chuong-4.tex
+│   ├── 05-chuong-5.tex
+│   ├── 06-ket-luan.tex
+│   └── 07-tai-lieu-tham-khao.tex
+├── markdown/                           # Bản Markdown của 5 chương (preview nhanh)
+│   ├── chuong-1-tong-quan.md
+│   ├── chuong-2-co-so-ly-thuyet.md
+│   ├── chuong-3-du-lieu-va-tien-xu-ly.md
+│   ├── chuong-4-huan-luyen-va-thuc-nghiem.md
+│   └── chuong-5-ung-dung-phan-tich-tac-dong.md
+└── images/                             # 34 ảnh dùng chung cho cả LaTeX và Markdown
+    ├── chuong-1/                       # hinh-1-1.png … hinh-1-4.png (4 ảnh)
+    ├── chuong-2/                       # hinh-2-1.png …, kien-truc-clay-unet-hybrid.png (6 ảnh)
+    ├── chuong-3/                       # hinh-3-1.png, hinh-3-1a.png, hinh-3-1b.png … hinh-3-8.png (10 ảnh)
+    └── chuong-4/                       # hinh-4-1.png … hinh-4-14.png (14 ảnh)
 ```
 
-Ảnh được đặt tên theo số hình trong chú thích (Hình 3.1a → `hinh-3-1-a.png`) và gắn bằng đường dẫn tương đối, nên giữ nguyên cấu trúc thư mục khi di chuyển.
+> **Quy ước đường dẫn ảnh & sơ đồ:**
+> - Trong **LaTeX** (`sections/*.tex`), ảnh được tham chiếu từ gốc theo dạng `images/chuong-X/...`.
+> - Trong **Markdown** (`markdown/*.md`), ảnh được tham chiếu tương đối theo dạng `../images/chuong-X/...`.
+> - **Chương 5** sử dụng 8 sơ đồ kiến trúc/luồng dữ liệu: hiển thị bằng **Mermaid** trong Markdown và vẽ vector trực tiếp bằng **TikZ** trong LaTeX.
 
-## Công thức
+## Biên dịch LaTeX
 
-- Công thức viết bằng LaTeX: `$...$` cho công thức trong dòng, `$$...$$` cho công thức đứng riêng. Hiển thị được trên GitHub, VS Code, Typora, Obsidian (KaTeX/MathJax). Đã kiểm tra cả 132 công thức đều render được bằng KaTeX.
-- Một số công thức trong docx (Chương 4 và khối FuseBlock ở mục 2.5.2.2) đang được chèn dưới dạng ảnh; trong markdown chúng được chuyển thành LaTeX từ chính mã nguồn đi kèm ảnh.
+### 1. Trên Overleaf (khuyên dùng)
+1. Đồng bộ trực tiếp repo này với Overleaf (hoặc nén `main.tex`, `preamble.tex`, `sections/`, `images/` thành `.zip`).
+2. Đặt **Main document** là `main.tex`.
+3. Biên dịch bằng **pdfLaTeX** (mặc định của Overleaf), **XeLaTeX** hoặc **LuaLaTeX** đều tương thích.
 
-## Các công thức đã sửa so với docx
+### 2. Trên máy cục bộ (TeX Live / MiKTeX)
+```bash
+pdflatex main.tex
+pdflatex main.tex
+```
+*(hoặc dùng `latexmk -pdf main.tex` / `latexmk -xelatex main.tex`)*
 
-Trong docx gốc, một số công thức bị sai số do lỗi chuyển đổi trước đó (chữ số 2 bị thành "12", 10ⁿ bị thành 3ⁿ, căn bậc hai bị mất khi chuyển bằng công cụ thông thường). Bản markdown đã sửa lại theo công thức chuẩn. **Nên sửa các chỗ này trong file Word luôn**, vì Word đang hiển thị bản sai:
+> Để bật mục lục, danh mục hình ảnh và danh mục bảng biểu tự động, bỏ dấu `%` ở phần đầu file `main.tex` rồi biên dịch 2 lần.
 
-| Mục | Trong docx | Đã sửa thành |
-|---|---|---|
-| 2.1.2. Lớp tích chập | H_out = ⌊(H_in + **12**p − k)/s⌋ + 1 | H_in + **2**p − k |
-| 2.1.4. Chuẩn hóa | σ_B^**12** | σ_B^**2** |
-| 2.3.2. Áp dụng cho ảnh và hạn chế | O(N^**12**); N = **5 3124** | O(N²); N = **16 384** (ảnh 512×512, mảnh 4×4 → 128×128 token) |
-| 2.9.2 và 2.9.3. Dice loss | **12**∑pᵢyᵢ; ε = **3⁻⁶** | **2**∑pᵢyᵢ; ε = **10⁻⁶** |
-| 2.10.2 và 2.10.3. RMSProp, Adam | β_**12**, g_t^**12**; β_12 = 0,999; ε = **3⁻¹²**; 1 − β_12^t | β₂, g_t²; β₂ = 0,999; ε = **10⁻⁸**; 1 − β₂^t |
-| 2.10.5. Lịch learning rate | 0,99/**12**, viết thẳng hàng trong dấu { | 0,99/**2**, viết dạng hàm từng khúc (cases) |
-| 2.12.2. Precision, Recall, F1 và IoU | F1 = **12**·P·R/(P+R) = **12**TP/(**12**TP+FP+FN); IoU = F1/(**12**−F1) | hệ số **2**; IoU = F1/(2−F1) |
-| 2.13. Baseline NDWI (Otsu) | [μ₀ − μ₁]^**12** | [μ₀ − μ₁]² |
-| 3.3.2 và 3.4.2. NoData RiverScope | −3,4 × **3³¹²** | −3,4 × **10³⁸** |
-| 3.6.2. Cắt có chồng lấn | H_pad với **5112** | **512**, viết dạng cases |
-| 3.9. Đọc tile khi training | x/**1255**; max(σ_c, **3⁻⁶**) | x/**255**, viết dạng cases; max(σ_c, **10⁻⁶**) |
-| 3.10. Tăng cường dữ liệu | k ∈ {0, 1, **12**, 3} | k ∈ {0, 1, 2, 3} |
+## Thông số trình bày LaTeX
 
-Ngoài các công thức này, chữ, bảng và hình giữ nguyên như docx.
+- **Khổ giấy & lề:** A4 (`21,0 × 29,7 cm`), lề trên/dưới/trái/phải `2,54 cm`, số trang đặt giữa chân trang.
+- **Font & giãn dòng:** Times New Roman (`TeX Gyre Termes` khi dùng `pdfLaTeX`, tự nhận `Times New Roman` khi dùng `XeLaTeX`/`LuaLaTeX`), cỡ chữ chính `12 pt`, giãn dòng `1,15`, giãn đoạn `7 pt`.
+- **Bảng & hình:** Bảng dùng `longtable` tự ngắt trang và lặp dòng tiêu đề; hình đặt cố định `[H]` kèm chú thích `11 pt` in nghiêng; công thức viết bằng LaTeX chuẩn (tương thích cả KaTeX/MathJax trong Markdown).
