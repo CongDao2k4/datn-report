@@ -269,15 +269,15 @@ Người dùng vẽ vùng trên trang Vùng AOI, chọn khoảng ngày, bỏ cá
 \resizebox{0.96\textwidth}{!}{%
 \begin{tikzpicture}[
   node distance=0.45cm and 0.6cm,
-  step/.style={draw=tableborder, rounded corners=2pt, fill=codebg, align=left,
+  flowstep/.style={draw=tableborder, rounded corners=2pt, fill=codebg, align=left,
                text width=12.6cm, inner sep=5pt, font=\small},
   arr/.style={-{Stealth[length=2.2mm]}, thick, draw=black!75}
 ]
-  \node[step] (s1) {1. Người dùng $\rightarrow$ API Gateway: Vẽ vùng, chọn ngày (\texttt{POST/PUT /api/aois}) và đồng bộ (\texttt{POST /api/aois/\{id\}/sync}).};
-  \node[step, below=of s1] (s2) {2. API Gateway $\rightarrow$ Tile API $\rightarrow$ Ingestion Service: Gửi file AOI (\texttt{X-AOI-Token}), tạo/cập nhật vùng và xếp hàng tải.};
-  \node[step, below=of s2] (s3) {3. Vòng lặp mỗi 10 phút (Ingestion Service $\rightarrow$ Block Storage): Tìm ảnh mới trong vùng/khoảng ngày, tải ảnh thô và kiểm SHA-256.};
-  \node[step, below=of s3] (s4) {4. Vòng lặp mỗi 30 phút (Processing Service $\rightarrow$ Block Storage / R2): Ghép ảnh theo ngày, cắt tile 4 kênh + RGB, đẩy tile lên R2.};
-  \node[step, below=of s4] (s5) {5. Worker quét ổ chung (30 phút/lần): Cập nhật bảng \texttt{scenes} $\Rightarrow$ ảnh mới hiện trên trang Bản đồ và Phân tích.};
+  \node[flowstep] (s1) {1. Người dùng $\rightarrow$ API Gateway: Vẽ vùng, chọn ngày (\texttt{POST/PUT /api/aois}) và đồng bộ (\texttt{POST /api/aois/\{id\}/sync}).};
+  \node[flowstep, below=of s1] (s2) {2. API Gateway $\rightarrow$ Tile API $\rightarrow$ Ingestion Service: Gửi file AOI (\texttt{X-AOI-Token}), tạo/cập nhật vùng và xếp hàng tải.};
+  \node[flowstep, below=of s2] (s3) {3. Vòng lặp mỗi 10 phút (Ingestion Service $\rightarrow$ Block Storage): Tìm ảnh mới trong vùng/khoảng ngày, tải ảnh thô và kiểm SHA-256.};
+  \node[flowstep, below=of s3] (s4) {4. Vòng lặp mỗi 30 phút (Processing Service $\rightarrow$ Block Storage / R2): Ghép ảnh theo ngày, cắt tile 4 kênh + RGB, đẩy tile lên R2.};
+  \node[flowstep, below=of s4] (s5) {5. Worker quét ổ chung (30 phút/lần): Cập nhật bảng \texttt{scenes} $\Rightarrow$ ảnh mới hiện trên trang Bản đồ và Phân tích.};
 
   \draw[arr] (s1) -- (s2);
   \draw[arr] (s2) -- (s3);
@@ -309,15 +309,15 @@ Người dùng chọn vùng, chọn một hoặc nhiều ảnh, chọn ảnh m�
 \resizebox{0.96\textwidth}{!}{%
 \begin{tikzpicture}[
   node distance=0.45cm,
-  step/.style={draw=tableborder, rounded corners=2pt, fill=codebg, align=left,
+  flowstep/.style={draw=tableborder, rounded corners=2pt, fill=codebg, align=left,
                text width=12.6cm, inner sep=5pt, font=\small},
   arr/.style={-{Stealth[length=2.2mm]}, thick, draw=black!75}
 ]
-  \node[step] (s1) {1. Trình duyệt $\rightarrow$ API Gateway $\rightarrow$ MySQL: Gửi \texttt{POST /api/jobs} (ảnh, ảnh mốc, mô hình); tạo job trạng thái ``Đang chờ'' và đánh thức Worker.};
-  \node[step, below=of s1] (s2) {2. Worker chuẩn bị: Ghép ảo tile, chọn lưới chung, chia cụm 32 tile, ghi \texttt{gpu\_tasks} vào MySQL (job chuyển ``Chờ GPU'').};
-  \node[step, below=of s2] (s3) {3. Vòng lặp từng task (Dispatcher $\leftrightarrow$ GPU Server $\leftrightarrow$ R2): Dispatcher gửi danh sách URL tile có chữ ký $\rightarrow$ GPU tự tải tile 4 kênh từ R2 $\rightarrow$ trả xác suất nước $\rightarrow$ Worker cập nhật lớp xem trước và diện tích tạm tính.};
-  \node[step, below=of s3] (s4) {4. Hậu xử lý (Worker): Sau khi ``GPU xong'', hậu xử lý vùng ngập, nhà/đường ngập, thống kê phường/xã; ghi kết quả và chuyển job sang ``Xong''.};
-  \node[step, below=of s4] (s5) {5. Hoàn tất bản đồ H3 \& tìm đường: Worker tính ô H3 vào MySQL và nạp mask ngập sang Routing Service.};
+  \node[flowstep] (s1) {1. Trình duyệt $\rightarrow$ API Gateway $\rightarrow$ MySQL: Gửi \texttt{POST /api/jobs} (ảnh, ảnh mốc, mô hình); tạo job trạng thái ``Đang chờ'' và đánh thức Worker.};
+  \node[flowstep, below=of s1] (s2) {2. Worker chuẩn bị: Ghép ảo tile, chọn lưới chung, chia cụm 32 tile, ghi \texttt{gpu\_tasks} vào MySQL (job chuyển ``Chờ GPU'').};
+  \node[flowstep, below=of s2] (s3) {3. Vòng lặp từng task (Dispatcher $\leftrightarrow$ GPU Server $\leftrightarrow$ R2): Dispatcher gửi danh sách URL tile có chữ ký $\rightarrow$ GPU tự tải tile 4 kênh từ R2 $\rightarrow$ trả xác suất nước $\rightarrow$ Worker cập nhật lớp xem trước và diện tích tạm tính.};
+  \node[flowstep, below=of s3] (s4) {4. Hậu xử lý (Worker): Sau khi ``GPU xong'', hậu xử lý vùng ngập, nhà/đường ngập, thống kê phường/xã; ghi kết quả và chuyển job sang ``Xong''.};
+  \node[flowstep, below=of s4] (s5) {5. Hoàn tất bản đồ H3 \& tìm đường: Worker tính ô H3 vào MySQL và nạp mask ngập sang Routing Service.};
 
   \draw[arr] (s1) -- (s2);
   \draw[arr] (s2) -- (s3);
@@ -414,14 +414,14 @@ Người dùng có ảnh GeoTIFF riêng (PlanetScope, SuperDove 4/8 kênh) có t
 \resizebox{0.96\textwidth}{!}{%
 \begin{tikzpicture}[
   node distance=0.45cm,
-  step/.style={draw=tableborder, rounded corners=2pt, fill=codebg, align=left,
+  flowstep/.style={draw=tableborder, rounded corners=2pt, fill=codebg, align=left,
                text width=12.6cm, inner sep=5pt, font=\small},
   arr/.style={-{Stealth[length=2.2mm]}, thick, draw=black!75}
 ]
-  \node[step] (s1) {1. Frontend $\leftrightarrow$ API Gateway: Xin vé upload (\texttt{POST /api/uploads/ticket}), nhận \texttt{batch\_id} và ticket JWT (hạn 30 phút).};
-  \node[step, below=of s1] (s2) {2. Frontend $\rightarrow$ Tile API: Tạo batch (Bearer ticket), tải lần lượt từng file theo từng mảnh 8 MB (\texttt{PUT .../chunks/\{c\}}), rồi commit (ngày chụp, thứ tự ảnh).};
-  \node[step, below=of s2] (s3) {3. Processing Service $\rightarrow$ R2: Dựng lưới UTM chung, cắt tile 4 kênh + RGB, đẩy toàn bộ tile lên R2 và cuối cùng ghi \texttt{\_READY.json}.};
-  \node[step, below=of s3] (s4) {4. Frontend $\rightarrow$ API Gateway: Hỏi trạng thái Tile API mỗi 2 giây tới \texttt{ready} $\rightarrow$ gọi \texttt{POST /api/scenes/register-batch} (kiểm \texttt{\_READY.json}, ghi bảng \texttt{scenes}) và có thể tạo job ngay (\texttt{POST /api/jobs}).};
+  \node[flowstep] (s1) {1. Frontend $\leftrightarrow$ API Gateway: Xin vé upload (\texttt{POST /api/uploads/ticket}), nhận \texttt{batch\_id} và ticket JWT (hạn 30 phút).};
+  \node[flowstep, below=of s1] (s2) {2. Frontend $\rightarrow$ Tile API: Tạo batch (Bearer ticket), tải lần lượt từng file theo từng mảnh 8 MB (\texttt{PUT .../chunks/\{c\}}), rồi commit (ngày chụp, thứ tự ảnh).};
+  \node[flowstep, below=of s2] (s3) {3. Processing Service $\rightarrow$ R2: Dựng lưới UTM chung, cắt tile 4 kênh + RGB, đẩy toàn bộ tile lên R2 và cuối cùng ghi \texttt{\_READY.json}.};
+  \node[flowstep, below=of s3] (s4) {4. Frontend $\rightarrow$ API Gateway: Hỏi trạng thái Tile API mỗi 2 giây tới \texttt{ready} $\rightarrow$ gọi \texttt{POST /api/scenes/register-batch} (kiểm \texttt{\_READY.json}, ghi bảng \texttt{scenes}) và có thể tạo job ngay (\texttt{POST /api/jobs}).};
 
   \draw[arr] (s1) -- (s2);
   \draw[arr] (s2) -- (s3);
@@ -447,14 +447,14 @@ Sau khi job xong, Worker chia vùng thành các ô lục giác H3 (độ phân g
 \resizebox{0.96\textwidth}{!}{%
 \begin{tikzpicture}[
   node distance=0.45cm,
-  step/.style={draw=tableborder, rounded corners=2pt, fill=codebg, align=left,
+  flowstep/.style={draw=tableborder, rounded corners=2pt, fill=codebg, align=left,
                text width=12.6cm, inner sep=5pt, font=\small},
   arr/.style={-{Stealth[length=2.2mm]}, thick, draw=black!75}
 ]
-  \node[step] (s1) {1. Worker $\rightarrow$ MySQL \& Routing Service: Ghi \texttt{h3\_flood} (\% ngập, nhà ngập theo ô/ngày) và nạp mask ngập (\texttt{mask\_id = geoai-<job>}).};
-  \node[step, below=of s1] (s2) {2. Điều phối viên $\rightarrow$ API Gateway $\rightarrow$ Routing Service: Mở \texttt{/h3}, chọn ô nặng và giao đội (\texttt{POST /api/missions}); tính tuyến xe + xuồng từ vị trí đội tới ô.};
-  \node[step, below=of s2] (s3) {3. API Gateway $\rightarrow$ MySQL \& Đội cứu hộ: Lưu nhiệm vụ + tuyến, gửi Web Push cho đội; đội gửi GPS để tính lại tuyến theo thời gian thực.};
-  \node[step, below=of s3] (s4) {4. Gửi cảnh báo: Điều phối viên gửi cảnh báo cho các ô (\texttt{POST /api/alerts}) $\rightarrow$ đẩy Web Push tới người dùng có vị trí trong ô.};
+  \node[flowstep] (s1) {1. Worker $\rightarrow$ MySQL \& Routing Service: Ghi \texttt{h3\_flood} (\% ngập, nhà ngập theo ô/ngày) và nạp mask ngập (\texttt{mask\_id = geoai-<job>}).};
+  \node[flowstep, below=of s1] (s2) {2. Điều phối viên $\rightarrow$ API Gateway $\rightarrow$ Routing Service: Mở \texttt{/h3}, chọn ô nặng và giao đội (\texttt{POST /api/missions}); tính tuyến xe + xuồng từ vị trí đội tới ô.};
+  \node[flowstep, below=of s2] (s3) {3. API Gateway $\rightarrow$ MySQL \& Đội cứu hộ: Lưu nhiệm vụ + tuyến, gửi Web Push cho đội; đội gửi GPS để tính lại tuyến theo thời gian thực.};
+  \node[flowstep, below=of s3] (s4) {4. Gửi cảnh báo: Điều phối viên gửi cảnh báo cho các ô (\texttt{POST /api/alerts}) $\rightarrow$ đẩy Web Push tới người dùng có vị trí trong ô.};
 
   \draw[arr] (s1) -- (s2);
   \draw[arr] (s2) -- (s3);

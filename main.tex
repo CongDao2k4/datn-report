@@ -5,19 +5,26 @@
 \begin{document}
 
 % ============================================================================
-% Mục lục / Danh mục tự động (bỏ dấu % khi đã ghép trang bìa & lời cảm ơn)
+% 1. Hai trang bìa (bìa ngoài có gáy sách + bìa phụ viền đôi, không đánh số)
 % ============================================================================
-% \tableofcontents
-% \clearpage
-% \listoffigures
-% \clearpage
-% \listoftables
-% \clearpage
+\input{sections/00-phan-mo-dau/01-bia}
 
 % ============================================================================
-% Nội dung chính — khớp cấu trúc DATN-GeoAI-Flood-Chuong-1-den-5.docx
+% 2. Phần mở đầu & Mục lục (đánh số trang La Mã: i, ii, iii, iv...)
 % ============================================================================
-\input{sections/00-tu-viet-tat}
+\pagenumbering{roman}
+\input{sections/00-phan-mo-dau/02-loi-cam-on}
+\input{sections/00-phan-mo-dau/03-nhan-xet}
+\input{sections/00-phan-mo-dau/04-muc-luc}
+\input{sections/00-phan-mo-dau/05-danh-muc-hinh-ve}
+\input{sections/00-phan-mo-dau/06-tu-viet-tat}
+\input{sections/00-phan-mo-dau/07-loi-noi-dau}
+
+% ============================================================================
+% 3. Nội dung chính (đánh số trang Ả Rập từ 1)
+% ============================================================================
+\clearpage
+\pagenumbering{arabic}
 \input{sections/01-chuong-1}
 \input{sections/02-chuong-2}
 \input{sections/03-chuong-3}
