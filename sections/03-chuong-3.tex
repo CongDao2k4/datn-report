@@ -4,7 +4,7 @@
 
 Ba bộ dữ liệu được công bố bởi các nhóm nghiên cứu khác nhau. Mỗi bộ có định dạng ảnh, kiểu dữ liệu, quy ước nhãn và cách chia tập riêng. Nếu để mỗi notebook huấn luyện tự xử lý các khác biệt này, mã nguồn sẽ trùng lặp, khó kiểm soát và dễ sai lệch giữa các mô hình. Vì vậy, đồ án tách biệt toàn bộ bước tiền xử lý dữ liệu thành một giai đoạn độc lập, với nguyên tắc:
 
-\textbf{\textit{Tiền xử lý chịu trách nhiệm toàn bộ việc xử lý dữ liệu.}} \textit{Các model muốn huấn luyện chỉ đồng bộ thư mục} \textit{prepared/} \textit{đã chuẩn bị sẵn về ổ đĩa cục bộ và đọc tile. Hai mô hình nhờ đó dùng} \textbf{\textit{chính xác cùng một dữ liệu}, là điều kiện để so sánh công bằng.}
+\textit{Tiền xử lý chịu trách nhiệm toàn bộ việc xử lý dữ liệu.} \textit{Các model muốn huấn luyện chỉ đồng bộ thư mục} \textit{prepared/} \textit{đã chuẩn bị sẵn về ổ đĩa cục bộ và đọc tile. Hai mô hình nhờ đó dùng} \textit{chính xác cùng một dữ liệu}, là điều kiện để so sánh công bằng.
 
 \begin{figure}[H]
 \centering
@@ -16,27 +16,27 @@ Ba bộ dữ liệu được công bố bởi các nhóm nghiên cứu khác nha
 
 \begin{itemize}
 
-  \item \textbf{Độ phân giải không gian khoảng 3 m} (sản phẩm đã nắn chỉnh trực giao, orthorectified), đủ chi tiết để nhận diện kênh rạch nhỏ, tuyến đường và các dãy công trình.
+  \item Độ phân giải không gian khoảng 3 m (sản phẩm đã nắn chỉnh trực giao, orthorectified), đủ chi tiết để nhận diện kênh rạch nhỏ, tuyến đường và các dãy công trình.
 
-  \item \textbf{Bốn kênh phổ} được dùng trong đồ án: \textbf{Blue, Green, Red, NIR}. Thế hệ vệ tinh SuperDove mới có 8 kênh, nhưng bốn kênh này có mặt ở mọi thế hệ. Giới hạn ở bốn kênh giúp mô hình dùng được với cả ảnh cũ lẫn ảnh mới.
+  \item Bốn kênh phổ được dùng trong đồ án: Blue, Green, Red, NIR. Thế hệ vệ tinh SuperDove mới có 8 kênh, nhưng bốn kênh này có mặt ở mọi thế hệ. Giới hạn ở bốn kênh giúp mô hình dùng được với cả ảnh cũ lẫn ảnh mới.
 
-  \item \textbf{Không có kênh SWIR.} Đây là điểm khác biệt quan trọng so với Sentinel-2 và Landsat, và là lý do các chỉ số như MNDWI không áp dụng được (xem Chương 1).
+  \item Không có kênh SWIR. Đây là điểm khác biệt quan trọng so với Sentinel-2 và Landsat, và là lý do các chỉ số như MNDWI không áp dụng được (xem Chương 1).
 
 \end{itemize}
 
-Trong toàn bộ đồ án, thứ tự kênh được cố định là \textbf{[Blue, Green, Red, NIR]} từ khâu đọc ảnh đến khâu suy luận trong ứng dụng.
+Trong toàn bộ đồ án, thứ tự kênh được cố định là [Blue, Green, Red, NIR] từ khâu đọc ảnh đến khâu suy luận trong ứng dụng.
 
 \secHthree{Lý do chỉ sử dụng dữ liệu PlanetScope}
 
-Ở giai đoạn đầu, pipeline có xử lý thêm hai nguồn ảnh \textbf{Sentinel-2}: bộ \textbf{WorldFloodsv2} và phiên bản Sentinel-2 của RiverScope. Notebook 01 vẫn giữ mã để xử lý hai nguồn này. Tuy nhiên kết quả cuối cùng \textbf{chỉ dùng ba nguồn PlanetScope}, vì các lý do sau:
+Ở giai đoạn đầu, pipeline có xử lý thêm hai nguồn ảnh Sentinel-2: bộ WorldFloodsv2 và phiên bản Sentinel-2 của RiverScope. Notebook 01 vẫn giữ mã để xử lý hai nguồn này. Tuy nhiên kết quả cuối cùng chỉ dùng ba nguồn PlanetScope, vì các lý do sau:
 
 \begin{enumerate}
 
-  \item \textbf{Nhất quán với dữ liệu khi triển khai.} Ứng dụng web xử lý ảnh PlanetScope. Mô hình nên được huấn luyện trên đúng loại ảnh đó.
+  \item Nhất quán với dữ liệu khi triển khai. Ứng dụng web xử lý ảnh PlanetScope. Mô hình nên được huấn luyện trên đúng loại ảnh đó.
 
-  \item \textbf{Khác biệt độ phân giải.} Sentinel-2 có độ phân giải 10 m. Dù được nội suy về lưới 3 m, chi tiết quang học thực vẫn là 10 m. Việc kết hợp hai nguồn ảnh buộc mô hình phải học đồng thời trên hai miền dữ liệu có mức độ chi tiết không tương đồng.
+  \item Khác biệt độ phân giải. Sentinel-2 có độ phân giải 10 m. Dù được nội suy về lưới 3 m, chi tiết quang học thực vẫn là 10 m. Việc kết hợp hai nguồn ảnh buộc mô hình phải học đồng thời trên hai miền dữ liệu có mức độ chi tiết không tương đồng.
 
-  \item \textbf{Khác biệt bức xạ.} Hai cảm biến có đáp ứng phổ và mức xử lý khác nhau. Trộn lẫn đòi hỏi các bước hiệu chỉnh phức tạp mà không chắc mang lại lợi ích.
+  \item Khác biệt bức xạ. Hai cảm biến có đáp ứng phổ và mức xử lý khác nhau. Trộn lẫn đòi hỏi các bước hiệu chỉnh phức tạp mà không chắc mang lại lợi ích.
 
 \end{enumerate}
 
@@ -46,11 +46,11 @@ Trong toàn bộ đồ án, thứ tự kênh được cố định là \textbf{[
 
 \begin{itemize}
 
-  \item \textbf{366 ảnh}, mỗi ảnh 1024$\times$1024 pixel, thuộc \textbf{19 sự kiện lũ}. Các sự kiện được tổ chức theo thư mục, ví dụ Bangladesh, Colombia, Somalia, Uzbekistan.
+  \item 366 ảnh, mỗi ảnh 1024$\times$1024 pixel, thuộc 19 sự kiện lũ. Các sự kiện được tổ chức theo thư mục, ví dụ Bangladesh, Colombia, Somalia, Uzbekistan.
 
-  \item Ảnh lưu dạng \textbf{8-bit} (0--255, lưu ở kiểu uint16; phân vị 99,9\% đạt 232--249; nhãn gốc lưu kiểu uint8 hoặc float32).
+  \item Ảnh lưu dạng 8-bit (0--255, lưu ở kiểu uint16; phân vị 99,9\% đạt 232--249; nhãn gốc lưu kiểu uint8 hoặc float32).
 
-  \item Nhãn có ba mã: \textbf{0, 1, 2}. Mã 2 là nước, mã 1 là không nước. Mã 0 không mang thông tin nước hay không nước nên được bỏ qua khi huấn luyện.
+  \item Nhãn có ba mã: 0, 1, 2. Mã 2 là nước, mã 1 là không nước. Mã 0 không mang thông tin nước hay không nước nên được bỏ qua khi huấn luyện.
 
 \end{itemize}
 
@@ -60,27 +60,27 @@ Trong toàn bộ đồ án, thứ tự kênh được cố định là \textbf{[
 
 \begin{itemize}
 
-  \item \textbf{1145 ảnh PlanetScope} thuộc 235 đoạn sông (reach\_id), kích thước không đồng đều từ 19$\times$166 đến 500$\times$500 pixel (đều nhỏ hơn 512$\times$512), độ phân giải 3 m.
+  \item 1145 ảnh PlanetScope thuộc 235 đoạn sông (reach\_id), kích thước không đồng đều từ 19$\times$166 đến 500$\times$500 pixel (đều nhỏ hơn 512$\times$512), độ phân giải 3 m.
 
-  \item Ảnh lưu dạng \textbf{số thực (float32)}, giá trị là hệ số phản xạ bề mặt (surface reflectance) trong khoảng [0, 1].
+  \item Ảnh lưu dạng số thực (float32), giá trị là hệ số phản xạ bề mặt (surface reflectance) trong khoảng [0, 1].
 
   \item Nhãn có các mã 0, 1, 2, 3, 255, cùng giá trị NoData rất âm (khoảng $-3{,}4 \times 10^{38}$). Mã 0 là không nước; mã 1 và 2 được gộp thành nước; mã 3, 255 và NoData được bỏ qua.
 
-  \item Tác giả cung cấp sẵn \textbf{cách chia chính thức} train.csv, valid.csv, test.csv, đã tách theo vị trí địa lý.
+  \item Tác giả cung cấp sẵn cách chia chính thức train.csv, valid.csv, test.csv, đã tách theo vị trí địa lý.
 
 \end{itemize}
 
-RiverScope bổ sung cho FloodPlanet các ví dụ về \textbf{sông nhỏ, kênh hẹp và đường bờ phức tạp}, những đối tượng chỉ rộng vài pixel và đòi hỏi mô hình có độ chính xác biên cao.
+RiverScope bổ sung cho FloodPlanet các ví dụ về sông nhỏ, kênh hẹp và đường bờ phức tạp, những đối tượng chỉ rộng vài pixel và đòi hỏi mô hình có độ chính xác biên cao.
 
 \secHthree{3.3.3. UrbanFlood (UrbanFloodObservation)}
 
 \begin{itemize}
 
-  \item \textbf{231 cặp ảnh--nhãn PlanetScope} thuộc \textbf{14 sự kiện ngập đô thị}. Mỗi sự kiện được nhận diện bằng mã địa điểm (SiteID) gồm 3 chữ cái.
+  \item 231 cặp ảnh--nhãn PlanetScope thuộc 14 sự kiện ngập đô thị. Mỗi sự kiện được nhận diện bằng mã địa điểm (SiteID) gồm 3 chữ cái.
 
   \item Mỗi ảnh có kích thước đồng nhất 1024$\times$1024 pixel, lưu dạng số thực float32 (hệ số phản xạ bề mặt, thang unit).
 
-  \item Nhãn có ba mã: \textbf{0} (không nước), \textbf{1} (nước), \textbf{255} (bỏ qua).
+  \item Nhãn có ba mã: 0 (không nước), 1 (nước), 255 (bỏ qua).
 
 \end{itemize}
 
@@ -115,7 +115,7 @@ Nguồn công bố & Zenodo 15238572 & Zenodo 15376394 & CyVerse (2024) \\ \hlin
 
 \secHthree{3.3.4. Khảo sát dữ liệu thô (EDA)}
 
-Trước khi xây dựng quy trình tiền xử lý, đồ án tiến hành khảo sát dữ liệu thô (Exploratory Data Analysis --- EDA) trong Notebook 00 trên toàn bộ \textbf{1.742 cặp ảnh--nhãn PlanetScope} gốc (tổng dung lượng 11,43 GiB sau khi giải nén chọn lọc, loại bỏ dữ liệu Sentinel-2 của RiverScope). Kết quả kiểm tra xác nhận 100\% ảnh và nhãn ghép cặp đầy đủ (0 tệp thiếu cặp) và toàn bộ 235 đoạn sông của RiverScope được phân tách độc lập giữa ba tập train, validation và test gốc. Các chỉ tiêu định lượng chính thu được từ bước khảo sát được tổng hợp trong Bảng 3.1a.
+Trước khi xây dựng quy trình tiền xử lý, đồ án tiến hành khảo sát dữ liệu thô (Exploratory Data Analysis --- EDA) trong Notebook 00 trên toàn bộ 1.742 cặp ảnh--nhãn PlanetScope gốc (tổng dung lượng 11,43 GiB sau khi giải nén chọn lọc, loại bỏ dữ liệu Sentinel-2 của RiverScope). Kết quả kiểm tra xác nhận 100\% ảnh và nhãn ghép cặp đầy đủ (0 tệp thiếu cặp) và toàn bộ 235 đoạn sông của RiverScope được phân tách độc lập giữa ba tập train, validation và test gốc. Các chỉ tiêu định lượng chính thu được từ bước khảo sát được tổng hợp trong Bảng 3.1a.
 
 {
 \fontsize{11}{13.5}\selectfont
@@ -146,13 +146,13 @@ Trung vị NDWI (Nước / Khô; $\Delta$NDWI) & $-$0,1364 / $-$0,4545 ($\Delta$
 
 \begin{itemize}
 
-  \item \textbf{Phân bố quy mô lệch mạnh theo sự kiện và đoạn sông (Hình 3.1a):} Riêng sự kiện Bolivia chiếm 100/366 ảnh của FloodPlanet (27,3\%) trong khi US-Arkansas chỉ có 4 ảnh; tương tự, UrbanFlood dao động từ 2 đến 41 ảnh/sự kiện và RiverScope từ 1 đến 78 ảnh/đoạn sông. Đặc điểm này cho thấy cần chia tập theo nhóm sự kiện độc lập (mục 3.5), cân bằng xác suất lấy mẫu giữa ba nguồn (mục 3.11) và đánh giá theo trung bình từng sự kiện nhằm tránh hiện tượng một vài sự kiện lớn chi phối kết quả chung.
+  \item Phân bố quy mô lệch mạnh theo sự kiện và đoạn sông (Hình 3.1a): Riêng sự kiện Bolivia chiếm 100/366 ảnh của FloodPlanet (27,3\%) trong khi US-Arkansas chỉ có 4 ảnh; tương tự, UrbanFlood dao động từ 2 đến 41 ảnh/sự kiện và RiverScope từ 1 đến 78 ảnh/đoạn sông. Đặc điểm này cho thấy cần chia tập theo nhóm sự kiện độc lập (mục 3.5), cân bằng xác suất lấy mẫu giữa ba nguồn (mục 3.11) và đánh giá theo trung bình từng sự kiện nhằm tránh hiện tượng một vài sự kiện lớn chi phối kết quả chung.
 
-  \item \textbf{Khác biệt định dạng, kích thước và sai lệch tọa độ gốc:} FloodPlanet lưu kiểu uint16 với miền giá trị 8-bit (0--255), còn RiverScope và UrbanFlood lưu phản xạ float32 ([0, 1]). Riêng RiverScope có kích thước không đồng đều (19$\times$166 đến 500$\times$500) và 16,6\% diện tích viền không có dữ liệu (All-Zero), do đó cần pad lên khung 512$\times$512 kèm gán nhãn bỏ qua 255 thay vì co giãn làm sai lệch độ phân giải 3 m. Ngoài ra, 317/366 ảnh FloodPlanet có độ lệch gốc Affine nhỏ (tối đa 1,00 px) nhưng vẫn khớp lưới pixel 1--1, làm cơ sở cho chính sách căn chỉnh pixel\_grid ở bước tiền xử lý.
+  \item Khác biệt định dạng, kích thước và sai lệch tọa độ gốc: FloodPlanet lưu kiểu uint16 với miền giá trị 8-bit (0--255), còn RiverScope và UrbanFlood lưu phản xạ float32 ([0, 1]). Riêng RiverScope có kích thước không đồng đều (19$\times$166 đến 500$\times$500) và 16,6\% diện tích viền không có dữ liệu (All-Zero), do đó cần pad lên khung 512$\times$512 kèm gán nhãn bỏ qua 255 thay vì co giãn làm sai lệch độ phân giải 3 m. Ngoài ra, 317/366 ảnh FloodPlanet có độ lệch gốc Affine nhỏ (tối đa 1,00 px) nhưng vẫn khớp lưới pixel 1--1, làm cơ sở cho chính sách căn chỉnh pixel\_grid ở bước tiền xử lý.
 
-  \item \textbf{Không đồng nhất mã nhãn và mất cân bằng lớp nước:} Ba nguồn sử dụng ba quy ước mã nhãn khác nhau và tỉ lệ pixel nước chỉ chiếm 28,1\%--45,8\% diện tích hợp lệ (nhiều ảnh sông hẹp có tỉ lệ nước thấp), khẳng định sự cần thiết của bước ánh xạ nhãn thống nhất \{0, 1, 255\} (mục 3.4.2) và hàm mất mát kết hợp Masked BCE + Soft Dice (Chương 2, mục 2.8.3).
+  \item Không đồng nhất mã nhãn và mất cân bằng lớp nước: Ba nguồn sử dụng ba quy ước mã nhãn khác nhau và tỉ lệ pixel nước chỉ chiếm 28,1\%--45,8\% diện tích hợp lệ (nhiều ảnh sông hẹp có tỉ lệ nước thấp), khẳng định sự cần thiết của bước ánh xạ nhãn thống nhất \{0, 1, 255\} (mục 3.4.2) và hàm mất mát kết hợp Masked BCE + Soft Dice (Chương 2, mục 2.8.3).
 
-  \item \textbf{Vai trò phân tách của kênh NIR và giới hạn của ngưỡng phổ (Hình 3.1b):} Trên ba kênh khả kiến (Blue, Green, Red), phổ phản xạ của lớp nước và không nước chồng lấn mạnh (ở UrbanFlood nước lũ đục thậm chí sáng hơn nền đất), nhưng tách biệt rõ ở kênh cận hồng ngoại NIR ($\Delta$NIR đạt 0,1743--0,4466). Dù vậy, phân bố chỉ số NDWI giữa hai lớp vẫn chồng lấn đáng kể do nước lũ đục, bóng đổ và mái công trình đô thị, chứng minh lý do cần mô hình học sâu bốn kênh [B, G, R, NIR] thay vì chỉ phân ngưỡng chỉ số phổ.
+  \item Vai trò phân tách của kênh NIR và giới hạn của ngưỡng phổ (Hình 3.1b): Trên ba kênh khả kiến (Blue, Green, Red), phổ phản xạ của lớp nước và không nước chồng lấn mạnh (ở UrbanFlood nước lũ đục thậm chí sáng hơn nền đất), nhưng tách biệt rõ ở kênh cận hồng ngoại NIR ($\Delta$NIR đạt 0,1743--0,4466). Dù vậy, phân bố chỉ số NDWI giữa hai lớp vẫn chồng lấn đáng kể do nước lũ đục, bóng đổ và mái công trình đô thị, chứng minh lý do cần mô hình học sâu bốn kênh [B, G, R, NIR] thay vì chỉ phân ngưỡng chỉ số phổ.
 
 \end{itemize}
 
@@ -174,13 +174,13 @@ Các kết quả khảo sát dữ liệu thô trên trực tiếp định hướ
 
 \secHthree{3.4.1. Đọc ảnh}
 
-Ảnh được đọc bằng thư viện \textbf{rasterio}. Từ mỗi ảnh chỉ lấy đúng \textbf{4 kênh B, G, R, NIR} và \textbf{giữ nguyên kiểu dữ liệu gốc} (uint16 với miền giá trị 8-bit cho FloodPlanet; float32 cho RiverScope và UrbanFlood). Việc quy đổi về cùng thang giá trị được hoãn đến lúc đọc tile khi huấn luyện (mục 3.9). Nhờ vậy tile lưu trên đĩa không mất thông tin, và nếu muốn đổi cách chuẩn hóa thì không cần cắt lại.
+Ảnh được đọc bằng thư viện rasterio. Từ mỗi ảnh chỉ lấy đúng 4 kênh B, G, R, NIR và giữ nguyên kiểu dữ liệu gốc (uint16 với miền giá trị 8-bit cho FloodPlanet; float32 cho RiverScope và UrbanFlood). Việc quy đổi về cùng thang giá trị được hoãn đến lúc đọc tile khi huấn luyện (mục 3.9). Nhờ vậy tile lưu trên đĩa không mất thông tin, và nếu muốn đổi cách chuẩn hóa thì không cần cắt lại.
 
-Song song với việc đọc ảnh, notebook xác định \textbf{pixel không hợp lệ}: pixel nằm trong vùng NoData của file, pixel có giá trị NaN, hoặc pixel có cả bốn kênh bằng 0 (thường là phần viền đen ngoài vùng chụp). Những pixel này sẽ nhận nhãn bỏ qua.
+Song song với việc đọc ảnh, notebook xác định pixel không hợp lệ: pixel nằm trong vùng NoData của file, pixel có giá trị NaN, hoặc pixel có cả bốn kênh bằng 0 (thường là phần viền đen ngoài vùng chụp). Những pixel này sẽ nhận nhãn bỏ qua.
 
 \secHthree{3.4.2. Quy ước nhãn chung}
 
-Ba bộ dữ liệu dùng ba quy ước nhãn khác nhau. Notebook 01 đưa tất cả về \textbf{một quy ước chung kiểu uint8}:
+Ba bộ dữ liệu dùng ba quy ước nhãn khác nhau. Notebook 01 đưa tất cả về một quy ước chung kiểu uint8:
 
 {
 \fontsize{11}{13.5}\selectfont
@@ -228,7 +228,7 @@ UrbanFlood & 0 / 1 / 255 & 0 & 1 & 255, NoData \\ \hline
 \end{longtable}
 }
 
-Có hai nguyên tắc an toàn trong bước này. Thứ nhất, \textbf{mọi pixel ảnh không hợp lệ đều bị gán 255}, bất kể nhãn gốc là gì. Thứ hai, \textbf{dừng thực thi ngay khi gặp giá trị nhãn ngoài quy ước} thay vì tự suy diễn, nhằm tránh lỗi ngầm làm sai lệch dữ liệu huấn luyện.
+Có hai nguyên tắc an toàn trong bước này. Thứ nhất, mọi pixel ảnh không hợp lệ đều bị gán 255, bất kể nhãn gốc là gì. Thứ hai, dừng thực thi ngay khi gặp giá trị nhãn ngoài quy ước thay vì tự suy diễn, nhằm tránh lỗi ngầm làm sai lệch dữ liệu huấn luyện.
 
 \begin{figure}[H]
 \centering
@@ -240,9 +240,9 @@ Có hai nguyên tắc an toàn trong bước này. Thứ nhất, \textbf{mọi p
 
 \secHthree{3.5.1. Vì sao phải chia theo sự kiện}
 
-Cách chia ngẫu nhiên theo từng ảnh tuy đơn giản nhưng gây ra vấn đề nghiêm trọng đối với dữ liệu vệ tinh. Các ảnh cùng một sự kiện lũ thường chụp những vùng kề nhau, cùng ngày, cùng điều kiện ánh sáng và cùng màu nước. Nếu ảnh của một sự kiện vừa có trong train vừa có trong test, mô hình có thể ghi nhớ đặc trưng cục bộ của sự kiện đó và đạt kết quả cao một cách giả tạo trên tập test. Đây là hiện tượng \textbf{rò rỉ dữ liệu (data leakage)}, khiến kết quả đánh giá lạc quan hơn nhiều so với khi mô hình gặp một trận lũ hoàn toàn mới.
+Cách chia ngẫu nhiên theo từng ảnh tuy đơn giản nhưng gây ra vấn đề nghiêm trọng đối với dữ liệu vệ tinh. Các ảnh cùng một sự kiện lũ thường chụp những vùng kề nhau, cùng ngày, cùng điều kiện ánh sáng và cùng màu nước. Nếu ảnh của một sự kiện vừa có trong train vừa có trong test, mô hình có thể ghi nhớ đặc trưng cục bộ của sự kiện đó và đạt kết quả cao một cách giả tạo trên tập test. Đây là hiện tượng rò rỉ dữ liệu (data leakage), khiến kết quả đánh giá lạc quan hơn nhiều so với khi mô hình gặp một trận lũ hoàn toàn mới.
 
-Vì vậy đồ án chia tập \textbf{theo nhóm (group split)}: toàn bộ ảnh của cùng một sự kiện (hoặc cùng một đoạn sông) chỉ thuộc về \textbf{một} trong ba tập. Kết quả trên tập test do đó phản ánh khả năng \textbf{tổng quát hóa sang sự kiện chưa từng thấy}, đúng với tình huống sử dụng thực tế.
+Vì vậy đồ án chia tập theo nhóm (group split): toàn bộ ảnh của cùng một sự kiện (hoặc cùng một đoạn sông) chỉ thuộc về một trong ba tập. Kết quả trên tập test do đó phản ánh khả năng tổng quát hóa sang sự kiện chưa từng thấy, đúng với tình huống sử dụng thực tế.
 
 \secHthree{3.5.2. Chính sách chia của từng nguồn}
 
@@ -264,12 +264,12 @@ Vì vậy đồ án chia tập \textbf{theo nhóm (group split)}: toàn bộ ả
 \endfoot
 \endlastfoot
 FloodPlanet & Theo sự kiện & Theo sự kiện, tỉ lệ 70 / 15 / 15; tối thiểu 2 sự kiện cho mỗi tập val và test \\ \hline
-RiverScope & Đoạn sông (235 reach\_id) & Dùng \textbf{cách chia chính thức} của tác giả (đã tách theo vị trí) \\ \hline
+RiverScope & Đoạn sông (235 reach\_id) & Dùng cách chia chính thức của tác giả (đã tách theo vị trí) \\ \hline
 UrbanFlood & SiteID (sự kiện) & Theo sự kiện, tỉ lệ 70 / 15 / 15; tối thiểu 1 sự kiện cho mỗi tập val và test \\ \hline
 \end{longtable}
 }
 
-Thuật toán chia nhóm hoạt động như sau. Danh sách nhóm được sắp xếp, xáo trộn bằng bộ sinh số ngẫu nhiên với \textbf{seed cố định 42}, rồi cắt theo tỉ lệ: các nhóm cuối danh sách làm test, nhóm kế đó làm validation, phần còn lại làm train. Vì seed cố định, chạy lại bao nhiêu lần cũng cho đúng cùng một cách chia.
+Thuật toán chia nhóm hoạt động như sau. Danh sách nhóm được sắp xếp, xáo trộn bằng bộ sinh số ngẫu nhiên với seed cố định 42, rồi cắt theo tỉ lệ: các nhóm cuối danh sách làm test, nhóm kế đó làm validation, phần còn lại làm train. Vì seed cố định, chạy lại bao nhiêu lần cũng cho đúng cùng một cách chia.
 
 \begin{figure}[H]
 \centering
@@ -277,19 +277,19 @@ Thuật toán chia nhóm hoạt động như sau. Danh sách nhóm được sắ
 \docfigcaption{Hình 3.3. Chia tập theo nhóm để tránh rò rỉ dữ liệu.}
 \end{figure}
 
-Kết quả chia: FloodPlanet có \textbf{13 / 3 / 3} sự kiện cho train / val / test, UrbanFlood có \textbf{10 / 2 / 2} sự kiện. Với RiverScope, tập test gồm \textbf{48 đoạn sông}, tạo ra nhiều đơn vị đánh giá độc lập nhất trong ba nguồn.
+Kết quả chia: FloodPlanet có 13 / 3 / 3 sự kiện cho train / val / test, UrbanFlood có 10 / 2 / 2 sự kiện. Với RiverScope, tập test gồm 48 đoạn sông, tạo ra nhiều đơn vị đánh giá độc lập nhất trong ba nguồn.
 
 \secHtwo{3.6. Cắt ảnh thành tile 512\texorpdfstring{$\times$}{x}512}
 
 \secHthree{3.6.1. Vì sao cần cắt tile}
 
-Mô hình học sâu xử lý ảnh có kích thước cố định, và bộ nhớ GPU có hạn. Ảnh vệ tinh có thể lớn hàng nghìn pixel mỗi chiều. Vì vậy ảnh được cắt thành các ô vuông \textbf{512$\times$512 pixel}, tương đương khoảng 1,5$\times$1,5 km ngoài thực địa với ảnh 3 m.
+Mô hình học sâu xử lý ảnh có kích thước cố định, và bộ nhớ GPU có hạn. Ảnh vệ tinh có thể lớn hàng nghìn pixel mỗi chiều. Vì vậy ảnh được cắt thành các ô vuông 512$\times$512 pixel, tương đương khoảng 1,5$\times$1,5 km ngoài thực địa với ảnh 3 m.
 
 Kích thước này đủ lớn để mô hình có ngữ cảnh và phù hợp với kích thước batch (8--16 tile).
 
 \secHthree{3.6.2. Cắt có chồng lấn}
 
-Các tile được cắt \textbf{chồng lấn (overlapping)} bằng sliding window với stride nhỏ hơn kích thước tile:
+Các tile được cắt chồng lấn (overlapping) bằng sliding window với stride nhỏ hơn kích thước tile:
 
 {
 \fontsize{11}{13.5}\selectfont
@@ -311,7 +311,7 @@ Các tile được cắt \textbf{chồng lấn (overlapping)} bằng sliding win
 Kích thước tile & 512 $\times$ 512 & 512 $\times$ 512 \\ \hline
 Stride & 384 & 256 \\ \hline
 Vùng chồng lấn & 128 px & 256 px (một nửa tile) \\ \hline
-Xử lý mép ảnh & Tile cuối đặt \textbf{sát mép} ảnh & \textbf{Pad} ảnh lên lưới đều \\ \hline
+Xử lý mép ảnh & Tile cuối đặt sát mép ảnh & Pad ảnh lên lưới đều \\ \hline
 Lọc tile & Bỏ tile có \textless{} 10\% pixel hợp lệ & Giữ toàn bộ để phủ kín ảnh \\ \hline
 \end{longtable}
 }
@@ -320,9 +320,9 @@ Lý do tham số khác nhau giữa các tập:
 
 \begin{itemize}
 
-  \item Với \textbf{train}, chồng lấn 128 px tạo thêm ngữ cảnh đa dạng: cùng một vùng xuất hiện ở các vị trí khác nhau trong tile, giống một dạng tăng cường dữ liệu. Tile cuối mỗi hàng và cột được dời sát vào mép ảnh, nhờ đó tránh phát sinh vùng đệm rỗng ở biên tile. Tile có dưới 10\% pixel hợp lệ (gần như toàn mây hoặc NoData) bị loại vì gần như không mang thông tin học.
+  \item Với train, chồng lấn 128 px tạo thêm ngữ cảnh đa dạng: cùng một vùng xuất hiện ở các vị trí khác nhau trong tile, giống một dạng tăng cường dữ liệu. Tile cuối mỗi hàng và cột được dời sát vào mép ảnh, nhờ đó tránh phát sinh vùng đệm rỗng ở biên tile. Tile có dưới 10\% pixel hợp lệ (gần như toàn mây hoặc NoData) bị loại vì gần như không mang thông tin học.
 
-  \item Với \textbf{validation và test}, lưới đều với chồng lấn một nửa tile đảm bảo \textbf{mọi pixel của ảnh đều được phủ}. Mỗi pixel nằm trong tối đa bốn tile, nên khi cần có thể ghép tile lại thành cả ảnh. Ảnh được pad lên kích thước vừa với lưới. Vùng padding có giá trị ảnh bằng 0 và nhãn bằng 255, nên không ảnh hưởng tới độ đo.
+  \item Với validation và test, lưới đều với chồng lấn một nửa tile đảm bảo mọi pixel của ảnh đều được phủ. Mỗi pixel nằm trong tối đa bốn tile, nên khi cần có thể ghép tile lại thành cả ảnh. Ảnh được pad lên kích thước vừa với lưới. Vùng padding có giá trị ảnh bằng 0 và nhãn bằng 255, nên không ảnh hưởng tới độ đo.
 
 \end{itemize}
 
@@ -337,7 +337,7 @@ H_{\mathrm{pad}} = \begin{cases}
 \end{cases}
 \]
 
-Ví dụ, ảnh FloodPlanet 1024$\times$1024 cho \textbf{9 tile} ở cả train và val/test. Với train, vị trí tile theo mỗi chiều là 0, 384 và 512 (tile cuối sát mép). Với val/test, vị trí là 0, 256 và 512. Các ảnh RiverScope (từ 19$\times$166 đến 500$\times$500) đều nhỏ hơn 512$\times$512 nên mỗi ảnh được đệm thành đúng 1 tile (riêng tập train loại bỏ 91 ảnh quá nhỏ có dưới 10\% pixel hợp lệ, còn lại 696 tile).
+Ví dụ, ảnh FloodPlanet 1024$\times$1024 cho 9 tile ở cả train và val/test. Với train, vị trí tile theo mỗi chiều là 0, 384 và 512 (tile cuối sát mép). Với val/test, vị trí là 0, 256 và 512. Các ảnh RiverScope (từ 19$\times$166 đến 500$\times$500) đều nhỏ hơn 512$\times$512 nên mỗi ảnh được đệm thành đúng 1 tile (riêng tập train loại bỏ 91 ảnh quá nhỏ có dưới 10\% pixel hợp lệ, còn lại 696 tile).
 
 \begin{figure}[H]
 \centering
@@ -347,11 +347,11 @@ Ví dụ, ảnh FloodPlanet 1024$\times$1024 cho \textbf{9 tile} ở cả train 
 
 \secHthree{3.6.3. Dùng thư viện geoai-py}
 
-Việc cắt tile dùng hàm \textbf{export\_geotiff\_tiles} của thư viện \textbf{geoai-py}. Ưu điểm là mỗi tile được lưu dưới dạng \textbf{GeoTIFF giữ nguyên thông tin địa lý}: hệ tọa độ (CRS) và phép biến đổi tọa độ (affine transform). Nhờ đó, mỗi tile bảo toàn chính xác vị trí địa lý trên bề mặt Trái Đất, và có thể ghép lại hoặc chồng lớp với dữ liệu bản đồ khác.
+Việc cắt tile dùng hàm export\_geotiff\_tiles của thư viện geoai-py. Ưu điểm là mỗi tile được lưu dưới dạng GeoTIFF giữ nguyên thông tin địa lý: hệ tọa độ (CRS) và phép biến đổi tọa độ (affine transform). Nhờ đó, mỗi tile bảo toàn chính xác vị trí địa lý trên bề mặt Trái Đất, và có thể ghép lại hoặc chồng lớp với dữ liệu bản đồ khác.
 
 \secHtwo{3.7. Thống kê chuẩn hóa kênh phổ trên tập huấn luyện}
 
-\textbf{Thống kê mean và std chỉ trên tập train}
+Thống kê mean và std chỉ trên tập train
 
 Trung bình (mean) và độ lệch chuẩn (std) của từng kênh dùng để chuẩn hóa z-score khi huấn luyện.
 
@@ -409,7 +409,7 @@ RiverScope & train & 696 & 155 & 696 & 95,8 & 0,274 & 0,889 \\ \hline
 UrbanFlood & train & 195 & 10 & 1755 & 91,6 & 0,373 & 1,00 \\ \hline
  & val & 15 & 2 & 135 & 95,6 & 0,374 & 1,00 \\ \hline
  & test & 21 & 2 & 189 & 79,9 & 0,214 & 1,00 \\ \hline
-\textbf{Tổng} & train / val / test &  &  & \textbf{4866 / 708 / 847} &  &  &  \\ \hline
+Tổng & train / val / test &  &  & 4866 / 708 / 847 &  &  &  \\ \hline
 \end{longtable}
 }
 
@@ -421,7 +421,7 @@ UrbanFlood & train & 195 & 10 & 1755 & 91,6 & 0,373 & 1,00 \\ \hline
 
 \secHtwo{3.9. Đọc tile khi training model}
 
-Phần đọc dữ liệu dùng chung cho ba notebook huấn luyện nằm trong lớp chính là \textbf{PreparedTiles} (kế thừa torch.utils.data.Dataset). Mỗi lần lấy một mẫu, lớp này thực hiện:
+Phần đọc dữ liệu dùng chung cho ba notebook huấn luyện nằm trong lớp chính là PreparedTiles (kế thừa torch.utils.data.Dataset). Mỗi lần lấy một mẫu, lớp này thực hiện:
 
 \begin{itemize}
 
@@ -444,11 +444,11 @@ Giới hạn trên 1,5 thay vì 1 để giữ lại các pixel phản xạ rất
 
 \begin{enumerate}
 
-  \item \textbf{Tạo mask:} mask = (nhãn == 1) là pixel nước; valid = (nhãn $\ne$ 255) là pixel được tính vào loss.
+  \item Tạo mask: mask = (nhãn == 1) là pixel nước; valid = (nhãn $\ne$ 255) là pixel được tính vào loss.
 
-  \item \textbf{Tăng cường dữ liệu}, chỉ với tập train (mục 3.10).
+  \item Tăng cường dữ liệu, chỉ với tập train (mục 3.10).
 
-  \item \textbf{Chuẩn hóa z-score} từng kênh $c$ bằng thống kê train của chính nguồn đó:
+  \item Chuẩn hóa z-score từng kênh $c$ bằng thống kê train của chính nguồn đó:
 
 \end{enumerate}
 
@@ -470,11 +470,11 @@ Trong công thức, $x_{c}$ là giá trị của kênh c sau bước quy đổi 
 \docfigcaption{Hình 3.6. Quy trình đọc một tile trong lớp PreparedTiles.}
 \end{figure}
 
-Mỗi nguồn được chuẩn hóa bằng \textbf{thống kê riêng của nguồn đó}, không dùng chung một bộ mean/std. Lý do là các nguồn có phân bố giá trị khác nhau (8-bit với reflectance float, các vùng địa lý khác nhau). Chuẩn hóa riêng giúp đưa chúng về phân bố gần nhau hơn trước khi vào mô hình, giảm một phần khác biệt miền dữ liệu.
+Mỗi nguồn được chuẩn hóa bằng thống kê riêng của nguồn đó, không dùng chung một bộ mean/std. Lý do là các nguồn có phân bố giá trị khác nhau (8-bit với reflectance float, các vùng địa lý khác nhau). Chuẩn hóa riêng giúp đưa chúng về phân bố gần nhau hơn trước khi vào mô hình, giảm một phần khác biệt miền dữ liệu.
 
 \secHtwo{3.10. Tăng cường dữ liệu}
 
-Tăng cường dữ liệu (data augmentation) tạo ra các biến thể ngẫu nhiên của tile huấn luyện mỗi lần nó được lấy ra. Nhờ đó, mô hình học được các đặc trưng bất biến tốt hơn và hạn chế hiện tượng quá khớp (ghi nhớ dữ liệu huấn luyện). Đồ án chọn các phép biến đổi \textbf{có ý nghĩa vật lý với ảnh vệ tinh}:
+Tăng cường dữ liệu (data augmentation) tạo ra các biến thể ngẫu nhiên của tile huấn luyện mỗi lần nó được lấy ra. Nhờ đó, mô hình học được các đặc trưng bất biến tốt hơn và hạn chế hiện tượng quá khớp (ghi nhớ dữ liệu huấn luyện). Đồ án chọn các phép biến đổi có ý nghĩa vật lý với ảnh vệ tinh:
 
 {
 \fontsize{11}{13.5}\selectfont
@@ -503,9 +503,9 @@ Resolution jitter & 0,22 (NB02 V2) & hạ rồi phóng lại tỉ lệ [0,35; 0,
 \end{longtable}
 }
 
-Lật và xoay được áp dụng \textbf{đồng thời cho ảnh, mask và valid} để giữ đúng tương ứng từng pixel. Biến đổi độ sáng và resolution jitter chỉ áp dụng cho ảnh (giữ nguyên kích thước 512$\times$512 và tương ứng pixel với nhãn), kết quả được giới hạn lại trong [0; 1,5]. Trong đó, Notebook 04 và 05 dùng biên độ độ sáng hẹp hơn, còn Notebook 02 V2 mở rộng dải độ sáng và bổ sung resolution jitter (p = 0,22) nhằm tăng khả năng tổng quát hóa.
+Lật và xoay được áp dụng đồng thời cho ảnh, mask và valid để giữ đúng tương ứng từng pixel. Biến đổi độ sáng và resolution jitter chỉ áp dụng cho ảnh (giữ nguyên kích thước 512$\times$512 và tương ứng pixel với nhãn), kết quả được giới hạn lại trong [0; 1,5]. Trong đó, Notebook 04 và 05 dùng biên độ độ sáng hẹp hơn, còn Notebook 02 V2 mở rộng dải độ sáng và bổ sung resolution jitter (p = 0,22) nhằm tăng khả năng tổng quát hóa.
 
-Đồ án \textbf{không dùng} các phép biến dạng hình học mạnh như co giãn, cắt xén ngẫu nhiên hay biến dạng đàn hồi. Lý do là kích thước vật thể trên ảnh vệ tinh gắn với độ phân giải mặt đất cố định (3 m/pixel), và việc co giãn sẽ tạo ra những tỉ lệ không tồn tại trong thực tế.
+Đồ án không dùng các phép biến dạng hình học mạnh như co giãn, cắt xén ngẫu nhiên hay biến dạng đàn hồi. Lý do là kích thước vật thể trên ảnh vệ tinh gắn với độ phân giải mặt đất cố định (3 m/pixel), và việc co giãn sẽ tạo ra những tỉ lệ không tồn tại trong thực tế.
 
 \begin{figure}[H]
 \centering
@@ -515,7 +515,7 @@ Lật và xoay được áp dụng \textbf{đồng thời cho ảnh, mask và va
 
 \secHtwo{3.11. Lấy mẫu cân bằng giữa các nguồn}
 
-Ở giai đoạn huấn luyện đa nguồn, ba tập train được gộp lại bằng \textbf{ConcatDataset}. Số tile không đều: FloodPlanet 2415, UrbanFlood 1755, RiverScope chỉ 696. Nếu lấy mẫu đều trên từng tile, RiverScope chỉ chiếm khoảng 14\% mỗi epoch và mô hình sẽ học kém về sông nhỏ.
+Ở giai đoạn huấn luyện đa nguồn, ba tập train được gộp lại bằng ConcatDataset. Số tile không đều: FloodPlanet 2415, UrbanFlood 1755, RiverScope chỉ 696. Nếu lấy mẫu đều trên từng tile, RiverScope chỉ chiếm khoảng 14\% mỗi epoch và mô hình sẽ học kém về sông nhỏ.
 
 Đồ án dùng WeightedRandomSampler với trọng số của mỗi tile tỉ lệ nghịch với kích thước nguồn của nó:
 

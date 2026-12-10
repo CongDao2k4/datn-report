@@ -1,6 +1,6 @@
 \chaptertitle{CHƯƠNG 5: XÂY DỰNG ỨNG DỤNG PHÂN TÍCH TÁC ĐỘNG NGẬP LỤT}
 
-Chương này trình bày hệ thống đưa mô hình phân đoạn nước ở Chương 4 vào dùng thực tế. Hệ thống gồm hai khối phần mềm: \textbf{flood-map-tile} lo dữ liệu ảnh và tìm đường, \textbf{geoai-flood-app} lo phân tích và giao diện. Hai khối dùng chung một số hệ thống ngoài: máy GPU, Cloudflare R2, MySQL và ổ lưu trữ khối.
+Chương này trình bày hệ thống đưa mô hình phân đoạn nước ở Chương 4 vào dùng thực tế. Hệ thống gồm hai khối phần mềm: flood-map-tile lo dữ liệu ảnh và tìm đường, geoai-flood-app lo phân tích và giao diện. Hai khối dùng chung một số hệ thống ngoài: máy GPU, Cloudflare R2, MySQL và ổ lưu trữ khối.
 
 Nội dung gồm: yêu cầu, kiến trúc, bốn luồng tính năng chính, thiết kế dữ liệu, API, bảo mật và thử nghiệm.
 
@@ -92,9 +92,9 @@ Bền vững  & Hàng đợi nằm trong MySQL; một tiến trình lỗi không
 ]
   \node[box, minimum width=2.2cm] (U) {Người dùng};
   \node[box, right=0.8cm of U, minimum width=2.2cm] (FE) {Frontend};
-  \node[box, right=0.8cm of FE, minimum width=3.2cm] (APP) {\textbf{geoai-flood-app}\\phân tích, hậu xử lý};
-  \node[box, right=1.0cm of APP, minimum width=3.1cm] (FMT) {\textbf{flood-map-tile}\\ảnh, tìm đường};
-  \node[box, above=0.9cm of FMT, minimum width=3.1cm] (GPU) {\textbf{GPU Server}\\phân đoạn nước};
+  \node[box, right=0.8cm of FE, minimum width=3.2cm] (APP) {geoai-flood-app\\phân tích, hậu xử lý};
+  \node[box, right=1.0cm of APP, minimum width=3.1cm] (FMT) {flood-map-tile\\ảnh, tìm đường};
+  \node[box, above=0.9cm of FMT, minimum width=3.1cm] (GPU) {GPU Server\\phân đoạn nước};
   \node[db, below=1.0cm of $(APP)!0.5!(FMT)$, minimum width=4.4cm] (ST) {R2 $\cdot$ Block Storage $\cdot$ MySQL};
 
   \draw[arr] (U) -- (FE);
@@ -142,10 +142,10 @@ Auth Service       & Go                     & Đăng nhập, JWT cho trang quả
 
 Một số điểm thiết kế:
 \begin{itemize}
-  \item \textbf{Mỗi khu vực một lưới cố định} theo UTM. Ô \texttt{r00512\_c01024} của mọi ngày nằm đúng một chỗ, nên so trước/sau lũ chỉ cần mở hai tile cùng tên.
-  \item \textbf{Ảnh thô không bao giờ bị ghi đè.} Đường dẫn file có mã băm SHA-256, ảnh tải lại tạo file mới.
-  \item \textbf{Ingestion Service chạy tuần tự} theo hàng đợi FIFO, hai vùng chồng nhau không tải trùng ảnh. Ổ còn dưới 10 GiB thì dừng tải.
-  \item \textbf{Graph đường dựng một lần mỗi năm} cho cả Việt Nam. Mỗi lần phân tích chỉ nạp thêm một mask ngập.
+  \item Mỗi khu vực một lưới cố định theo UTM. Ô \texttt{r00512\_c01024} của mọi ngày nằm đúng một chỗ, nên so trước/sau lũ chỉ cần mở hai tile cùng tên.
+  \item Ảnh thô không bao giờ bị ghi đè. Đường dẫn file có mã băm SHA-256, ảnh tải lại tạo file mới.
+  \item Ingestion Service chạy tuần tự theo hàng đợi FIFO, hai vùng chồng nhau không tải trùng ảnh. Ổ còn dưới 10 GiB thì dừng tải.
+  \item Graph đường dựng một lần mỗi năm cho cả Việt Nam. Mỗi lần phân tích chỉ nạp thêm một mask ngập.
 \end{itemize}
 
 \secHthree{5.2.3. Khối geoai-flood-app: phân tích và giao diện}
@@ -240,7 +240,7 @@ Vercel & Lưu bản build frontend \\ \hline
   \end{scope}
 
   % GPU Server
-  \node[box, right=1.2cm of R2, minimum width=2.8cm, fill=tableheaderlight] (GPU) {\textbf{GPU Server}\\+ cloudflared};
+  \node[box, right=1.2cm of R2, minimum width=2.8cm, fill=tableheaderlight] (GPU) {GPU Server\\+ cloudflared};
 
   % Connections
   \draw[arr] (DNS) -- (NG);
@@ -262,7 +262,7 @@ Vercel & Lưu bản build frontend \\ \hline
 
 \secHthree{5.3.1. Tạo, sửa vùng AOI và giám sát lâu dài}
 
-Người dùng vẽ vùng trên trang \textbf{Vùng AOI}, chọn khoảng ngày, bỏ các scene xấu. File AOI lưu ở geoai-flood-app, bấm đồng bộ thì gửi sang flood-map-tile. Từ đó vùng được theo dõi định kỳ: ảnh mới chụp trong khoảng ngày sẽ tự được tải, ghép và cắt tile.
+Người dùng vẽ vùng trên trang Vùng AOI, chọn khoảng ngày, bỏ các scene xấu. File AOI lưu ở geoai-flood-app, bấm đồng bộ thì gửi sang flood-map-tile. Từ đó vùng được theo dõi định kỳ: ảnh mới chụp trong khoảng ngày sẽ tự được tải, ghép và cắt tile.
 
 \begin{figure}[H]
 \centering
@@ -273,11 +273,11 @@ Người dùng vẽ vùng trên trang \textbf{Vùng AOI}, chọn khoảng ngày,
                text width=12.6cm, inner sep=5pt, font=\small},
   arr/.style={-{Stealth[length=2.2mm]}, thick, draw=black!75}
 ]
-  \node[step] (s1) {\textbf{1. Người dùng $\rightarrow$ API Gateway:} Vẽ vùng, chọn ngày (\texttt{POST/PUT /api/aois}) và đồng bộ (\texttt{POST /api/aois/\{id\}/sync}).};
-  \node[step, below=of s1] (s2) {\textbf{2. API Gateway $\rightarrow$ Tile API $\rightarrow$ Ingestion Service:} Gửi file AOI (\texttt{X-AOI-Token}), tạo/cập nhật vùng và xếp hàng tải.};
-  \node[step, below=of s2] (s3) {\textbf{3. Vòng lặp mỗi 10 phút (Ingestion Service $\rightarrow$ Block Storage):} Tìm ảnh mới trong vùng/khoảng ngày, tải ảnh thô và kiểm SHA-256.};
-  \node[step, below=of s3] (s4) {\textbf{4. Vòng lặp mỗi 30 phút (Processing Service $\rightarrow$ Block Storage / R2):} Ghép ảnh theo ngày, cắt tile 4 kênh + RGB, đẩy tile lên R2.};
-  \node[step, below=of s4] (s5) {\textbf{5. Worker quét ổ chung (30 phút/lần):} Cập nhật bảng \texttt{scenes} $\Rightarrow$ ảnh mới hiện trên trang Bản đồ và Phân tích.};
+  \node[step] (s1) {1. Người dùng $\rightarrow$ API Gateway: Vẽ vùng, chọn ngày (\texttt{POST/PUT /api/aois}) và đồng bộ (\texttt{POST /api/aois/\{id\}/sync}).};
+  \node[step, below=of s1] (s2) {2. API Gateway $\rightarrow$ Tile API $\rightarrow$ Ingestion Service: Gửi file AOI (\texttt{X-AOI-Token}), tạo/cập nhật vùng và xếp hàng tải.};
+  \node[step, below=of s2] (s3) {3. Vòng lặp mỗi 10 phút (Ingestion Service $\rightarrow$ Block Storage): Tìm ảnh mới trong vùng/khoảng ngày, tải ảnh thô và kiểm SHA-256.};
+  \node[step, below=of s3] (s4) {4. Vòng lặp mỗi 30 phút (Processing Service $\rightarrow$ Block Storage / R2): Ghép ảnh theo ngày, cắt tile 4 kênh + RGB, đẩy tile lên R2.};
+  \node[step, below=of s4] (s5) {5. Worker quét ổ chung (30 phút/lần): Cập nhật bảng \texttt{scenes} $\Rightarrow$ ảnh mới hiện trên trang Bản đồ và Phân tích.};
 
   \draw[arr] (s1) -- (s2);
   \draw[arr] (s2) -- (s3);
@@ -300,8 +300,8 @@ Người dùng vẽ vùng trên trang \textbf{Vùng AOI}, chọn khoảng ngày,
 Người dùng chọn vùng, chọn một hoặc nhiều ảnh, chọn ảnh mốc (thường là ảnh trước lũ) và mô hình.
 
 \begin{itemize}
-  \item \textbf{Một ngày:} chỉ có một ảnh, sông hồ có sẵn lấy từ lớp mặt nước Overture để tách nước thường xuyên.
-  \item \textbf{Nhiều ngày:} mỗi ảnh so với ảnh mốc ra \textbf{nước mới (ngập)}, \textbf{nước đã rút}, \textbf{nước thường xuyên}; so với ảnh liền trước ra phần \textbf{lan thêm} hay \textbf{rút bớt}.
+  \item Một ngày: chỉ có một ảnh, sông hồ có sẵn lấy từ lớp mặt nước Overture để tách nước thường xuyên.
+  \item Nhiều ngày: mỗi ảnh so với ảnh mốc ra nước mới (ngập), nước đã rút, nước thường xuyên; so với ảnh liền trước ra phần lan thêm hay rút bớt.
 \end{itemize}
 
 \begin{figure}[H]
@@ -313,11 +313,11 @@ Người dùng chọn vùng, chọn một hoặc nhiều ảnh, chọn ảnh m�
                text width=12.6cm, inner sep=5pt, font=\small},
   arr/.style={-{Stealth[length=2.2mm]}, thick, draw=black!75}
 ]
-  \node[step] (s1) {\textbf{1. Trình duyệt $\rightarrow$ API Gateway $\rightarrow$ MySQL:} Gửi \texttt{POST /api/jobs} (ảnh, ảnh mốc, mô hình); tạo job trạng thái ``Đang chờ'' và đánh thức Worker.};
-  \node[step, below=of s1] (s2) {\textbf{2. Worker chuẩn bị:} Ghép ảo tile, chọn lưới chung, chia cụm 32 tile, ghi \texttt{gpu\_tasks} vào MySQL (job chuyển ``Chờ GPU'').};
-  \node[step, below=of s2] (s3) {\textbf{3. Vòng lặp từng task (Dispatcher $\leftrightarrow$ GPU Server $\leftrightarrow$ R2):} Dispatcher gửi danh sách URL tile có chữ ký $\rightarrow$ GPU tự tải tile 4 kênh từ R2 $\rightarrow$ trả xác suất nước $\rightarrow$ Worker cập nhật lớp xem trước và diện tích tạm tính.};
-  \node[step, below=of s3] (s4) {\textbf{4. Hậu xử lý (Worker):} Sau khi ``GPU xong'', hậu xử lý vùng ngập, nhà/đường ngập, thống kê phường/xã; ghi kết quả và chuyển job sang ``Xong''.};
-  \node[step, below=of s4] (s5) {\textbf{5. Hoàn tất bản đồ H3 \& tìm đường:} Worker tính ô H3 vào MySQL và nạp mask ngập sang Routing Service.};
+  \node[step] (s1) {1. Trình duyệt $\rightarrow$ API Gateway $\rightarrow$ MySQL: Gửi \texttt{POST /api/jobs} (ảnh, ảnh mốc, mô hình); tạo job trạng thái ``Đang chờ'' và đánh thức Worker.};
+  \node[step, below=of s1] (s2) {2. Worker chuẩn bị: Ghép ảo tile, chọn lưới chung, chia cụm 32 tile, ghi \texttt{gpu\_tasks} vào MySQL (job chuyển ``Chờ GPU'').};
+  \node[step, below=of s2] (s3) {3. Vòng lặp từng task (Dispatcher $\leftrightarrow$ GPU Server $\leftrightarrow$ R2): Dispatcher gửi danh sách URL tile có chữ ký $\rightarrow$ GPU tự tải tile 4 kênh từ R2 $\rightarrow$ trả xác suất nước $\rightarrow$ Worker cập nhật lớp xem trước và diện tích tạm tính.};
+  \node[step, below=of s3] (s4) {4. Hậu xử lý (Worker): Sau khi ``GPU xong'', hậu xử lý vùng ngập, nhà/đường ngập, thống kê phường/xã; ghi kết quả và chuyển job sang ``Xong''.};
+  \node[step, below=of s4] (s5) {5. Hoàn tất bản đồ H3 \& tìm đường: Worker tính ô H3 vào MySQL và nạp mask ngập sang Routing Service.};
 
   \draw[arr] (s1) -- (s2);
   \draw[arr] (s2) -- (s3);
@@ -328,7 +328,7 @@ Người dùng chọn vùng, chọn một hoặc nhiều ảnh, chọn ảnh m�
 \docfigcaption{Hình 5.4. Luồng một lần phân tích.}
 \end{figure}
 
-Trạng thái job đi theo chuỗi: \textbf{Đang chờ $\rightarrow$ Chuẩn bị $\rightarrow$ Chờ GPU $\rightarrow$ GPU xong $\rightarrow$ Hậu xử lý $\rightarrow$ Xong} (hoặc \textbf{Lỗi}, \textbf{Đã huỷ}). Trang web nhận thay đổi qua luồng sự kiện \texttt{/api/jobs/stream}, không phải hỏi liên tục.
+Trạng thái job đi theo chuỗi: Đang chờ $\rightarrow$ Chuẩn bị $\rightarrow$ Chờ GPU $\rightarrow$ GPU xong $\rightarrow$ Hậu xử lý $\rightarrow$ Xong (hoặc Lỗi, Đã huỷ). Trang web nhận thay đổi qua luồng sự kiện \texttt{/api/jobs/stream}, không phải hỏi liên tục.
 
 \begin{figure}[H]
 \centering
@@ -367,7 +367,7 @@ Trạng thái job đi theo chuỗi: \textbf{Đang chờ $\rightarrow$ Chuẩn b�
 \docfigcaption{Hình 5.5. Vòng đời trạng thái của job.}
 \end{figure}
 
-\textbf{Phía Dispatcher:}
+Phía Dispatcher:
 \begin{itemize}
   \item Hỏi \texttt{/health} từng máy GPU mỗi 30 giây. Máy lỗi cho nghỉ 60 giây.
   \item Chọn máy có mô hình cần, còn chỗ trống, trọng số cao trước.
@@ -376,7 +376,7 @@ Trạng thái job đi theo chuỗi: \textbf{Đang chờ $\rightarrow$ Chuẩn b�
   \item Không có máy GPU nào bật thì job nằm ở ``Chờ GPU'', bật lên là chạy tiếp.
 \end{itemize}
 
-\textbf{Phía hậu xử lý (Worker):}
+Phía hậu xử lý (Worker):
 
 {
 \fontsize{10.5}{13}\selectfont
@@ -407,7 +407,7 @@ Diện tích và chiều dài tính trên lưới UTM, không tính trên kinh v
 
 \secHthree{5.3.3. Tải ảnh lên để phân tích}
 
-Người dùng có ảnh GeoTIFF riêng (PlanetScope, SuperDove 4/8 kênh) có thể tải lên ở trang \textbf{Phân tích} hoặc \textbf{Dự báo lũ}. File lớn không đi qua VM web mà gửi thẳng sang flood-map-tile theo từng mảnh 8 MB, rồi Processing Service cắt tile giống hệt ảnh tải tự động.
+Người dùng có ảnh GeoTIFF riêng (PlanetScope, SuperDove 4/8 kênh) có thể tải lên ở trang Phân tích hoặc Dự báo lũ. File lớn không đi qua VM web mà gửi thẳng sang flood-map-tile theo từng mảnh 8 MB, rồi Processing Service cắt tile giống hệt ảnh tải tự động.
 
 \begin{figure}[H]
 \centering
@@ -418,10 +418,10 @@ Người dùng có ảnh GeoTIFF riêng (PlanetScope, SuperDove 4/8 kênh) có t
                text width=12.6cm, inner sep=5pt, font=\small},
   arr/.style={-{Stealth[length=2.2mm]}, thick, draw=black!75}
 ]
-  \node[step] (s1) {\textbf{1. Frontend $\leftrightarrow$ API Gateway:} Xin vé upload (\texttt{POST /api/uploads/ticket}), nhận \texttt{batch\_id} và ticket JWT (hạn 30 phút).};
-  \node[step, below=of s1] (s2) {\textbf{2. Frontend $\rightarrow$ Tile API:} Tạo batch (Bearer ticket), tải lần lượt từng file theo từng mảnh 8 MB (\texttt{PUT .../chunks/\{c\}}), rồi commit (ngày chụp, thứ tự ảnh).};
-  \node[step, below=of s2] (s3) {\textbf{3. Processing Service $\rightarrow$ R2:} Dựng lưới UTM chung, cắt tile 4 kênh + RGB, đẩy toàn bộ tile lên R2 và cuối cùng ghi \texttt{\_READY.json}.};
-  \node[step, below=of s3] (s4) {\textbf{4. Frontend $\rightarrow$ API Gateway:} Hỏi trạng thái Tile API mỗi 2 giây tới \texttt{ready} $\rightarrow$ gọi \texttt{POST /api/scenes/register-batch} (kiểm \texttt{\_READY.json}, ghi bảng \texttt{scenes}) và có thể tạo job ngay (\texttt{POST /api/jobs}).};
+  \node[step] (s1) {1. Frontend $\leftrightarrow$ API Gateway: Xin vé upload (\texttt{POST /api/uploads/ticket}), nhận \texttt{batch\_id} và ticket JWT (hạn 30 phút).};
+  \node[step, below=of s1] (s2) {2. Frontend $\rightarrow$ Tile API: Tạo batch (Bearer ticket), tải lần lượt từng file theo từng mảnh 8 MB (\texttt{PUT .../chunks/\{c\}}), rồi commit (ngày chụp, thứ tự ảnh).};
+  \node[step, below=of s2] (s3) {3. Processing Service $\rightarrow$ R2: Dựng lưới UTM chung, cắt tile 4 kênh + RGB, đẩy toàn bộ tile lên R2 và cuối cùng ghi \texttt{\_READY.json}.};
+  \node[step, below=of s3] (s4) {4. Frontend $\rightarrow$ API Gateway: Hỏi trạng thái Tile API mỗi 2 giây tới \texttt{ready} $\rightarrow$ gọi \texttt{POST /api/scenes/register-batch} (kiểm \texttt{\_READY.json}, ghi bảng \texttt{scenes}) và có thể tạo job ngay (\texttt{POST /api/jobs}).};
 
   \draw[arr] (s1) -- (s2);
   \draw[arr] (s2) -- (s3);
@@ -440,7 +440,7 @@ Người dùng có ảnh GeoTIFF riêng (PlanetScope, SuperDove 4/8 kênh) có t
 
 \secHthree{5.3.4. Bản đồ H3, cứu hộ và dẫn đường}
 
-Sau khi job xong, Worker chia vùng thành các ô lục giác H3 (độ phân giải 7, 8, 9) và tính cho từng ô, từng ngày: \textbf{\% diện tích ngập mới} và \textbf{số nhà ngập}. Trang \textbf{Bản đồ H3} tô màu ô theo hai chỉ số này, ô càng đậm càng nguy hiểm, giúp điều phối viên thấy ngay khu cần ưu tiên.
+Sau khi job xong, Worker chia vùng thành các ô lục giác H3 (độ phân giải 7, 8, 9) và tính cho từng ô, từng ngày: \% diện tích ngập mới và số nhà ngập. Trang Bản đồ H3 tô màu ô theo hai chỉ số này, ô càng đậm càng nguy hiểm, giúp điều phối viên thấy ngay khu cần ưu tiên.
 
 \begin{figure}[H]
 \centering
@@ -451,10 +451,10 @@ Sau khi job xong, Worker chia vùng thành các ô lục giác H3 (độ phân g
                text width=12.6cm, inner sep=5pt, font=\small},
   arr/.style={-{Stealth[length=2.2mm]}, thick, draw=black!75}
 ]
-  \node[step] (s1) {\textbf{1. Worker $\rightarrow$ MySQL \& Routing Service:} Ghi \texttt{h3\_flood} (\% ngập, nhà ngập theo ô/ngày) và nạp mask ngập (\texttt{mask\_id = geoai-<job>}).};
-  \node[step, below=of s1] (s2) {\textbf{2. Điều phối viên $\rightarrow$ API Gateway $\rightarrow$ Routing Service:} Mở \texttt{/h3}, chọn ô nặng và giao đội (\texttt{POST /api/missions}); tính tuyến xe + xuồng từ vị trí đội tới ô.};
-  \node[step, below=of s2] (s3) {\textbf{3. API Gateway $\rightarrow$ MySQL \& Đội cứu hộ:} Lưu nhiệm vụ + tuyến, gửi Web Push cho đội; đội gửi GPS để tính lại tuyến theo thời gian thực.};
-  \node[step, below=of s3] (s4) {\textbf{4. Gửi cảnh báo:} Điều phối viên gửi cảnh báo cho các ô (\texttt{POST /api/alerts}) $\rightarrow$ đẩy Web Push tới người dùng có vị trí trong ô.};
+  \node[step] (s1) {1. Worker $\rightarrow$ MySQL \& Routing Service: Ghi \texttt{h3\_flood} (\% ngập, nhà ngập theo ô/ngày) và nạp mask ngập (\texttt{mask\_id = geoai-<job>}).};
+  \node[step, below=of s1] (s2) {2. Điều phối viên $\rightarrow$ API Gateway $\rightarrow$ Routing Service: Mở \texttt{/h3}, chọn ô nặng và giao đội (\texttt{POST /api/missions}); tính tuyến xe + xuồng từ vị trí đội tới ô.};
+  \node[step, below=of s2] (s3) {3. API Gateway $\rightarrow$ MySQL \& Đội cứu hộ: Lưu nhiệm vụ + tuyến, gửi Web Push cho đội; đội gửi GPS để tính lại tuyến theo thời gian thực.};
+  \node[step, below=of s3] (s4) {4. Gửi cảnh báo: Điều phối viên gửi cảnh báo cho các ô (\texttt{POST /api/alerts}) $\rightarrow$ đẩy Web Push tới người dùng có vị trí trong ô.};
 
   \draw[arr] (s1) -- (s2);
   \draw[arr] (s2) -- (s3);
@@ -512,7 +512,7 @@ MySQL chỉ giữ trạng thái và số liệu tóm tắt. Ảnh, tile, file k�
 ]
   \node[ent] (users) {users};
   \node[ent, below=0.9cm of users] (events) {flood\_events};
-  \node[ent, right=1.8cm of users, fill=tableheaderlight] (jobs) {\textbf{jobs}};
+  \node[ent, right=1.8cm of users, fill=tableheaderlight] (jobs) {jobs};
   \node[ent, right=1.8cm of jobs] (tasks) {gpu\_tasks};
   \node[ent, below=0.9cm of jobs] (h3f) {h3\_flood};
   \node[ent, right=1.8cm of h3f] (h3c) {h3\_cells};
