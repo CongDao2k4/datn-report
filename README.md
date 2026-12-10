@@ -2,6 +2,96 @@
 
 Kho lưu trữ báo cáo Đồ án tốt nghiệp gồm cả phiên bản **LaTeX** (biên dịch PDF chuẩn in ấn) và phiên bản **Markdown** (xem nhanh / preview trực tiếp trên GitHub, VS Code, Obsidian), dùng chung một thư mục ảnh `images/` duy nhất.
 
+## Cài đặt môi trường biên dịch LaTeX (Oracle Linux 9 + VS Code)
+
+Dự án đã cấu hình sẵn [.vscode/settings.json](.vscode/settings.json) cho extension **LaTeX Workshop** (hỗ trợ `pdfLaTeX`/`XeLaTeX`, SyncTeX `Ctrl + Click`, tự build khi lưu và tự dọn file rác).
+
+```json
+{
+  "latex-workshop.latex.tools": [
+    {
+      "name": "latexmk-pdflatex",
+      "command": "latexmk",
+      "args": [
+        "-synctex=1",
+        "-interaction=nonstopmode",
+        "-file-line-error",
+        "-pdf",
+        "-outdir=%OUTDIR%",
+        "%DOC%"
+      ]
+    },
+    {
+      "name": "latexmk-xelatex",
+      "command": "latexmk",
+      "args": [
+        "-synctex=1",
+        "-interaction=nonstopmode",
+        "-file-line-error",
+        "-xelatex",
+        "-outdir=%OUTDIR%",
+        "%DOC%"
+      ]
+    }
+  ],
+  "latex-workshop.latex.recipes": [
+    {
+      "name": "pdfLaTeX (latexmk - mặc định, nhanh & chuẩn tiếng Việt T5)",
+      "tools": [
+        "latexmk-pdflatex"
+      ]
+    },
+    {
+      "name": "XeLaTeX (latexmk - font hệ thống)",
+      "tools": [
+        "latexmk-xelatex"
+      ]
+    }
+  ],
+  "latex-workshop.latex.recipe.default": "first",
+  "latex-workshop.latex.autoBuild.run": "onSave",
+  "latex-workshop.view.pdf.viewer": "tab",
+  "latex-workshop.latex.autoClean.run": "onBuilt",
+  "latex-workshop.latex.clean.fileTypes": [
+    "*.aux",
+    "*.bbl",
+    "*.blg",
+    "*.fdb_latexmk",
+    "*.fls",
+    "*.lof",
+    "*.log",
+    "*.lot",
+    "*.out",
+    "*.toc",
+    "*.nav",
+    "*.snm",
+    "*.vrb"
+  ]
+}
+```
+
+### Bước 1: Cài `perl` và `fontconfig` (yêu cầu cho `tlmgr` và `latexmk`)
+```bash
+sudo dnf install -y perl fontconfig
+```
+
+### Bước 2: Cài TinyTeX (TeX Live gọn nhẹ, không cần `sudo`)
+```bash
+curl -fsSL https://yihui.org/tinytex/install-bin-unix.sh | sh
+```
+*(Nếu terminal chưa nhận lệnh mới, chạy `export PATH="$HOME/.local/bin:$PATH"` hoặc mở lại terminal.)*
+
+### Bước 3: Cài các gói LaTeX cần thiết cho báo cáo
+```bash
+tlmgr install latexmk babel-vietnamese vntex tex-gyre pgf colortbl xcolor enumitem fancyvrb titlesec xurl hyperref tools float geometry amsmath mathtools iftex xetex polyglossia fontspec
+```
+
+### Bước 4: Mở VS Code và biên dịch
+1. Cài extension **LaTeX Workshop** (`James-Yu.latex-workshop`).
+2. Mở [main.tex](main.tex) và bấm lưu (`Ctrl + S`) hoặc chạy `latexmk -pdf main.tex` trong terminal.
+
+---
+
 ## Mục lục các chương
 
 | Chương / Phần | LaTeX (`sections/`) | Markdown (`markdown/`) |
@@ -24,6 +114,8 @@ datn-report/
 ├── main.pdf                            # Bản PDF biên dịch
 ├── README.md
 ├── .gitignore
+├── .vscode/
+│   └── settings.json                   # Cấu hình LaTeX Workshop (auto-build, SyncTeX, auto-clean)
 ├── sections/                           # Các file LaTeX con (00 → 07)
 │   ├── 00-tu-viet-tat.tex
 │   ├── 01-chuong-1.tex
