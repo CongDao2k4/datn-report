@@ -79,7 +79,7 @@ Nguồn công bố & Zenodo 15238572 & Zenodo 15376394 & CyVerse (2024) \\ \hlin
 
 \secHthree{3.2.3. Khảo sát dữ liệu}
 
-Trước khi tiền xử lý, đồ án khảo sát dữ liệu thô (Exploratory Data Analysis, EDA) trên toàn bộ 1742 cặp ảnh--nhãn gốc (11,43 GiB) trong Notebook 00. Toàn bộ ảnh và nhãn ghép cặp đầy đủ, và 235 đoạn sông của RiverScope được tách độc lập giữa ba tập gốc. Các chỉ tiêu chính được tổng hợp trong Bảng 3.2.
+Trước khi tiền xử lý, đồ án khảo sát dữ liệu thô (Exploratory Data Analysis, EDA) trên toàn bộ 1742 cặp ảnh--nhãn gốc (11,43 GiB). Toàn bộ ảnh và nhãn ghép cặp đầy đủ, và 235 đoạn sông của RiverScope được tách độc lập giữa ba tập gốc. Các chỉ tiêu chính được tổng hợp trong Bảng 3.2.
 
 {
 \fontsize{11}{13.5}\selectfont
@@ -159,7 +159,7 @@ Nhãn của ba nguồn được đưa về một quy ước chung kiểu uint8: 
 \endfoot
 \endlastfoot
 FloodPlanet & 0 / 1 / 2 & 1 & 2 & 0 \\ \hline
-RiverScope & 0 / 1 / 2 / 3 / 255, NoData $\approx$ $-3{,}4 \times 10^{38}$ & 0 & 1, 2 & 3, 255, NoData \\ \hline
+RiverScope & 0 / 1 / 2 / 3 / 255, NoData & 0 & 1, 2 & 3, 255, NoData \\ \hline
 UrbanFlood & 0 / 1 / 255 & 0 & 1 & 255, NoData \\ \hline
 \end{longtable}
 }
@@ -172,7 +172,7 @@ UrbanFlood & 0 / 1 / 255 & 0 & 1 & 255, NoData \\ \hline
 
 \secHthree{3.3.2. Chia tập dữ liệu}
 
-Các ảnh cùng một sự kiện lũ thường chụp những vùng kề nhau, cùng ngày và cùng điều kiện ánh sáng. Nếu chia ngẫu nhiên theo ảnh, mô hình có thể ghi nhớ đặc trưng của sự kiện trong tập train và cho kết quả test cao giả tạo (rò rỉ dữ liệu). Vì vậy đồ án chia tập theo nhóm: toàn bộ ảnh của một sự kiện (hoặc một đoạn sông) chỉ thuộc một trong ba tập (Bảng 3.4, Hình 3.5). Danh sách nhóm được xáo trộn với seed cố định 42 rồi cắt theo tỉ lệ, nên cách chia luôn lặp lại được.
+Các ảnh cùng một sự kiện lũ thường chụp những vùng kề nhau, cùng ngày và cùng điều kiện ánh sáng. Nếu chia ngẫu nhiên theo ảnh, mô hình có thể ghi nhớ đặc trưng của sự kiện trong tập train và cho kết quả test cao giả tạo (rò rỉ dữ liệu). Vì vậy đồ án chia tập theo nhóm: toàn bộ ảnh của một sự kiện (hoặc một đoạn sông) chỉ thuộc một trong ba tập (Bảng 3.4, Hình 3.5). Danh sách nhóm được phân chia cố định theo tỉ lệ để bảo đảm tính lặp lại giữa các thử nghiệm.
 
 {
 \fontsize{11}{13.5}\selectfont
@@ -205,7 +205,7 @@ UrbanFlood & SiteID (sự kiện) & Tỉ lệ 70 / 15 / 15; tối thiểu 1 sự
 
 \secHthree{3.3.3. Cắt ảnh thành tile}
 
-Ảnh được cắt thành các tile $512 \times 512$ pixel (khoảng $1{,}5 \times 1{,}5$ km với ảnh 3 m) bằng hàm export\_geotiff\_tiles của thư viện geoai-py [28]. Mỗi tile được lưu dưới dạng GeoTIFF, giữ nguyên hệ tọa độ và phép biến đổi affine. Các tile được cắt chồng lấn với tham số khác nhau giữa tập train và tập val/test (Bảng 3.5):
+Ảnh được cắt thành các tile $512 \times 512$ pixel (khoảng $1{,}5 \times 1{,}5$ km với ảnh 3 m) bằng thư viện geoai-py [28]. Mỗi tile được lưu dưới dạng GeoTIFF, giữ nguyên hệ tọa độ và phép biến đổi affine. Các tile được cắt chồng lấn với tham số khác nhau giữa tập train và tập val/test (Bảng 3.5):
 
 \begin{itemize}
 
@@ -258,7 +258,7 @@ x_{\mathrm{unit}} = \begin{cases}
 \mathrm{clip}(x;\, 0;\, 1{,}5), & \text{RiverScope, UrbanFlood},
 \end{cases}
 \qquad
-x'_c = \frac{x_c - \mu_c}{\max\!\left(\sigma_c,\, 10^{-6}\right)}
+x'_c = \frac{x_c - \mu_c}{\sigma_c}
 \]
 
 trong đó $\mathrm{clip}(u; a; b)$ giới hạn giá trị trong khoảng $[a, b]$; giới hạn trên 1,5 giữ lại các pixel phản xạ rất mạnh như mái tôn, mây mỏng. $\mu_c$ và $\sigma_c$ là trung bình và độ lệch chuẩn của kênh $c$, chỉ tính trên tập train của chính nguồn đó. Ví dụ với FloodPlanet, theo thứ tự B, G, R, NIR: $\mu = (0{,}1623;\ 0{,}2124;\ 0{,}1948;\ 0{,}3390)$ và $\sigma = (0{,}1747;\ 0{,}2103;\ 0{,}2014;\ 0{,}1954)$. Mỗi nguồn dùng thống kê riêng để giảm một phần khác biệt phân bố giữa ảnh 8-bit và ảnh reflectance.
@@ -297,7 +297,7 @@ Resolution jitter (chỉ ResNet34-UNet) & 0,22 & Hạ rồi phóng lại tỉ l�
 \end{longtable}
 }
 
-Lượt huấn luyện ResNet34-UNet (Notebook 02 V2) dùng biên độ độ sáng rộng hơn (hệ số toàn ảnh [0,80; 1,20], từng kênh [0,90; 1,10], độ lệch [$-$0,02; 0,02]) và thêm resolution jitter.
+Lượt huấn luyện ResNet34-UNet dùng biên độ độ sáng rộng hơn (hệ số toàn ảnh [0,80; 1,20], từng kênh [0,90; 1,10], độ lệch [$-$0,02; 0,02]) và thêm resolution jitter.
 
 \begin{figure}[H]
 \centering

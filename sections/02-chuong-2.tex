@@ -210,7 +210,7 @@ Decoder của smp có năm khối với số kênh lần lượt 256, 128, 64, 3
 \begin{figure}[H]
 \centering
 \includegraphics[width=11.48cm,height=18.68cm,keepaspectratio]{images/chuong-2/hinh-2-3.png}
-\docfigcaption{Hình 2.3. Kiến trúc U-Net với encoder ResNet34 dùng trong Notebook 02.}
+\docfigcaption{Hình 2.3. Kiến trúc U-Net với encoder ResNet34.}
 \end{figure}
 
 \secHthree{2.4.3. Ưu và nhược điểm}
@@ -610,8 +610,6 @@ Encoder đã có trọng số pretrain tốt, còn decoder khởi tạo ngẫu n
 
   \item Dropout [24]: tắt ngẫu nhiên một phần nơ-ron khi huấn luyện. Trong đồ án, ClayV1.5 UNet Hybrid áp dụng context dropout 0,3 và Dropout2d 0,1 trên nhánh ngữ cảnh Clay để tránh phụ thuộc quá mức vào một nhánh.
 
-  \item Stochastic depth (drop path) (Huang và cộng sự, 2016): bỏ qua ngẫu nhiên toàn bộ một khối Transformer, chỉ giữ đường residual. Mạng buộc phải học sao cho không phụ thuộc vào bất kỳ khối đơn lẻ nào. Kỹ thuật này thường dùng trong các mạng Transformer sâu để tăng khả năng tổng quát hóa.
-
   \item Dừng sớm (early stopping): theo dõi độ đo trên validation sau mỗi epoch, lưu lại checkpoint tốt nhất, và dừng nếu sau một số epoch (patience) không có cải thiện.
 
 \end{itemize}
@@ -623,10 +621,6 @@ Encoder đã có trọng số pretrain tốt, còn decoder khởi tạo ngẫu n
   \item Gradient clipping: nếu chuẩn (norm) của vector gradient vượt quá ngưỡng (1,0), gradient được thu nhỏ lại theo tỉ lệ. Kỹ thuật này tránh các bước cập nhật quá lớn làm mô hình mất ổn định, thường gặp ở Transformer.
 
   \item Mixed precision (AMP --- Automatic Mixed Precision) (Micikevicius và cộng sự, 2018): thực hiện phần lớn phép tính ở độ chính xác 16 bit thay vì 32 bit, giúp giảm khoảng một nửa bộ nhớ và tăng tốc đáng kể trên GPU có Tensor Core. GPU T4 dùng float16, cần thêm GradScaler để nhân loss lên trước khi lan truyền ngược, tránh gradient nhỏ bị làm tròn về 0. GPU L4 hỗ trợ bfloat16, có dải giá trị rộng như float32 nên không cần scaler.
-
-  \item Gradient accumulation: khi bộ nhớ chỉ đủ cho batch nhỏ, cộng dồn gradient qua nhiều batch rồi mới cập nhật trọng số. Trong đồ án, ResNet34-UNet (batch 16 trên T4) và ClayV1.5 UNet Hybrid (batch 8 trên L4) đều vừa bộ nhớ GPU nên không cần tích lũy gradient.
-
-  \item Gradient checkpointing (Chen và cộng sự, 2016): không lưu toàn bộ kết quả trung gian của lượt forward, mà tính lại khi cần trong lượt backward. Kỹ thuật này đổi thêm khoảng 30\% thời gian tính toán lấy lượng bộ nhớ giảm đáng kể, đặc biệt hữu ích với các mạng kích thước lớn; trong đồ án, nhánh Clay v1.5 được đóng băng hoàn toàn (torch.no\_grad()) nên không cần kích hoạt kỹ thuật này.
 
 \end{itemize}
 
@@ -711,7 +705,7 @@ Nước lũ thường có diện tích lớn, nên một mô hình có thể đ�
 Mô hình xuất ra xác suất, và mặc định ngưỡng là 0,5. Tuy nhiên ngưỡng tối ưu có thể khác 0,5 tùy độ cân bằng của dữ liệu. Ngưỡng thấp hơn tăng recall nhưng giảm precision, và ngược lại. Việc quét ngưỡng được thực hiện chỉ trên tập validation, rồi áp dụng ngưỡng đã chọn cho tập test:
 
 \begin{itemize}
-  \item ResNet34-UNet: quét $\tau$ từ 0,30 đến 0,90 với bước 0,05, chọn theo \texttt{val\_event\_iou} (giai đoạn 1) hoặc \texttt{val\_source\_event\_iou} (giai đoạn 2) kèm vùng ổn định $\pm 0{,}005$ ưu tiên giữ 0,50 khi sai khác nhỏ.
+  \item ResNet34-UNet: quét $\tau$ từ 0,30 đến 0,90 với bước 0,05, chọn theo độ đo IoU trên tập validation (val event IoU ở giai đoạn 1 và global IoU gộp ba nguồn ở giai đoạn 2), kèm vùng ổn định $\pm 0{,}005$ ưu tiên giữ ngưỡng 0,50 khi sai khác không đáng kể.
   \item ClayV1.5 UNet Hybrid: quét $\tau$ từ 0,20 đến 0,80 với bước 0,05, chọn theo IoU trung bình đều giữa các nguồn trên tập validation (ở giai đoạn 1 chỉ có FloodPlanet nên trùng với global IoU FloodPlanet).
 \end{itemize}
 
