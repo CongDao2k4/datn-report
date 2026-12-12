@@ -12,7 +12,7 @@
 
   \item Xây dựng mô hình lai ClayV1.5 UNet Hybrid, kết hợp ResNet34-UNet với ngữ cảnh từ mô hình nền tảng địa không gian Clay v1.5 thông qua khối FuseBlock.
 
-  \item Huấn luyện hai mô hình theo quy trình hai giai đoạn. Trên tập kiểm tra, ClayV1.5 UNet Hybrid đạt IoU trung bình ba nguồn 0,7573, ResNet34-UNet đạt 0,7402, đều vượt xa phương pháp ngưỡng NDWI (0,4842).
+  \item Huấn luyện hai mô hình theo quy trình hai giai đoạn. Trên tập kiểm tra, ResNet34-UNet đạt IoU trung bình ba nguồn 0,7574 (Event IoU TB 0,6568) và ClayV1.5 UNet Hybrid đạt 0,7573 (dẫn đầu về global IoU trên RiverScope và UrbanFlood), đều vượt xa phương pháp ngưỡng NDWI (0,4842).
 
   \item Xây dựng ứng dụng web sử dụng mô hình đã huấn luyện để xác định vùng ngập theo chuỗi ngày, thống kê thiệt hại trên bản đồ H3 và tìm đường tránh vùng ngập phục vụ cứu hộ.
 

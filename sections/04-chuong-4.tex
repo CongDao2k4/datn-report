@@ -67,12 +67,12 @@ Kích thước đầu vào & $4 \times 512 \times 512$ & $4 \times 512 \times 51
 Trọng số khởi tạo & ImageNet-1k & ImageNet-1k (nhánh CNN) + Clay v1.5 (đóng băng) \\ \hline
 Hàm mất mát & Masked BCE + Dice & Masked BCE + Dice \\ \hline
 Optimizer & AdamW & AdamW \\ \hline
-Learning rate khởi đầu & $10^{-4}$ (giai đoạn 1) & $5 \times 10^{-4}$ (giai đoạn 1), $1{,}5 \times 10^{-4}$ (giai đoạn 2) \\ \hline
-Lịch learning rate & ReduceLROnPlateau ($\times$0,5, patience 3) & Warmup + cosine \\ \hline
-Weight decay & 0,01 (giai đoạn 1), $10^{-4}$ (giai đoạn 2) & 0,01 \\ \hline
+Learning rate khởi đầu & $10^{-4}$ (giai đoạn 1), $5 \times 10^{-5}$ (giai đoạn 2) & $5 \times 10^{-4}$ (giai đoạn 1), $1{,}5 \times 10^{-4}$ (giai đoạn 2) \\ \hline
+Lịch learning rate & ReduceLROnPlateau ($\times$0,5, patience 2) & Warmup + cosine \\ \hline
+Weight decay & $10^{-3}$ & 0,01 \\ \hline
 Batch size & 16 & 8 \\ \hline
-Số epoch tối đa (giai đoạn 1 / 2) & 40 / 25 & 8 / 6 \\ \hline
-Early stopping & Patience 12 & Không dùng \\ \hline
+Số epoch tối đa (giai đoạn 1 / 2) & 15 / 15 & 8 / 6 \\ \hline
+Early stopping & Patience 5 & Không dùng \\ \hline
 GPU / độ chính xác & T4 / float16 & L4 / bfloat16 \\ \hline
 \end{longtable}
 }
@@ -91,7 +91,7 @@ Với ClayV1.5 UNet Hybrid, learning rate của encoder CNN bằng 0,2 lần gi�
 
 tính trên trọng số EMA.
 
-Với ResNet34-UNet, toàn bộ 24,44 triệu tham số được cập nhật trong cả hai giai đoạn với lịch giảm learning rate ReduceLROnPlateau (giảm một nửa sau 3 epoch không cải thiện) và cơ chế dừng sớm (patience 12). Checkpoint tốt nhất được chọn theo val event IoU ở giai đoạn 1 và val source-event IoU (trung bình đều event IoU của ba nguồn) ở giai đoạn 2 (nhật ký lượt chạy giai đoạn 2 không lưu lại giá trị learning rate khởi đầu).
+Với ResNet34-UNet, toàn bộ 24,44 triệu tham số được cập nhật trong cả hai giai đoạn với lịch giảm learning rate ReduceLROnPlateau (giảm một nửa sau 2 epoch không cải thiện) và cơ chế dừng sớm (patience 5). Checkpoint tốt nhất được chọn theo val event IoU ở giai đoạn 1 và val source-event IoU (trung bình đều event IoU của ba nguồn) ở giai đoạn 2.
 
 \secHtwo{4.3. Huấn luyện mô hình}
 
@@ -148,12 +148,12 @@ Kết quả huấn luyện giai đoạn 1 được tóm tắt trong Bảng 4.3.
 \endhead
 \endfoot
 \endlastfoot
-ResNet34-UNet & 15 / 40 & 3 & event IoU = 0,6756 & Early stopping \\ \hline
+ResNet34-UNet & 9 / 15 & 4 & event IoU = 0,6620 \newline (global IoU 0,6737) & Early stopping \\ \hline
 ClayV1.5 UNet Hybrid & 8 / 8 & 1 & val\_score = 0,6927 \newline (global IoU 0,7000; event IoU 0,6854) & Hết lịch cosine \\ \hline
 \end{longtable}
 }
 
-Với ResNet34-UNet, nhờ khởi tạo từ trọng số ImageNet và kiến trúc gọn nhẹ, mô hình hội tụ nhanh và đạt val event IoU cao nhất ngay ở epoch 3 (0,6756). Do tập huấn luyện FloodPlanet chỉ gồm 13 sự kiện, mô hình sớm bão hòa trên tập xác thực ở các epoch tiếp theo; sau 12 epoch liên tiếp không cải thiện, cơ chế early stopping kích hoạt ở epoch 15 và checkpoint tại epoch 3 được lưu lại làm điểm khởi đầu cho giai đoạn 2 (Hình 4.3).
+Với ResNet34-UNet, nhờ khởi tạo từ trọng số ImageNet và kiến trúc gọn nhẹ, mô hình hội tụ nhanh và đạt val event IoU cao nhất ở epoch 4 (0,6620; val global IoU 0,6737). Do tập huấn luyện FloodPlanet chỉ gồm 13 sự kiện, trong khi train loss tiếp tục giảm đều (từ 0,374 xuống 0,192), val loss lại tăng và dao động quanh 0,42--0,49 ở các epoch tiếp theo (Hình 4.3). Dù learning rate được giảm một nửa xuống $5 \times 10^{-5}$ từ epoch 7, độ đo trên tập xác thực không cải thiện thêm sau 5 epoch liên tiếp nên cơ chế early stopping kích hoạt ở epoch 9 và checkpoint tại epoch 4 được lưu lại làm điểm khởi đầu cho giai đoạn 2.
 
 \begin{figure}[H]
 \centering
@@ -190,23 +190,23 @@ Kết quả huấn luyện giai đoạn 2 được tóm tắt trong Bảng 4.4.
 \endhead
 \endfoot
 \endlastfoot
-ResNet34-UNet & 17 / 25 & 5 & source-event IoU = 0,7107 & Early stopping \\ \hline
+ResNet34-UNet & 15 / 15 & 15 & source-event IoU = 0,7105 & Hết 15 epoch \\ \hline
 ClayV1.5 UNet Hybrid & 6 / 6 & 4 & val\_score $\approx$ 0,7670 & Hết lịch cosine \\ \hline
 \end{longtable}
 }
 
-Ở giai đoạn 2, ResNet34-UNet được tinh chỉnh từ checkpoint tốt nhất của giai đoạn 1 trên tập dữ liệu gộp ba nguồn. Sau nhịp giảm nhẹ ở epoch 2 khi bắt đầu thích nghi với dữ liệu đa nguồn, các chỉ số trên tập xác thực tăng nhanh và đạt đỉnh ở epoch 5 với val source-event IoU bằng 0,7107 (tương ứng val event IoU 0,7849 và val global IoU 0,7374). Từ sau epoch 5, trong khi train loss vẫn giảm đều (từ khoảng 0,24 xuống 0,11), val loss không còn cải thiện bền vững mà dao động mạnh trong khoảng 0,33--0,40 do mô hình cập nhật đồng thời toàn bộ tham số trên ba miền dữ liệu có đặc trưng khác nhau (Hình 4.5, Hình 4.6). Lịch ReduceLROnPlateau lần lượt giảm một nửa learning rate tại các epoch 9 và 13 (và tại thời điểm dừng ở epoch 17), nhưng độ đo xác thực không vượt qua được đỉnh epoch 5 nên quá trình huấn luyện dừng sớm ở epoch 17 sau 12 epoch không cải thiện.
+Ở giai đoạn 2, ResNet34-UNet được tinh chỉnh từ checkpoint tốt nhất của giai đoạn 1 trên tập dữ liệu gộp ba nguồn với learning rate khởi đầu $5 \times 10^{-5}$. Trong nửa đầu quá trình huấn luyện, val source-event IoU tăng từ 0,6450 (epoch 1) lên 0,6829 (epoch 6) rồi giảm nhẹ ở epoch 8 (0,6548). Sau khi lịch ReduceLROnPlateau giảm một nửa learning rate xuống $2{,}5 \times 10^{-5}$ từ epoch 9, các chỉ số xác thực cải thiện rõ rệt qua các epoch 11--13 và đạt đỉnh ở epoch 15 với val source-event IoU bằng 0,7105 (tương ứng val event IoU 0,7873 và val global IoU 0,7377). Trong suốt 15 epoch, train loss giảm đều từ 0,230 xuống 0,116 trong khi val loss dao động quanh 0,336--0,375 (Hình 4.5, Hình 4.6).
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{images/chuong-4/hinh-4-3.png}
-\docfigcaption{Hình 4.5. Val source-event IoU của ResNet34-UNet ở giai đoạn 2. Mô hình đạt đỉnh ở epoch 5 (0,7107); các vạch nét đứt đánh dấu những lần giảm một nửa learning rate ở các epoch 9, 13 và 17.}
+\docfigcaption{Hình 4.5. Val source-event IoU của ResNet34-UNet ở giai đoạn 2. Mô hình đạt đỉnh ở epoch 15 (0,7105); vạch nét đứt đánh dấu thời điểm giảm một nửa learning rate ở epoch 9.}
 \end{figure}
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{images/chuong-4/hinh-4-4.png}
-\docfigcaption{Hình 4.6. Loss và độ đo validation của ResNet34-UNet ở giai đoạn 2. Val loss dao động mạnh từ epoch 6.}
+\docfigcaption{Hình 4.6. Loss và độ đo validation của ResNet34-UNet ở giai đoạn 2. Train loss giảm đều qua 15 epoch trong khi val loss dao động quanh 0,34--0,37.}
 \end{figure}
 
 ClayV1.5 UNet Hybrid chạy hết lịch 6 epoch. Ở epoch 4, mô hình đạt val event-mean IoU 0,7649, val source-mean IoU 0,7690, val global IoU 0,7316 và val\_score khoảng 0,7670. Các đường validation tăng đều đến epoch 4 rồi đi ngang, val loss giữ quanh 0,34 (Hình 4.7). So với ResNet34-UNet, đường validation của mô hình này ổn định hơn, một phần nhờ EMA làm trơn trọng số, một phần vì nhánh Clay đóng băng nên chỉ khoảng 30,7 triệu tham số được cập nhật.
@@ -251,15 +251,15 @@ Tập validation chỉ dùng để chọn checkpoint, ngưỡng và tham số; t
 
 \secHtwo{4.5. Kết quả chọn ngưỡng}
 
-Kết quả quét ngưỡng trên tập validation ở giai đoạn 2 được thể hiện trên Hình 4.9. ResNet34-UNet được đánh giá bằng global IoU gộp ba nguồn, ClayV1.5 UNet Hybrid bằng IoU trung bình đều ba nguồn. Cả hai mô hình đều chọn ngưỡng 0,50.
+Kết quả quét ngưỡng trên tập validation ở giai đoạn 2 được thể hiện trên Hình 4.9. ResNet34-UNet được đánh giá bằng val source-event IoU, ClayV1.5 UNet Hybrid bằng IoU trung bình đều ba nguồn. Cả hai mô hình đều đạt đỉnh và chọn ngưỡng 0,50.
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{images/chuong-4/hinh-4-7.png}
-\docfigcaption{Hình 4.9. Độ đo validation theo ngưỡng của hai mô hình ở giai đoạn 2: (a) ResNet34-UNet, global IoU gộp 3 nguồn; (b) ClayV1.5 UNet Hybrid, IoU trung bình đều 3 nguồn.}
+\docfigcaption{Hình 4.9. Độ đo validation theo ngưỡng của hai mô hình ở giai đoạn 2: (a) ResNet34-UNet, val source-event IoU; (b) ClayV1.5 UNet Hybrid, IoU trung bình đều 3 nguồn.}
 \end{figure}
 
-Đường độ đo của cả hai mô hình khá phẳng quanh đỉnh. Trong khoảng 0,30--0,60, global IoU của ResNet34-UNet chỉ dao động 0,0041 (0,7335 đến 0,7376); ngưỡng 0,50 được giữ vì sai khác so với đỉnh nằm trong vùng $\pm$0,005. Với ClayV1.5 UNet Hybrid, IoU trung bình trong khoảng 0,40--0,60 chỉ chênh 0,0019 (0,7671 đến 0,7690). Mỗi nguồn có ngưỡng tối ưu riêng: FloodPlanet và RiverScope đạt cao nhất ở 0,25, còn UrbanFlood ở 0,70 vì mô hình dễ báo nhầm nước ở khu dân cư. Ngưỡng 0,50 là điểm cân bằng giữa ba nguồn. Ở giai đoạn 1, ClayV1.5 UNet Hybrid chọn ngưỡng 0,45 và ResNet34-UNet chọn 0,40.
+Đường độ đo của cả hai mô hình khá phẳng quanh đỉnh. Trong khoảng 0,30--0,60, val source-event IoU của ResNet34-UNet chỉ dao động 0,0061 (0,7044 đến 0,7105) và đạt đúng đỉnh 0,7105 tại ngưỡng 0,50 (val global IoU tương ứng 0,7377). Với ClayV1.5 UNet Hybrid, IoU trung bình trong khoảng 0,40--0,60 chỉ chênh 0,0019 (0,7671 đến 0,7690). Mỗi nguồn có ngưỡng tối ưu riêng: FloodPlanet và RiverScope đạt cao nhất ở 0,25, còn UrbanFlood ở 0,70 vì mô hình dễ báo nhầm nước ở khu dân cư. Ngưỡng 0,50 là điểm cân bằng giữa ba nguồn. Ở giai đoạn 1, ClayV1.5 UNet Hybrid chọn ngưỡng 0,45 và ResNet34-UNet chọn ngưỡng 0,50 (đạt 0,6620, nằm trong vùng $\pm$0,005 quanh đỉnh 0,6633 tại 0,30--0,35).
 
 \secHtwo{4.6. Kết quả trên tập kiểm tra}
 
@@ -284,8 +284,8 @@ Sau giai đoạn 1, hai mô hình được đánh giá trên tập test FloodPla
 \endhead
 \endfoot
 \endlastfoot
-ResNet34-UNet & 0,40 & \textbf{0,6668} & \textbf{0,8001} & \textbf{0,8464} & 0,7586 & \textbf{0,6661} \\ \hline
-ClayV1.5 UNet Hybrid & 0,45 & 0,6260 & 0,7700 & 0,7027 & \textbf{0,8516} & 0,6307 \\ \hline
+ResNet34-UNet & 0,50 & 0,5979 & 0,7483 & 0,6711 & 0,8456 & 0,6128 \\ \hline
+ClayV1.5 UNet Hybrid & 0,45 & \textbf{0,6260} & \textbf{0,7700} & \textbf{0,7027} & \textbf{0,8516} & \textbf{0,6307} \\ \hline
 \end{longtable}
 }
 
@@ -306,13 +306,13 @@ ClayV1.5 UNet Hybrid & 0,45 & 0,6260 & 0,7700 & 0,7027 & \textbf{0,8516} & 0,630
 \endhead
 \endfoot
 \endlastfoot
-Bangladesh & \textbf{0,6306} & 0,6083 \\ \hline
-Colombia & 0,6886 & \textbf{0,6926} \\ \hline
-Somalia & \textbf{0,6791} & 0,5911 \\ \hline
+Bangladesh & 0,5237 & \textbf{0,6083} \\ \hline
+Colombia & \textbf{0,7445} & 0,6926 \\ \hline
+Somalia & 0,5702 & \textbf{0,5911} \\ \hline
 \end{longtable}
 }
 
-Ở giai đoạn 1, ResNet34-UNet tốt hơn: global IoU 0,6668 so với 0,6260 (chênh 4,08 điểm phần trăm). ClayV1.5 UNet Hybrid có recall cao (0,8516) nhưng precision thấp (0,7027), tức báo nhầm nước nhiều hơn bỏ sót. Khoảng cách lớn nhất nằm ở sự kiện Somalia (0,5911 so với 0,6791).
+Ở giai đoạn 1, ClayV1.5 UNet Hybrid đạt kết quả tổng thể cao hơn: global IoU 0,6260 so với 0,5979 (chênh 2,81 điểm phần trăm) và event IoU 0,6307 so với 0,6128. Cả hai mô hình đều có recall cao (0,8456 và 0,8516) nhưng precision còn thấp (0,6711 và 0,7027) khi chỉ huấn luyện trên một nguồn. Xét theo sự kiện, ResNet34-UNet vượt trội ở Colombia (0,7445 so với 0,6926), còn ClayV1.5 UNet Hybrid tốt hơn ở Bangladesh (0,6083 so với 0,5237) và Somalia (0,5911 so với 0,5702).
 
 \secHthree{4.6.2. Kết quả giai đoạn 2}
 
@@ -335,12 +335,12 @@ Kết quả test theo từng nguồn sau giai đoạn 2 được trình bày tro
 \endhead
 \endfoot
 \endlastfoot
-FloodPlanet & ResNet34-UNet & \textbf{0,6752} & \textbf{0,8061} & \textbf{0,7761} & \textbf{0,8384} & \textbf{0,6759} & 3 \\ \hline
-FloodPlanet & ClayV1.5 UNet Hybrid & 0,6572 & 0,7931 & 0,7704 & 0,8172 & 0,6590 & 3 \\ \hline
-RiverScope & ResNet34-UNet & 0,8830 & 0,9379 & 0,9211 & \textbf{0,9553} & 0,7732 & 48 \\ \hline
-RiverScope & ClayV1.5 UNet Hybrid & \textbf{0,8993} & \textbf{0,9470} & \textbf{0,9535} & 0,9405 & \textbf{0,7751} & 48 \\ \hline
-UrbanFlood & ResNet34-UNet & 0,6625 & 0,7970 & 0,7205 & \textbf{0,8916} & 0,4556 & 2 \\ \hline
-UrbanFlood & ClayV1.5 UNet Hybrid & \textbf{0,7155} & \textbf{0,8341} & \textbf{0,7899} & 0,8837 & \textbf{0,4816} & 2 \\ \hline
+FloodPlanet & ResNet34-UNet & \textbf{0,6772} & \textbf{0,8076} & \textbf{0,8132} & 0,8020 & \textbf{0,6814} & 3 \\ \hline
+FloodPlanet & ClayV1.5 UNet Hybrid & 0,6572 & 0,7931 & 0,7704 & \textbf{0,8172} & 0,6590 & 3 \\ \hline
+RiverScope & ResNet34-UNet & 0,8949 & 0,9446 & 0,9493 & 0,9399 & \textbf{0,8018} & 48 \\ \hline
+RiverScope & ClayV1.5 UNet Hybrid & \textbf{0,8993} & \textbf{0,9470} & \textbf{0,9535} & \textbf{0,9405} & 0,7751 & 48 \\ \hline
+UrbanFlood & ResNet34-UNet & 0,6999 & 0,8235 & 0,7653 & \textbf{0,8911} & \textbf{0,4871} & 2 \\ \hline
+UrbanFlood & ClayV1.5 UNet Hybrid & \textbf{0,7155} & \textbf{0,8341} & \textbf{0,7899} & 0,8837 & 0,4816 & 2 \\ \hline
 \end{longtable}
 }
 
@@ -361,8 +361,8 @@ UrbanFlood & ClayV1.5 UNet Hybrid & \textbf{0,7155} & \textbf{0,8341} & \textbf{
 \endhead
 \endfoot
 \endlastfoot
-ResNet34-UNet & 0,7402 & 0,8470 & 0,6349 \\ \hline
-ClayV1.5 UNet Hybrid & \textbf{0,7573} & \textbf{0,8581} & \textbf{0,6386} \\ \hline
+ResNet34-UNet & \textbf{0,7574} & \textbf{0,8585} & \textbf{0,6568} \\ \hline
+ClayV1.5 UNet Hybrid & 0,7573 & 0,8581 & 0,6386 \\ \hline
 \end{longtable}
 }
 
@@ -376,19 +376,19 @@ Từ Bảng 4.7 và Bảng 4.8, có thể rút ra:
 
 \begin{itemize}
 
-  \item ClayV1.5 UNet Hybrid tốt hơn ở trung bình ba nguồn: IoU TB 0,7573 so với 0,7402 (+1,71 điểm phần trăm), F1 TB 0,8581 so với 0,8470.
+  \item Về trung bình ba nguồn, hai mô hình đạt hiệu năng tổng thể gần như tương đương: ResNet34-UNet đạt IoU TB 0,7574 và F1 TB 0,8585, so với ClayV1.5 UNet Hybrid là 0,7573 và 0,8581 (chênh lệch chỉ 0,01 điểm phần trăm). Xét theo trung bình sự kiện, ResNet34-UNet nhỉnh hơn ở Event IoU TB (0,6568 so với 0,6386, chênh +1,82 điểm phần trăm).
 
-  \item Chênh lệch lớn nhất ở UrbanFlood: 0,7155 so với 0,6625 (+5,30 điểm phần trăm). Precision tăng từ 0,7205 lên 0,7899 trong khi recall gần như giữ nguyên, tức mô hình bớt nhầm bóng đổ, mái tối và mặt đường thành nước.
+  \item Chênh lệch có lợi cho ClayV1.5 UNet Hybrid thể hiện rõ nhất ở UrbanFlood: global IoU 0,7155 so với 0,6999 (+1,56 điểm phần trăm). Precision tăng từ 0,7653 lên 0,7899 trong khi recall gần như giữ nguyên (0,8837 so với 0,8911), tức mô hình bớt nhầm bóng đổ, mái tối và mặt đường thành nước.
 
-  \item Trên RiverScope, ClayV1.5 UNet Hybrid tăng 1,63 điểm phần trăm (0,8993 so với 0,8830), chủ yếu nhờ precision. Event IoU theo 48 đoạn sông gần như ngang nhau (0,7751 so với 0,7732).
+  \item Trên RiverScope, ClayV1.5 UNet Hybrid nhỉnh hơn nhẹ ở global IoU (+0,44 điểm phần trăm: 0,8993 so với 0,8949), chủ yếu nhờ precision (0,9535 so với 0,9493); trong khi ResNet34-UNet đạt Event IoU theo 48 đoạn sông cao hơn (0,8018 so với 0,7751).
 
-  \item Trên FloodPlanet, ResNet34-UNet vẫn duy trì lợi thế (global IoU 0,6752 so với 0,6572) và tăng nhẹ so với giai đoạn 1 (0,6668 lên 0,6752), cho thấy quá trình tinh chỉnh đa nguồn không làm suy giảm hiệu năng trên miền lũ gốc.
+  \item Trên FloodPlanet, ResNet34-UNet duy trì lợi thế rõ rệt (global IoU 0,6772 so với 0,6572, +2,00 điểm phần trăm) và cải thiện mạnh so với giai đoạn 1 (0,5979 lên 0,6772), cho thấy việc tinh chỉnh đa nguồn giúp mô hình tổng quát hóa tốt hơn ngay cả trên miền lũ gốc.
 
   \item UrbanFlood là nguồn khó nhất khi xét theo nhóm: event IoU của cả hai mô hình dưới 0,49. Tập test UrbanFlood chỉ có hai nhóm, nên chênh lệch theo nhóm cần được diễn giải thận trọng.
 
 \end{itemize}
 
-Khi dùng TTA (trung bình dự đoán của ảnh gốc và ba phép lật), IoU TB của ClayV1.5 UNet Hybrid tăng lên 0,7632 (FloodPlanet 0,6685; RiverScope 0,9001; UrbanFlood 0,7211). Các bảng trên dùng kết quả không TTA để so sánh cùng điều kiện. ResNet34-UNet còn được đo thêm Boundary F1 trên tập test: 0,5358 (FloodPlanet), 0,6668 (RiverScope) và 0,5204 (UrbanFlood).
+Khi dùng TTA (trung bình dự đoán của ảnh gốc và ba phép lật), IoU TB của ClayV1.5 UNet Hybrid tăng lên 0,7632 (FloodPlanet 0,6685; RiverScope 0,9001; UrbanFlood 0,7211). Các bảng trên dùng kết quả không TTA để so sánh cùng điều kiện. ResNet34-UNet còn được đo thêm Boundary F1 trên tập test: 0,5612 (FloodPlanet), 0,6852 (RiverScope) và 0,5434 (UrbanFlood).
 
 \secHtwo{4.7. So sánh với phương pháp ngưỡng NDWI}
 
@@ -413,14 +413,14 @@ Phương pháp ngưỡng NDWI (mục 2.12) được đánh giá trên cùng 847 
 \endlastfoot
 NDWI \textgreater{} 0 & 0,2888 & 0,5504 & 0,4450 & 0,4280 \\ \hline
 NDWI + Otsu & 0,3432 & 0,7525 & 0,3568 & 0,4842 \\ \hline
-ResNet34-UNet & \textbf{0,6752} & 0,8830 & 0,6625 & 0,7402 \\ \hline
-ClayV1.5 UNet Hybrid & 0,6572 & \textbf{0,8993} & \textbf{0,7155} & \textbf{0,7573} \\ \hline
+ResNet34-UNet & \textbf{0,6772} & 0,8949 & 0,6999 & \textbf{0,7574} \\ \hline
+ClayV1.5 UNet Hybrid & 0,6572 & \textbf{0,8993} & \textbf{0,7155} & 0,7573 \\ \hline
 \end{longtable}
 }
 
 Cả hai cách phân ngưỡng NDWI đều thấp hơn rõ rệt so với mô hình học sâu. Với ngưỡng cố định 0, IoU TB chỉ đạt 0,4280: nước lũ đục và nước nông thường có NDWI âm, nên recall chỉ đạt 0,4126 trên FloodPlanet, và sự kiện BNA của UrbanFlood có IoU bằng 0. Ngưỡng Otsu hạ điểm tách xuống vùng âm, nâng IoU TB lên 0,4842, cải thiện rõ ở RiverScope (0,5504 lên 0,7525) nhưng giảm ở UrbanFlood (0,4450 xuống 0,3568) vì precision chỉ còn 0,3856 trên các tile nhiều bóng đổ và mái công trình.
 
-ClayV1.5 UNet Hybrid vượt NDWI + Otsu 27,31 điểm phần trăm IoU TB (0,7573 so với 0,4842), ResNet34-UNet vượt 25,60 điểm phần trăm. Phương pháp NDWI chạy rất nhẹ trên CPU (2,03 ms/tile với ngưỡng 0 và 6,70 ms/tile với Otsu), nhưng chất lượng không đáp ứng yêu cầu của hệ thống. Kết quả này xác nhận bài toán cần học đồng thời đặc trưng phổ bốn kênh và ngữ cảnh không gian.
+Cả hai mô hình học sâu đều vượt xa NDWI + Otsu (0,4842): ResNet34-UNet vượt 27,32 điểm phần trăm IoU TB (0,7574) và ClayV1.5 UNet Hybrid vượt 27,31 điểm phần trăm (0,7573). Phương pháp NDWI chạy rất nhẹ trên CPU (2,49 ms/tile với ngưỡng 0 và 7,37 ms/tile với Otsu), nhưng chất lượng không đáp ứng yêu cầu của hệ thống. Kết quả này xác nhận bài toán cần học đồng thời đặc trưng phổ bốn kênh và ngữ cảnh không gian.
 
 \secHtwo{4.8. Kết quả trực quan}
 
@@ -466,17 +466,17 @@ Hình 4.11 đến Hình 4.16 minh họa kết quả dự đoán trên một số
 
 \secHthree{4.9.1. Mô hình ResNet34-UNet}
 
-ResNet34-UNet gọn nhẹ (24,44 triệu tham số), đạt kết quả tốt trên FloodPlanet ở cả giai đoạn 1 (0,6668) và giai đoạn 2 (0,6752), và đạt 0,8830 trên RiverScope. Skip connection của U-Net và dự đoán ở độ phân giải đầy đủ giúp giữ đường bờ nước rõ nét trên cảnh lũ rộng. Tuy nhiên, ở giai đoạn 2 mô hình đạt đỉnh sớm ở epoch 5 rồi val loss dao động, và kết quả trên UrbanFlood (0,6625) còn thấp do nhầm lẫn với bóng đổ và mái tối.
+ResNet34-UNet gọn nhẹ (24,44 triệu tham số), đạt kết quả tốt nhất trên FloodPlanet sau giai đoạn 2 (0,6772, cải thiện mạnh từ 0,5979 ở giai đoạn 1), đạt 0,8949 trên RiverScope và 0,6999 trên UrbanFlood, qua đó đạt IoU TB ba nguồn 0,7574 và Event IoU TB cao nhất (0,6568). Skip connection của U-Net và dự đoán ở độ phân giải đầy đủ giúp giữ đường bờ nước sắc nét trên cảnh lũ rộng và các đoạn sông nhỏ. Tuy nhiên, trên bối cảnh đô thị phức tạp (UrbanFlood), precision của mô hình (0,7653) vẫn thấp hơn ClayV1.5 UNet Hybrid (0,7899) do còn nhầm lẫn một phần với bóng đổ và mái tối.
 
 \secHthree{4.9.2. Mô hình ClayV1.5 UNet Hybrid}
 
-Ngữ cảnh từ Clay chỉ phát huy rõ khi huấn luyện đa nguồn. Ở giai đoạn 1, mô hình thua ResNet34-UNet 4,08 điểm phần trăm trên FloodPlanet và quá khớp từ epoch 2. Sang giai đoạn 2, khi dữ liệu đa dạng hơn về địa hình và dạng nước, mô hình vượt lên ở RiverScope và UrbanFlood và dẫn ở trung bình ba nguồn. Mức cải thiện chủ yếu đến từ precision (+6,94 điểm phần trăm trên UrbanFlood, +3,24 trên RiverScope): tri thức tiền huấn luyện trên ảnh vệ tinh giúp mô hình nhận biết ngữ cảnh rộng như khu dân cư, dòng sông và loại bớt các vùng tối không phải nước. Trên FloodPlanet, nơi vùng ngập rộng và liền mảng, lợi ích này nhỏ hơn.
+Ngữ cảnh từ Clay chỉ phát huy rõ khi huấn luyện đa nguồn. Ở giai đoạn 1, mô hình đạt kết quả cao hơn ResNet34-UNet 2,81 điểm phần trăm trên FloodPlanet nhưng quá khớp từ epoch 2. Sang giai đoạn 2, khi dữ liệu đa dạng hơn về địa hình và dạng nước, mô hình dẫn đầu về global IoU ở RiverScope và UrbanFlood và đạt trung bình ba nguồn tương đương ResNet34-UNet (0,7573 so với 0,7574). Mức cải thiện chủ yếu đến từ precision (+2,46 điểm phần trăm trên UrbanFlood, +0,42 trên RiverScope): tri thức tiền huấn luyện trên ảnh vệ tinh giúp mô hình nhận biết ngữ cảnh rộng như khu dân cư, dòng sông và loại bớt các vùng tối không phải nước. Trên FloodPlanet, nơi vùng ngập rộng và liền mảng, lợi ích này nhỏ hơn.
 
 Đổi lại, mô hình có tổng số tham số lớn hơn khoảng 14 lần (342,18 triệu so với 24,44 triệu) và chi phí tính toán khoảng 2,96 TFLOP/tile, gấp khoảng 47 lần ResNet34-UNet, vì nhánh Clay vẫn phải chạy đầy đủ khi suy luận.
 
 \secHthree{4.9.3. Chênh lệch giữa tập validation và tập test}
 
-Trên tập validation giai đoạn 2, global IoU của ClayV1.5 UNet Hybrid (0,7316) thấp hơn một chút so với ResNet34-UNet (0,7374), nhưng trên tập test IoU TB của nó lại cao hơn. Có ba nguyên nhân:
+Trên tập validation giai đoạn 2, global IoU của ClayV1.5 UNet Hybrid (0,7316) thấp hơn một chút so với ResNet34-UNet (0,7377), nhưng trên tập test mô hình này lại dẫn đầu về global IoU ở RiverScope và UrbanFlood, kéo IoU TB ba nguồn lên ngang bằng (0,7573 so với 0,7574). Có ba nguyên nhân:
 
 \begin{itemize}
 
@@ -494,7 +494,7 @@ Trên tập validation giai đoạn 2, global IoU của ClayV1.5 UNet Hybrid (0,
 
   \item Tập test chỉ có 3 nhóm FloodPlanet và 2 nhóm UrbanFlood, nên các chênh lệch nhỏ cần được đọc cùng số nhóm.
 
-  \item Mỗi mô hình chỉ huấn luyện một lần; mức chênh 1,71 điểm phần trăm chưa được kiểm định thống kê.
+  \item Mỗi mô hình chỉ huấn luyện một lần; mức chênh lệch rất nhỏ về IoU TB (0,01 điểm phần trăm) cũng như chênh lệch trên từng nguồn chưa được kiểm định thống kê.
 
   \item Điều kiện huấn luyện chưa đồng nhất giữa hai mô hình (GPU, độ chính xác, lịch learning rate, tiêu chí chọn checkpoint).
 
@@ -525,10 +525,10 @@ Bảng 4.10 tổng hợp các tiêu chí dùng để lựa chọn mô hình cho 
 \endhead
 \endfoot
 \endlastfoot
-IoU TB 3 nguồn (test) & 0,7402 & 0,7573 \\ \hline
-Event IoU TB 3 nguồn (test) & 0,6349 & 0,6386 \\ \hline
+IoU TB 3 nguồn (test) & 0,7574 & 0,7573 \\ \hline
+Event IoU TB 3 nguồn (test) & 0,6568 & 0,6386 \\ \hline
 Số nguồn có global IoU cao nhất & 1 (FloodPlanet) & 2 (RiverScope, UrbanFlood) \\ \hline
-Ổn định khi huấn luyện & Đạt đỉnh sớm, val loss dao động & Ổn định với EMA \\ \hline
+Ổn định khi huấn luyện & Cải thiện đến epoch 15, val loss còn dao động & Ổn định với EMA \\ \hline
 Số tham số & 24,44M & 342,18M (\textasciitilde{}30,73M huấn luyện) \\ \hline
 Chi phí tính toán (FLOPs/tile) & \textasciitilde{}63 GFLOP & \textasciitilde{}2,96 TFLOP \\ \hline
 \end{longtable}
@@ -538,9 +538,9 @@ Hệ thống triển khai đồng thời hai mô hình:
 
 \begin{itemize}
 
-  \item ClayV1.5 UNet Hybrid là mô hình chính, vì đạt IoU TB ba nguồn cao nhất (0,7573) và tốt hơn trên RiverScope và UrbanFlood, phù hợp với các vùng ngập phức tạp, nhất là đô thị.
+  \item ClayV1.5 UNet Hybrid là mô hình chính, vì dẫn đầu về global IoU trên hai trên ba nguồn (RiverScope 0,8993 và UrbanFlood 0,7155) với độ chính xác cao hơn rõ rệt trong khu vực đô thị, phù hợp với các vùng ngập phức tạp nhiều bóng đổ và công trình.
 
-  \item ResNet34-UNet (ngưỡng 0,50) là mô hình dự phòng: chỉ 24,44 triệu tham số, IoU TB 0,7402, tốt nhất trên FloodPlanet và chạy nhanh hơn nhiều.
+  \item ResNet34-UNet (ngưỡng 0,50) là mô hình dự phòng song song: chỉ 24,44 triệu tham số, đạt IoU TB 0,7574 (tương đương mô hình chính), Event IoU TB cao nhất (0,6568), tốt nhất trên FloodPlanet (0,6772) và chạy nhanh hơn nhiều.
 
 \end{itemize}
 
@@ -596,4 +596,4 @@ Mặt nạ ngập của mỗi lần phân tích được nạp vào dịch vụ 
 
 \secHtwo{4.12. Kết luận chương 4}
 
-Chương này đã trình bày quá trình huấn luyện hai mô hình theo hai giai đoạn và kết quả đánh giá trên tập kiểm tra. ClayV1.5 UNet Hybrid đạt IoU trung bình ba nguồn 0,7573, cao hơn ResNet34-UNet (0,7402), và cả hai mô hình đều vượt xa phương pháp ngưỡng NDWI. Do đó, hệ thống chọn ClayV1.5 UNet Hybrid làm mô hình chính và ResNet34-UNet làm mô hình dự phòng. Mô hình đã được đưa vào ứng dụng để xác định vùng ngập theo chuỗi ngày, thống kê thiệt hại trên bản đồ H3 và tìm đường tránh ngập. Tuy nhiên, chi phí tính toán của ClayV1.5 UNet Hybrid còn cao và kết quả mới được đánh giá với một lần huấn luyện, nên vẫn cần tiếp tục cải thiện.
+Chương này đã trình bày quá trình huấn luyện hai mô hình theo hai giai đoạn và kết quả đánh giá trên tập kiểm tra. Trên tập kiểm tra, ResNet34-UNet và ClayV1.5 UNet Hybrid đạt IoU trung bình ba nguồn gần như tương đương (0,7574 và 0,7573) và đều vượt xa phương pháp ngưỡng NDWI (0,4842); trong đó ClayV1.5 UNet Hybrid nhỉnh hơn trên RiverScope và UrbanFlood còn ResNet34-UNet tốt hơn trên FloodPlanet và Event IoU trung bình. Do đó, hệ thống chọn ClayV1.5 UNet Hybrid làm mô hình chính cho các bối cảnh phức tạp và ResNet34-UNet làm mô hình gọn nhẹ dự phòng. Mô hình đã được đưa vào ứng dụng để xác định vùng ngập theo chuỗi ngày, thống kê thiệt hại trên bản đồ H3 và tìm đường tránh ngập. Tuy nhiên, chi phí tính toán của ClayV1.5 UNet Hybrid còn cao và kết quả mới được đánh giá với một lần huấn luyện, nên vẫn cần tiếp tục cải thiện.

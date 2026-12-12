@@ -705,7 +705,7 @@ Nước lũ thường có diện tích lớn, nên một mô hình có thể đ�
 Mô hình xuất ra xác suất, và mặc định ngưỡng là 0,5. Tuy nhiên ngưỡng tối ưu có thể khác 0,5 tùy độ cân bằng của dữ liệu. Ngưỡng thấp hơn tăng recall nhưng giảm precision, và ngược lại. Việc quét ngưỡng được thực hiện chỉ trên tập validation, rồi áp dụng ngưỡng đã chọn cho tập test:
 
 \begin{itemize}
-  \item ResNet34-UNet: quét $\tau$ từ 0,30 đến 0,90 với bước 0,05, chọn theo độ đo IoU trên tập validation (val event IoU ở giai đoạn 1 và global IoU gộp ba nguồn ở giai đoạn 2), kèm vùng ổn định $\pm 0{,}005$ ưu tiên giữ ngưỡng 0,50 khi sai khác không đáng kể.
+  \item ResNet34-UNet: quét $\tau$ từ 0,30 đến 0,90 với bước 0,05, chọn theo độ đo IoU trên tập validation (val event IoU ở giai đoạn 1 và val source-event IoU ở giai đoạn 2), kèm vùng ổn định $\pm 0{,}005$ ưu tiên giữ ngưỡng 0,50 khi sai khác không đáng kể.
   \item ClayV1.5 UNet Hybrid: quét $\tau$ từ 0,20 đến 0,80 với bước 0,05, chọn theo IoU trung bình đều giữa các nguồn trên tập validation (ở giai đoạn 1 chỉ có FloodPlanet nên trùng với global IoU FloodPlanet).
 \end{itemize}
 
