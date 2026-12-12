@@ -2,13 +2,15 @@
 
 \secHtwo{1.1. Đặt vấn đề}
 
-Lũ lụt là loại thiên tai xảy ra thường xuyên nhất và gây thiệt hại trên diện rộng nhất trên thế giới. Một trận lũ có thể làm ngập hàng trăm đến km$^2$ chỉ trong vài ngày, gây chia cắt giao thông và tàn phá nhà cửa, mùa màng cùng cơ sở hạ tầng. Việt Nam có địa hình dốc từ tây sang đông, mạng lưới sông dày đặc và chịu ảnh hưởng mạnh của bão và áp thấp nhiệt đới, nên thuộc nhóm quốc gia chịu tác động nặng nề nhất.
+Lũ lụt là loại thiên tai xảy ra thường xuyên nhất và gây thiệt hại trên diện rộng nhất trên thế giới. Một trận lũ có thể làm ngập hàng trăm đến hàng nghìn km$^2$ chỉ trong vài ngày, gây chia cắt giao thông và tàn phá nhà cửa, mùa màng cùng cơ sở hạ tầng. Việt Nam có địa hình dốc từ tây sang đông, mạng lưới sông dày đặc và chịu ảnh hưởng mạnh của bão và áp thấp nhiệt đới, nên thuộc nhóm quốc gia chịu tác động nặng nề nhất.
 
-Khi lũ xảy ra, câu hỏi đầu tiên mà cơ quan ứng phó cần trả lời là nước đang ngập ở đâu và ngập rộng đến mức nào. Thông tin này là cơ sở để ước tính số dân bị ảnh hưởng, xác định các tuyến đường còn khả năng lưu thông và ưu tiên công tác cứu hộ.
+Khi lũ xảy ra, câu hỏi đầu tiên mà cơ quan ứng phó cần trả lời là \textbf{nước đang ngập ở đâu và ngập rộng đến mức nào}. Thông tin này là cơ sở để ước tính số dân bị ảnh hưởng, xác định các tuyến đường còn lưu thông được và ưu tiên công tác cứu hộ. Ảnh vệ tinh cho góc nhìn bao quát trên diện rộng tại cùng một thời điểm, vì vậy trở thành nguồn dữ liệu chủ đạo để lập \textbf{bản đồ ngập lụt (flood mapping)}.
 
-Ảnh vệ tinh cung cấp góc quan sát bao quát trên diện rộng tại cùng một thời điểm, do đó trở thành nguồn dữ liệu chủ đạo để lập bản đồ ngập lụt (flood mapping).
+Tại Việt Nam, viễn thám đã được dùng để giám sát ngập từ nhiều năm nay, nhưng phần lớn công trình dựa trên ảnh radar Sentinel-1 độ phân giải khoảng 10 m và phương pháp phân ngưỡng. Chẳng hạn, nghiên cứu lập bản đồ thiệt hại ngập ở TP. Cần Thơ tách đất và nước bằng cách so giá trị tán xạ ngược với một ngưỡng, rồi chỉnh ngưỡng đến khi đường mép nước khớp với thực tế [1]. Nghiên cứu về bão Talas dùng dữ liệu Sentinel-1 SAR và phân ngưỡng Otsu để ước tính ngập và thiệt hại lúa [2]. Gần đây, học sâu bắt đầu được áp dụng, song vẫn trên ảnh radar: mạng tích chập với chuỗi ảnh Sentinel-1 tại đồng bằng sông Cửu Long [3], và nhóm Trung tâm Vũ trụ Việt Nam tinh chỉnh bốn mô hình U-Net, LinkNet, PSPNet và DeepLabV3Plus trên ảnh ASNARO-2 cho trận lũ lớn ở Quảng Nam [4]. Khi siêu bão Yagi gây ngập diện rộng ở miền Bắc tháng 9/2024, bản đồ ngập khẩn cấp chủ yếu do các tổ chức quốc tế cung cấp: Copernicus EMS được yêu cầu lập bản đồ khẩn cấp phạm vi ngập [5], và chương trình LCLUC của NASA khẩn cấp lập bản đồ ngập từ dữ liệu Sentinel-1 [6].
 
-Câu hỏi đặt ra cho đồ án là: có thể dùng mô hình học sâu (deep learning) để tự động khoanh vùng nước ngập trên ảnh vệ tinh độ phân giải cao, đủ chính xác và đủ nhanh để phục vụ phân tích tác động hay không? Khi đó, bản đồ ngập có thể được kết hợp trực tiếp với dữ liệu các khu dân cư, công trình và tuyến giao thông nằm trong phạm vi ngập.
+Trên thế giới, hướng nghiên cứu đang chuyển sang các \textbf{mô hình nền tảng địa không gian (geospatial foundation model)}, tức các mô hình được huấn luyện trước trên lượng lớn ảnh vệ tinh rồi tinh chỉnh cho từng bài toán. IBM và NASA công bố Prithvi năm 2023, được huấn luyện trước trên hơn 1 TB ảnh đa phổ HLS và tinh chỉnh thành công cho các bài toán gồm cả lập bản đồ ngập [7]. Song song, dữ liệu huấn luyện độ phân giải cao cũng được bổ sung. Bộ FloodPlanet gồm 19 sự kiện lũ toàn cầu (2017--2020) với 366 mảnh ảnh được gán nhãn thủ công trên ảnh PlanetScope 3 m. Mô hình huấn luyện bằng nhãn này cho kết quả tốt hơn mô hình huấn luyện bằng các bộ dữ liệu công khai độ phân giải thấp [8]. Trên chính bộ dữ liệu này, một đánh giá năm 2025 so sánh ba mô hình nền tảng và ghi nhận Clay đạt mIoU 0,79 trên PlanetScope, cao hơn DOFA (0,78) và Prithvi 2.0 (0,75) [9]. Tuy vậy, mô hình nền tảng thường kém mạng tích chập ở chi tiết đường biên, nên các nghiên cứu mới đề xuất ghép hai loại mô hình. Tiêu biểu là U-Prithvi, kết hợp Prithvi với U-Net và cho kết quả tốt hơn từng mô hình riêng lẻ trên dữ liệu ngoài mẫu [10].
+
+Theo khảo sát của nhóm, các công trình trong nước chưa sử dụng mô hình nền tảng địa không gian, và chưa ghi nhận công trình nào kết hợp đồng thời mô hình nền tảng, ảnh quang học độ phân giải 3 m và một hệ thống vận hành từ phân đoạn ngập đến phân tích tác động. Từ khoảng trống đó, đồ án đặt ra câu hỏi: \textbf{có thể kết hợp mô hình nền tảng Clay với kiến trúc U-Net để tự động khoanh vùng nước ngập trên ảnh PlanetScope 3 m, đủ chính xác và đủ nhanh để phục vụ phân tích tác động hay không?} Khi đó, bản đồ ngập có thể được đối chiếu trực tiếp với dữ liệu nhà cửa, công trình và tuyến giao thông, giúp xác định khu vực bị ảnh hưởng và hỗ trợ điều phối cứu hộ.
 
 \secHtwo{1.2. Viễn thám và ảnh vệ tinh}
 
@@ -50,7 +52,7 @@ Có hai nhóm cảm biến chính được dùng trong lập bản đồ ngập:
 
 \end{itemize}
 
-Đồ án này tập trung vào ảnh quang học PlanetScope [1] vì ba lý do chính.
+Đồ án này tập trung vào ảnh quang học PlanetScope [11] vì ba lý do chính.
 
 \begin{itemize}
 
@@ -178,13 +180,13 @@ So với phương pháp ngưỡng cố định, các mô hình học máy truy�
 
 \begin{itemize}
 
-  \item Mạng nơ-ron tích chập (Convolutional Neural Network, CNN) theo kiểu encoder--decoder, tiêu biểu là U-Net. Encoder thu nhỏ ảnh để nắm ngữ cảnh, decoder phóng to trở lại để khôi phục chi tiết. Các skip connection giữa hai nhánh giữ lại thông tin đường biên. Mạng CNN với encoder ResNet đã được áp dụng cho bài toán phân đoạn mặt nước từ ảnh vệ tinh và cho kết quả tốt [2].
+  \item Mạng nơ-ron tích chập (Convolutional Neural Network, CNN) theo kiểu encoder--decoder, tiêu biểu là U-Net. Encoder thu nhỏ ảnh để nắm ngữ cảnh, decoder phóng to trở lại để khôi phục chi tiết. Các skip connection giữa hai nhánh giữ lại thông tin đường biên. Mạng CNN với encoder ResNet đã được áp dụng cho bài toán phân đoạn mặt nước từ ảnh vệ tinh và cho kết quả tốt [12].
 
-  \item Vision Transformer [3], dựa trên cơ chế self-attention [4] cho phép mỗi vùng ảnh tương tác trực tiếp với mọi vùng khác trên toàn ảnh, nhờ đó nắm bắt quan hệ phụ thuộc tầm xa hiệu quả hơn so với CNN. Mô hình nền tảng địa không gian (Geospatial Foundation Model) dùng kiến trúc Vision Transformer như Clay v1.5 [5] được tiền huấn luyện trên hàng chục triệu ảnh vệ tinh đa phổ giúp tăng cường ngữ cảnh toàn cục cho bài toán phân đoạn viễn thám.
+  \item Vision Transformer [13], dựa trên cơ chế self-attention [14] cho phép mỗi vùng ảnh tương tác trực tiếp với mọi vùng khác trên toàn ảnh, nhờ đó nắm bắt quan hệ phụ thuộc tầm xa hiệu quả hơn so với CNN. Mô hình nền tảng địa không gian (Geospatial Foundation Model) dùng kiến trúc Vision Transformer như Clay v1.5 [15] được tiền huấn luyện trên hàng chục triệu ảnh vệ tinh đa phổ giúp tăng cường ngữ cảnh toàn cục cho bài toán phân đoạn viễn thám.
 
 \end{itemize}
 
-Trong lĩnh vực ngập lụt, nhiều bộ dữ liệu có nhãn đã được công bố để huấn luyện và đánh giá mô hình học sâu, như FloodPlanet [6], RiverScope [7] và UrbanFlood [8] trên ảnh PlanetScope.
+Trong lĩnh vực ngập lụt, nhiều bộ dữ liệu có nhãn đã được công bố để huấn luyện và đánh giá mô hình học sâu, như FloodPlanet [8], RiverScope [16] và UrbanFlood [17] trên ảnh PlanetScope.
 
 Ba bộ dữ liệu PlanetScope này là nguồn dữ liệu chính của đồ án và được trình bày chi tiết ở Chương 3.
 
@@ -230,7 +232,7 @@ Bản đồ ngập lụt có giá trị trong nhiều tình huống:
 
 \end{itemize}
 
-Đồ án hướng đến ứng dụng thứ hai và phát triển thêm ứng dụng thứ nhất. Bản đồ nước do mô hình tạo ra được kết hợp dữ liệu công trình, từ OpenStreetMap (OSM) [9] để xác định các hạ tầng nằm trong vùng ngập.
+Đồ án hướng đến ứng dụng thứ hai và phát triển thêm ứng dụng thứ nhất. Bản đồ nước do mô hình tạo ra được kết hợp dữ liệu công trình, từ OpenStreetMap (OSM) [18] để xác định các hạ tầng nằm trong vùng ngập.
 
 \secHtwo{1.6. Mục tiêu, phạm vi và đóng góp của đề tài}
 

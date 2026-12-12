@@ -4,7 +4,7 @@ Chương 2 trình bày các kiến thức nền tảng mà đồ án sử dụng
 
 Phần đầu nhắc lại các thành phần cơ bản của mạng nơ-ron tích chập và cơ chế self-attention của Transformer.
 
-Tiếp theo là hai kiến trúc phân đoạn được huấn luyện trong đồ án: U-Net với encoder ResNet34 [10] và ClayV1.5 UNet Hybrid.
+Tiếp theo là hai kiến trúc phân đoạn được huấn luyện trong đồ án: U-Net với encoder ResNet34 [19] và ClayV1.5 UNet Hybrid.
 
 Phần sau của chương trình bày hàm mất mát, thuật toán tối ưu (Adam, AdamW), Learning Rate, các kỹ thuật huấn luyện, các độ đo đánh giá, và cuối cùng là phương pháp baseline NDWI dùng để so sánh.
 
@@ -66,7 +66,7 @@ Các lớp chuẩn hóa giúp quá trình huấn luyện ổn định và hội 
 
 \begin{itemize}
 
-  \item Batch Normalization (BN) [11] chuẩn hóa mỗi kênh theo trung bình và phương sai của cả batch, rồi co giãn bằng hai tham số học được $\gamma $, $\beta $:
+  \item Batch Normalization (BN) [20] chuẩn hóa mỗi kênh theo trung bình và phương sai của cả batch, rồi co giãn bằng hai tham số học được $\gamma $, $\beta $:
 
 \end{itemize}
 
@@ -76,9 +76,9 @@ Các lớp chuẩn hóa giúp quá trình huấn luyện ổn định và hội 
 
 \begin{itemize}
 
-  \item Group Normalization (GN) [12] chia các kênh thành nhóm và chuẩn hóa trong từng nhóm của từng ảnh, nên không phụ thuộc kích thước batch. Kỹ thuật này hữu ích khi huấn luyện với kích thước batch nhỏ --- mức batch khiến ước lượng thống kê của BN kém ổn định (trong đồ án, nhánh ResNet34-UNet chạy với batch hiệu dụng 8--16 nên dùng BN, còn nhánh Clay v1.5 dùng LN).
+  \item Group Normalization (GN) [21] chia các kênh thành nhóm và chuẩn hóa trong từng nhóm của từng ảnh, nên không phụ thuộc kích thước batch. Kỹ thuật này hữu ích khi huấn luyện với kích thước batch nhỏ --- mức batch khiến ước lượng thống kê của BN kém ổn định (trong đồ án, nhánh ResNet34-UNet chạy với batch hiệu dụng 8--16 nên dùng BN, còn nhánh Clay v1.5 dùng LN).
 
-  \item Layer Normalization (LN) [13] chuẩn hóa theo toàn bộ vector đặc trưng của mỗi token. Đây là lựa chọn chuẩn trong các khối Transformer.
+  \item Layer Normalization (LN) [22] chuẩn hóa theo toàn bộ vector đặc trưng của mỗi token. Đây là lựa chọn chuẩn trong các khối Transformer.
 
 \end{itemize}
 
@@ -116,7 +116,7 @@ Kiến trúc encoder--decoder dung hòa hai yêu cầu này:
 
 \begin{itemize}
 
-  \item Encoder (bộ mã hóa), còn gọi là backbone, giảm dần kích thước không gian và tăng số kênh để trích xuất đặc trưng ngữ nghĩa ở nhiều tỉ lệ (multi-scale). Thường dùng một mạng phân loại ảnh đã được huấn luyện trước (pretrained) trên ImageNet [14].
+  \item Encoder (bộ mã hóa), còn gọi là backbone, giảm dần kích thước không gian và tăng số kênh để trích xuất đặc trưng ngữ nghĩa ở nhiều tỉ lệ (multi-scale). Thường dùng một mạng phân loại ảnh đã được huấn luyện trước (pretrained) trên ImageNet [23].
 
   \item Decoder (bộ giải mã) khôi phục dần độ phân giải, kết hợp đặc trưng sâu (ngữ nghĩa) với đặc trưng nông (chi tiết) để tạo ra bản đồ dự đoán cùng kích thước với ảnh đầu vào.
 
@@ -178,7 +178,7 @@ Skip connection là thành phần cốt lõi của kiến trúc U-Net. Các đ�
 
 \secHthree{2.4.2. Encoder ResNet34}
 
-Đồ án dùng U-Net trong thư viện segmentation-models-pytorch (smp) [15] trên nền PyTorch [16], với encoder là ResNet34 đã huấn luyện trước trên ImageNet. ResNet34 gồm một lớp tích chập 7$\times$7 stride 2, một max pooling, và bốn tầng (stage) BasicBlock:
+Đồ án dùng U-Net trong thư viện segmentation-models-pytorch (smp) [24] trên nền PyTorch [25], với encoder là ResNet34 đã huấn luyện trước trên ImageNet. ResNet34 gồm một lớp tích chập 7$\times$7 stride 2, một max pooling, và bốn tầng (stage) BasicBlock:
 
 {
 \fontsize{10}{12.5}\selectfont
@@ -269,7 +269,7 @@ Encoder Clay v1.5 gồm bốn thành phần nối tiếp: nhúng patch động t
 
 \secHfour{2.5.1.1. Nhúng patch động theo bước sóng}
 
-ViT thông thường có ma trận chiếu patch cố định, gắn chặt với số kênh và thứ tự kênh lúc pretrain. Clay (kế thừa ý tưởng từ DOFA [17]) thay ma trận đó bằng một mạng nhỏ tự sinh trọng số tích chập từ bước sóng của từng kênh đầu vào. Với ảnh PlanetScope 4 kênh, các bước sóng được dùng là Blue: 0,490~$\mu$m, Green: 0,565~$\mu$m, Red: 0,665~$\mu$m và NIR: 0,865~$\mu$m. Quá trình sinh trọng số gồm các bước:
+ViT thông thường có ma trận chiếu patch cố định, gắn chặt với số kênh và thứ tự kênh lúc pretrain. Clay (kế thừa ý tưởng từ DOFA [26]) thay ma trận đó bằng một mạng nhỏ tự sinh trọng số tích chập từ bước sóng của từng kênh đầu vào. Với ảnh PlanetScope 4 kênh, các bước sóng được dùng là Blue: 0,490~$\mu$m, Green: 0,565~$\mu$m, Red: 0,665~$\mu$m và NIR: 0,865~$\mu$m. Quá trình sinh trọng số gồm các bước:
 
 \begin{itemize}
 
@@ -344,7 +344,7 @@ Lớp BatchNorm đưa đặc trưng ViT về thang đo ổn định trước khi
 Khi huấn luyện, hai dạng dropout được áp liên tiếp lên ctx:
 
 \begin{enumerate}
-  \item Dropout theo kênh (\texttt{Dropout2d} [18], $p_c = 0{,}1$): mỗi kênh ngữ cảnh bị tắt toàn bộ với xác suất 0,1, nên mô hình không dựa vào một vài kênh riêng lẻ.
+  \item Dropout theo kênh (\texttt{Dropout2d} [27], $p_c = 0{,}1$): mỗi kênh ngữ cảnh bị tắt toàn bộ với xác suất 0,1, nên mô hình không dựa vào một vài kênh riêng lẻ.
   \item Context dropout theo mẫu ($p_s = 0{,}3$): với mỗi mẫu $i$ trong batch, rút $m_i \sim \mathrm{Bernoulli}(1-p_s)$ và đặt
   \[
   \mathrm{ctx}_i \leftarrow \frac{m_i}{1 - p_s}\,\mathrm{ctx}_i
@@ -375,7 +375,7 @@ Nối kênh rồi tích chập, thay vì cộng trực tiếp ngữ cảnh vào 
 
 \secHfour{2.5.4.2. Khởi tạo zero}
 
-Ở bước huấn luyện đầu tiên, lớp $\mathrm{Conv}_{1\times 1}^{\mathrm{zero}}$ cho đầu ra bằng 0, nên $f' = f$ và mô hình lai trùng khớp với ResNet34-UNet. Nhánh Clay vì vậy không làm hỏng đặc trưng ImageNet đã học. Gradient theo trọng số của lớp này vẫn khác 0, nên từ các bước sau, mức đóng góp của ngữ cảnh tăng dần khi quá trình tối ưu thấy ngữ cảnh giúp giảm mất mát. Kỹ thuật này tương tự ``zero convolution'' trong ControlNet [19].
+Ở bước huấn luyện đầu tiên, lớp $\mathrm{Conv}_{1\times 1}^{\mathrm{zero}}$ cho đầu ra bằng 0, nên $f' = f$ và mô hình lai trùng khớp với ResNet34-UNet. Nhánh Clay vì vậy không làm hỏng đặc trưng ImageNet đã học. Gradient theo trọng số của lớp này vẫn khác 0, nên từ các bước sau, mức đóng góp của ngữ cảnh tăng dần khi quá trình tối ưu thấy ngữ cảnh giúp giảm mất mát. Kỹ thuật này tương tự ``zero convolution'' trong ControlNet [28].
 
 \secHfour{2.5.4.3. Decoder}
 
@@ -484,7 +484,7 @@ L_{\mathrm{Dice}} = 1 - \frac{2 \sum_i p_i y_i + \epsilon}{\sum_i p_i + \sum_i y
 
 Trong biểu thức Dice, $\epsilon = 10^{-6}$ ổn định phép chia. Chỉ số tổng chạy qua các pixel trong batch.
 
-Dice [20] tập trung đánh giá trực tiếp vùng nước thông qua tỉ lệ giữa phần giao và tổng diện tích hai vùng dự đoán --- ground truth, nên ít bị ảnh hưởng bởi số lượng lớn pixel nền. Hàm này cũng gần với độ đo IoU dùng để đánh giá. Nhược điểm là gradient có thể dao động mạnh khi vùng nước rất nhỏ.
+Dice [29] tập trung đánh giá trực tiếp vùng nước thông qua tỉ lệ giữa phần giao và tổng diện tích hai vùng dự đoán --- ground truth, nên ít bị ảnh hưởng bởi số lượng lớn pixel nền. Hàm này cũng gần với độ đo IoU dùng để đánh giá. Nhược điểm là gradient có thể dao động mạnh khi vùng nước rất nhỏ.
 
 \secHthree{2.8.3. Hàm mất mát kết hợp có mask (Masked Loss)}
 
@@ -534,7 +534,7 @@ v_t = \beta_2 v_{t-1} + (1 - \beta_2) g_t^{2}
 
 \secHthree{2.9.3. Adam}
 
-Adam [21] dùng cả moment bậc nhất và bậc hai, rồi hiệu chỉnh độ lệch trước khi cập nhật trọng số.
+Adam [30] dùng cả moment bậc nhất và bậc hai, rồi hiệu chỉnh độ lệch trước khi cập nhật trọng số.
 
 \[
 \begin{aligned}
@@ -547,7 +547,7 @@ Các giá trị mặc định thường dùng (và được dùng trong đồ á
 
 \secHthree{2.9.4. AdamW}
 
-Cả hai mô hình trong đồ án dùng AdamW [22] thay vì Adam nguyên bản. Sự khác biệt nằm ở weight decay, một kỹ thuật chống quá khớp bằng cách kéo trọng số về gần 0.
+Cả hai mô hình trong đồ án dùng AdamW [31] thay vì Adam nguyên bản. Sự khác biệt nằm ở weight decay, một kỹ thuật chống quá khớp bằng cách kéo trọng số về gần 0.
 
 Với Adam thông thường, weight decay được cài như một phần của gradient ($g_{t}\leftarrow g_{t}+\lambda \theta $). Khi đó nó cũng bị chia cho $\sqrt{\hat{v}_{t}}$, nên tham số có gradient lớn lại bị phạt ít hơn, và hiệu quả regularization không đồng đều. AdamW tách rời (decouple) weight decay khỏi gradient và áp dụng trực tiếp lên trọng số:
 
@@ -569,7 +569,7 @@ Learning rate là siêu tham số có ảnh hưởng lớn đến quá trình t�
 
 Với ResNet34-UNet, ReduceLROnPlateau giảm learning rate khi độ đo trên tập xác thực không cải thiện qua nhiều epoch.
 
-Với ClayV1.5 UNet Hybrid, learning rate theo lịch warmup kết hợp cosine annealing [23]; trong đó $s$ là chỉ số bước cập nhật, $S_{w}$ là số bước warmup và $S$ là tổng số bước. Learning rate tại bước đó là $\eta (s)=\eta _{\mathrm{max}}f(s)$, với $\eta_{\min} = 0{,}01\, \eta_{\max}$.
+Với ClayV1.5 UNet Hybrid, learning rate theo lịch warmup kết hợp cosine annealing [32]; trong đó $s$ là chỉ số bước cập nhật, $S_{w}$ là số bước warmup và $S$ là tổng số bước. Learning rate tại bước đó là $\eta (s)=\eta _{\mathrm{max}}f(s)$, với $\eta_{\min} = 0{,}01\, \eta_{\max}$.
 
 \[
 f(s) = \begin{cases}
@@ -608,7 +608,7 @@ Encoder đã có trọng số pretrain tốt, còn decoder khởi tạo ngẫu n
 
   \item Weight decay trong AdamW (mục 2.9.4).
 
-  \item Dropout [24]: tắt ngẫu nhiên một phần nơ-ron khi huấn luyện. Trong đồ án, ClayV1.5 UNet Hybrid áp dụng context dropout 0,3 và Dropout2d 0,1 trên nhánh ngữ cảnh Clay để tránh phụ thuộc quá mức vào một nhánh.
+  \item Dropout [33]: tắt ngẫu nhiên một phần nơ-ron khi huấn luyện. Trong đồ án, ClayV1.5 UNet Hybrid áp dụng context dropout 0,3 và Dropout2d 0,1 trên nhánh ngữ cảnh Clay để tránh phụ thuộc quá mức vào một nhánh.
 
   \item Dừng sớm (early stopping): theo dõi độ đo trên validation sau mỗi epoch, lưu lại checkpoint tốt nhất, và dừng nếu sau một số epoch (patience) không có cải thiện.
 

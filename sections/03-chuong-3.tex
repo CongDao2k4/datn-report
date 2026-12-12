@@ -14,7 +14,7 @@ Những vấn đề chính về dữ liệu của bài toán:
 
   \item Số sự kiện lũ có nhãn ít và phân bố lệch: một vài sự kiện chiếm phần lớn số ảnh, dễ làm mô hình học thuộc đặc trưng của các sự kiện đó.
 
-  \item Ảnh PlanetScope chỉ có bốn kênh B, G, R, NIR, không có kênh SWIR, nên các chỉ số phổ quen thuộc như MNDWI [25] không dùng được.
+  \item Ảnh PlanetScope chỉ có bốn kênh B, G, R, NIR, không có kênh SWIR, nên các chỉ số phổ quen thuộc như MNDWI [34] không dùng được.
 
 \end{itemize}
 
@@ -137,7 +137,7 @@ Kết quả khảo sát cho thấy:
 
 \secHthree{3.3.1. Đọc ảnh và chuẩn hóa nhãn}
 
-Ảnh được đọc bằng thư viện rasterio [26] (xây dựng trên GDAL [27]), chỉ lấy bốn kênh B, G, R, NIR và giữ nguyên kiểu dữ liệu gốc. Việc quy đổi về cùng thang giá trị được hoãn đến lúc nạp tile khi huấn luyện (mục 3.3.4), nhờ đó tile lưu trên đĩa không mất thông tin. Pixel nằm trong vùng NoData, có giá trị NaN hoặc có cả bốn kênh bằng 0 được coi là không hợp lệ.
+Ảnh được đọc bằng thư viện rasterio [35] (xây dựng trên GDAL [36]), chỉ lấy bốn kênh B, G, R, NIR và giữ nguyên kiểu dữ liệu gốc. Việc quy đổi về cùng thang giá trị được hoãn đến lúc nạp tile khi huấn luyện (mục 3.3.4), nhờ đó tile lưu trên đĩa không mất thông tin. Pixel nằm trong vùng NoData, có giá trị NaN hoặc có cả bốn kênh bằng 0 được coi là không hợp lệ.
 
 Nhãn của ba nguồn được đưa về một quy ước chung kiểu uint8: 0 là không nước, 1 là nước, 255 là bỏ qua (mây, NoData, nhãn không xác định, vùng đệm). Pixel mang nhãn 255 không được tính vào hàm mất mát và độ đo. Cách ánh xạ được trình bày trong Bảng 3.3. Mọi pixel ảnh không hợp lệ đều nhận nhãn 255, và quá trình dừng ngay nếu gặp giá trị nhãn ngoài quy ước.
 
@@ -205,7 +205,7 @@ UrbanFlood & SiteID (sự kiện) & Tỉ lệ 70 / 15 / 15; tối thiểu 1 sự
 
 \secHthree{3.3.3. Cắt ảnh thành tile}
 
-Ảnh được cắt thành các tile $512 \times 512$ pixel (khoảng $1{,}5 \times 1{,}5$ km với ảnh 3 m) bằng thư viện geoai-py [28]. Mỗi tile được lưu dưới dạng GeoTIFF, giữ nguyên hệ tọa độ và phép biến đổi affine. Các tile được cắt chồng lấn với tham số khác nhau giữa tập train và tập val/test (Bảng 3.5):
+Ảnh được cắt thành các tile $512 \times 512$ pixel (khoảng $1{,}5 \times 1{,}5$ km với ảnh 3 m) bằng thư viện geoai-py [37]. Mỗi tile được lưu dưới dạng GeoTIFF, giữ nguyên hệ tọa độ và phép biến đổi affine. Các tile được cắt chồng lấn với tham số khác nhau giữa tập train và tập val/test (Bảng 3.5):
 
 \begin{itemize}
 
