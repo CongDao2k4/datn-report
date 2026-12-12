@@ -402,7 +402,7 @@ Bảng 2.3 tổng hợp các ưu điểm và nhược điểm chính của mô h
 \endhead
 \endfoot
 \endlastfoot
-\textbf{Bảo toàn chi tiết đường biên:} giữ nguyên cấu trúc skip connection tầng nông (1/2, 1/4) của U-Net nên ranh giới vùng nước vẫn sắc nét. & \textbf{Chi phí suy luận và huấn luyện cao:} dù đóng băng, encoder 311,44 triệu tham số vẫn phải chạy lan truyền thuận đầy đủ (\textasciitilde{}2,96 TFLOP/tile, gấp \textasciitilde{}47$\times$ ResNet34-UNet), làm tăng đáng kể VRAM và thời gian suy luận. \\ \hline
+\textbf{Bảo toàn chi tiết đường biên:} giữ nguyên cấu trúc skip connection tầng nông (1/2, 1/4) của U-Net nên ranh giới vùng nước vẫn sắc nét. & \textbf{Chi phí suy luận và huấn luyện cao:} dù đóng băng, encoder 311,44 triệu tham số vẫn phải chạy lan truyền thuận đầy đủ, làm tăng đáng kể VRAM và thời gian suy luận. \\ \hline
 \textbf{Khởi tạo an toàn:} cơ chế $\mathrm{Conv}_{1\times 1}^{\mathrm{zero}}$ đảm bảo mô hình khởi đầu tương đương ResNet34-UNet thuần, chỉ tiếp nhận ngữ cảnh Clay khi giúp giảm mất mát. & \textbf{Ngữ cảnh bị giới hạn theo ô:} mỗi ô $256 \times 256$ được Clay xử lý độc lập, nên dễ tạo bất liên tục tại đường nối giữa các ô. \\ \hline
 \textbf{Khái quát hóa tốt hơn:} tri thức tiền huấn luyện từ \textasciitilde{}70 triệu ảnh vệ tinh giúp cải thiện khả năng nhận diện trên các sự kiện ngập lụt hoặc khu vực địa lý mới (đặc biệt vùng đô thị). & \textbf{Không dùng siêu dữ liệu thời gian và vị trí:} truyền 0 cho 8 chiều thời gian/tọa độ để tránh học thuộc địa điểm sự kiện, nhưng bỏ qua một phần thông tin mà Clay được pretrain để khai thác. \\ \hline
 \textbf{Ít tham số học thêm:} chỉ thêm 6,29 triệu tham số huấn luyện so với ResNet34-UNet; checkpoint nhỏ gọn (\textasciitilde{}31 triệu tham số). & \textbf{Lệch miền do chuẩn hóa và đóng băng hoàn toàn:} Clay nhận cùng tensor z-score theo nguồn với CNN (khác chuẩn hóa lúc pretrain và khác ảnh 8-bit giãn màu của FloodPlanet). Việc đóng băng toàn bộ Clay (do mở 2 khối cuối ở phiên bản v1 gây overfit nhanh) khiến phần thích nghi miền dồn hết vào \texttt{clay\_proj} và FuseBlock. \\ \hline
@@ -436,7 +436,7 @@ Decoder & U-Net (skip connection) & U-Net (skip connection) \\ \hline
 Ngữ cảnh & Cục bộ (hạn chế) & Rộng trong phạm vi ô $256 \times 256$ px (\textasciitilde{}768 m $\times$ 768 m, từ Clay) \\ \hline
 Chi tiết đường biên & Tốt nhất & Tốt \\ \hline
 Nhu cầu dữ liệu & Thấp & Thấp -- trung bình \\ \hline
-Chi phí tính toán & Thấp (\textasciitilde{}63 GFLOP/tile) & Cao (\textasciitilde{}2,96 TFLOP/tile, gấp \textasciitilde{}47$\times$) \\ \hline
+Chi phí tính toán & Thấp & Cao \\ \hline
 Vai trò trong đồ án & Đại diện CNN cổ điển, nhẹ & Đại diện kết hợp Transformer nền tảng địa không gian cho ảnh vệ tinh \\ \hline
 \end{longtable}
 }
