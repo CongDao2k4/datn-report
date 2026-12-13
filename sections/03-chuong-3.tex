@@ -107,11 +107,11 @@ Kết quả khảo sát cho thấy:
 
 \begin{itemize}
 
-  \item Số ảnh phân bố lệch mạnh theo nhóm (Hình 3.2): sự kiện Bolivia chiếm 100/366 ảnh FloodPlanet (27,3\%) trong khi US-Arkansas chỉ có 4 ảnh; UrbanFlood dao động 2--41 ảnh/sự kiện, RiverScope 1--78 ảnh/đoạn sông. Vì vậy cần chia tập theo nhóm (mục 3.3.2), lấy mẫu cân bằng giữa các nguồn (mục 2.8) và đánh giá thêm theo trung bình từng nhóm.
+  \item Số ảnh phân bố lệch mạnh theo nhóm (Hình 3.2): sự kiện Bolivia chiếm 100/366 ảnh FloodPlanet (27,3\%) trong khi US-Arkansas chỉ có 4 ảnh; UrbanFlood dao động 2--41 ảnh/sự kiện, RiverScope 1--78 ảnh/đoạn sông. Vì vậy cần chia tập theo nhóm (mục 3.3.2), lấy mẫu cân bằng giữa các nguồn (mục~\ref{sec:c2-two-stage}) và đánh giá thêm theo trung bình từng nhóm.
 
   \item Ba nguồn khác nhau về kiểu dữ liệu và quy ước nhãn. RiverScope có kích thước không đều và 16,6\% diện tích viền không có dữ liệu, nên được đệm lên khung $512 \times 512$ với nhãn bỏ qua thay vì co giãn ảnh.
 
-  \item Lớp nước chỉ chiếm 28,1--45,8\% diện tích hợp lệ, cho thấy dữ liệu mất cân bằng lớp; đây là lý do dùng hàm mất mát Masked BCE + Dice (mục 2.5.3).
+  \item Lớp nước chỉ chiếm 28,1--45,8\% diện tích hợp lệ, cho thấy dữ liệu mất cân bằng lớp; đây là lý do dùng hàm mất mát Masked BCE + Dice (mục~\ref{sec:c2-masked-loss}).
 
   \item Trên ba kênh khả kiến, phổ của nước và không nước chồng lấn mạnh, nhưng tách rõ ở kênh NIR ($\Delta$NIR 0,17--0,45). Phân bố NDWI của hai lớp vẫn chồng lấn do nước đục, bóng đổ và mái công trình (Hình 3.3), nên cần mô hình học sâu dùng cả bốn kênh thay vì chỉ phân ngưỡng chỉ số phổ.
 
