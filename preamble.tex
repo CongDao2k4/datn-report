@@ -58,12 +58,10 @@
   unicode,
   bookmarks=true,
   bookmarksopen=true,
-  bookmarksnumbered=false
+  bookmarksnumbered=true
 ]{hyperref}
 
 % --- 4. Bảng màu chuẩn khớp file Word ---
-\definecolor{tableheader}{HTML}{D9D9D9}      % Nền tiêu đề bảng (#D9D9D9)
-\definecolor{tableheaderlight}{HTML}{F2F2F2} % Nền tiêu đề bảng nhẹ Chương 4 (#F2F2F2)
 \definecolor{tableborder}{HTML}{808080}      % Viền bảng 0.5pt xám trung tính
 \definecolor{codebg}{HTML}{F7F7F7}           % Nền hộp cây thư mục
 \definecolor{headerrule}{HTML}{3B6EA5}       % Đường kẻ mảnh header/footer chuẩn ĐATN
@@ -127,71 +125,31 @@
 \arrayrulecolor{tableborder}
 \setlength{\arrayrulewidth}{0.5pt}
 \renewcommand{\arraystretch}{1.28}
+\newcommand{\headrow}{\rule[-7pt]{0pt}{23pt}}  % Dòng tên cột: cao hơn dòng dữ liệu
 \setlength{\LTpre}{6pt}
 \setlength{\LTpost}{8pt}
 
-% --- 8. Hệ thống tiêu đề khớp tuyệt đối styles.xml của file Word ---
-%   Title    : 16pt, Bold, Căn giữa, spaceBelow 15pt, ngắt trang mới (mặc định)
-%   Heading 1: 15pt, Bold, Trái, before 18pt, after 9pt
-%   Heading 2: 13.5pt, Bold, Trái, before 14pt, after 7pt
-%   Heading 3: 12.5pt, Bold, Trái, before 11pt, after 6pt
-%   Heading 4: 12pt, Bold Italic, Trái, before 9pt, after 5pt
+% --- 8. Tiêu đề: \section (chương), \subsection, \subsubsection, \paragraph ---
+%   Đánh số tự động; \section* cho các mục không đánh số (Lời cảm ơn, Kết luận...)
+\setcounter{secnumdepth}{4}   % Đánh số tự động tới \paragraph (vd: 2.5.1.1)
 
+% \section = Chương: "CHƯƠNG 1: ...", căn giữa, sang trang mới
 \titleformat{\section}
-  {\fontsize{15}{19}\selectfont\bfseries\raggedright}{}{0pt}{}
-\titlespacing*{\section}{0pt}{18pt}{9pt}
+  {\centering\fontsize{16}{21}\selectfont\bfseries}{CHƯƠNG \thesection:}{0.4em}{}
+\titlespacing*{\section}{0pt}{16pt}{10pt}
+\newcommand{\sectionbreak}{\clearpage}
 
 \titleformat{\subsection}
-  {\fontsize{13.5}{17}\selectfont\bfseries\raggedright}{}{0pt}{}
+  {\fontsize{13.5}{17}\selectfont\bfseries\raggedright}{\thesubsection.}{0.5em}{}
 \titlespacing*{\subsection}{0pt}{14pt}{7pt}
 
 \titleformat{\subsubsection}
-  {\fontsize{12.5}{16}\selectfont\bfseries\raggedright}{}{0pt}{}
+  {\fontsize{12.5}{16}\selectfont\bfseries\raggedright}{\thesubsubsection.}{0.5em}{}
 \titlespacing*{\subsubsection}{0pt}{11pt}{6pt}
 
 \titleformat{\paragraph}[block]
-  {\fontsize{12}{15}\selectfont\bfseries\itshape\raggedright}{}{0pt}{}
+  {\fontsize{12}{15}\selectfont\bfseries\itshape\raggedright}{\theparagraph.}{0.5em}{}
 \titlespacing*{\paragraph}{0pt}{9pt}{5pt}
-
-\makeatletter
-\newcommand{\chaptertitle}[2][pagebreak]{%
-  \def\tempopt{#1}%
-  \def\nopbopt{nopagebreak}%
-  \ifx\tempopt\nopbopt
-    \par\addvspace{16pt}%
-  \else
-    \clearpage
-  \fi
-  \phantomsection
-  \addcontentsline{toc}{section}{#2}%
-  \begingroup
-    \centering
-    \fontsize{16}{21}\selectfont\bfseries
-    #2\par
-  \endgroup
-  \vspace{10pt}\@afterheading
-}
-\makeatother
-
-\newcommand{\secHone}[1]{%
-  \phantomsection
-  \addcontentsline{toc}{section}{#1}%
-  \section*{#1}%
-}
-\newcommand{\secHtwo}[1]{%
-  \phantomsection
-  \addcontentsline{toc}{subsection}{#1}%
-  \subsection*{#1}%
-}
-\newcommand{\secHthree}[1]{%
-  \phantomsection
-  \addcontentsline{toc}{subsubsection}{#1}%
-  \subsubsection*{#1}%
-}
-\newcommand{\secHfour}[1]{%
-  \phantomsection
-  \paragraph*{#1}%
-}
 
 % --- 9. Chú thích Hình ảnh khớp file Word (11pt, in nghiêng, căn giữa) ---
 \newcommand{\docfigcaption}[1]{%
@@ -235,6 +193,7 @@
       \parindent \z@ \rightskip \@pnumwidth
       \parfillskip -\@pnumwidth
       \leavevmode \bfseries
+      \def\numberline##1{CHƯƠNG ##1: }%
       \advance\leftskip\@tempdima
       \hskip -\leftskip
       #1\nobreak\leaders\hbox{$\m@th\mkern \@dotsep mu\hbox{.}\mkern \@dotsep mu$}\hfill
