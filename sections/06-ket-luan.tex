@@ -8,16 +8,16 @@
 
   \item Giới thiệu tổng quan về bài toán phân đoạn vùng ngập từ ảnh vệ tinh quang học và các phương pháp tiếp cận hiện nay.
 
-  \item Trình bày cơ sở lý thuyết về mạng tích chập, kiến trúc encoder--decoder, Transformer và hai mô hình ResNet34-UNet, ClayV1.5 UNet Hybrid.
+  \item Trình bày cơ sở lý thuyết về mạng tích chập, kiến trúc encoder--decoder, Transformer và hai mô hình ResNet34-UNet, Clay UNet Hybrid.
 
   \item Khảo sát và tiền xử lý ba bộ dữ liệu FloodPlanet, RiverScope và UrbanFlood: chuẩn hóa nhãn, chia tập theo sự kiện để tránh rò rỉ dữ liệu, cắt tile $512 \times 512$.
 
-  \item Xây dựng mô hình lai ClayV1.5 UNet Hybrid, kết hợp ResNet34-UNet với ngữ cảnh từ mô hình nền tảng địa không gian Clay v1.5 thông qua khối FuseBlock.
+  \item Xây dựng mô hình lai Clay UNet Hybrid, kết hợp ResNet34-UNet với ngữ cảnh từ mô hình nền tảng địa không gian Clay thông qua khối FuseBlock.
 
-  \item Huấn luyện hai mô hình theo quy trình hai giai đoạn. Trên tập kiểm tra, ResNet34-UNet đạt IoU trung bình ba nguồn 0,7573 (Event IoU TB 0,6568) và ClayV1.5 UNet Hybrid đạt 0,7575 (dẫn đầu về global IoU trên RiverScope và UrbanFlood), đều vượt xa phương pháp ngưỡng NDWI (0,4842).
+  \item Huấn luyện hai mô hình theo quy trình hai giai đoạn. Trên tập kiểm tra, ResNet34-UNet đạt IoU trung bình ba nguồn 0,7573 (Event IoU TB 0,6568) và Clay UNet Hybrid đạt 0,7575 (dẫn đầu về global IoU trên RiverScope và UrbanFlood), đều vượt xa phương pháp ngưỡng NDWI (0,4842).
 
   \item Xây dựng ứng dụng web sử dụng mô hình đã huấn luyện để xác định vùng ngập theo chuỗi ngày, thống kê thiệt hại trên bản đồ H3 và tìm đường tránh vùng ngập phục vụ cứu hộ.
 
 \end{itemize}
 
-Kết quả thực nghiệm còn một số hạn chế: dữ liệu quang học phụ thuộc điều kiện không mây, số sự kiện lũ trong tập kiểm tra còn ít, mỗi mô hình mới được huấn luyện một lần, và mô hình ClayV1.5 UNet Hybrid có chi phí tính toán lớn.
+Kết quả thực nghiệm còn một số hạn chế: dữ liệu quang học phụ thuộc điều kiện không mây, số sự kiện lũ trong tập kiểm tra còn ít, mỗi mô hình mới được huấn luyện một lần, và mô hình Clay UNet Hybrid có chi phí tính toán lớn.

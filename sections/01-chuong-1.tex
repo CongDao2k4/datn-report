@@ -5,7 +5,7 @@
 Lũ lụt là loại thiên tai xảy ra thường xuyên nhất và gây thiệt hại trên diện rộng, một trận lũ có thể làm
 ngập hàng trăm đến hàng nghìn km$^2$ chỉ trong vài ngày, gây chia cắt giao thông và tàn phá nhà cửa, mùa màng cùng cơ sở hạ tầng.
 Việt Nam có địa hình dốc từ tây sang đông, mạng lưới sông dày đặc và chịu ảnh hưởng mạnh của bão và áp thấp nhiệt đới,
-nên thuộc nhóm quốc gia chịu tác động nặng nề nhất.
+nên thuộc nhóm quốc gia chịu tác động nặng nề.
 
 Khi lũ xảy ra, câu hỏi đầu tiên mà các cơ quan ứng phó cần trả lời là:nước đang ngập ở đâu và ngập rộng đến mức nào.
 Thông tin này là cơ sở để ước tính số dân bị ảnh hưởng, xác định các tuyến đường còn lưu thông được và ưu tiên công tác cứu hộ.
@@ -173,7 +173,7 @@ Nhược điểm là ngưỡng tối ưu thay đổi theo từng ảnh, chỉ s�
 
 \begin{itemize}
   \item Mạng nơ-ron tích chập (Convolutional Neural Network, CNN) theo kiểu encoder-decoder, tiêu biểu là U-Net. Encoder thu nhỏ ảnh để nắm ngữ cảnh, decoder phóng to trở lại để khôi phục chi tiết. Các skip connection giữa hai nhánh giữ lại thông tin đường biên. Mạng CNN với encoder ResNet đã được áp dụng cho bài toán phân đoạn mặt nước từ ảnh vệ tinh và cho kết quả tốt [12].
-  \item Vision Transformer [13], dựa trên cơ chế self-attention [14] cho phép mỗi vùng ảnh tương tác trực tiếp với mọi vùng khác trên toàn ảnh, nhờ đó nắm bắt quan hệ phụ thuộc tầm xa hiệu quả hơn so với CNN. Mô hình nền tảng địa không gian (Geospatial Foundation Model) dùng kiến trúc Vision Transformer như Clay v1.5 [15] được tiền huấn luyện trên hàng chục triệu ảnh vệ tinh đa phổ giúp tăng cường ngữ cảnh toàn cục.
+  \item Vision Transformer [13], dựa trên cơ chế self-attention [14] cho phép mỗi vùng ảnh tương tác trực tiếp với mọi vùng khác trên toàn ảnh, nhờ đó nắm bắt quan hệ phụ thuộc tầm xa hiệu quả hơn so với CNN. Mô hình nền tảng địa không gian (Geospatial Foundation Model) dùng kiến trúc Vision Transformer như Clay [15] được tiền huấn luyện trên hàng chục triệu ảnh vệ tinh đa phổ giúp tăng cường ngữ cảnh toàn cục.
 \end{itemize}
 
 Trong lĩnh vực ngập lụt, nhiều bộ dữ liệu có nhãn đã được công bố để huấn luyện và đánh giá mô hình học sâu, như FloodPlanet [8], RiverScope [16] và UrbanFlood [17] trên ảnh PlanetScope.
@@ -233,7 +233,7 @@ Ngoài ra, với các công cụ dẫn đường như GraphHopper,bản đồ ng
 \begin{enumerate}
 
   \item Xây dựng quy trình tiền xử lý thống nhất cho nhiều bộ dữ liệu ảnh PlanetScope có nhãn nước. Quy trình gồm chuẩn hóa nhãn, chia tập theo sự kiện và tiền xử lý, sẵn sàng cho huấn luyện.
-  \item Huấn luyện và so sánh hai kiến trúc học sâu đại diện cho hai hướng thiết kế: U-Net với encoder ResNet34 (CNN thuần) và ClayV1.5 UNet Hybrid (kết hợp CNN với mô hình nền tảng địa không gian). Từ đó chọn mô hình phù hợp nhất và đối chiếu với baseline NDWI.
+  \item Huấn luyện và so sánh hai kiến trúc học sâu đại diện cho hai hướng thiết kế: U-Net với encoder ResNet34 (CNN thuần) và Clay UNet Hybrid (kết hợp CNN với mô hình nền tảng địa không gian). Từ đó chọn mô hình phù hợp nhất và đối chiếu với baseline NDWI.
   \item Xây dựng ứng dụng web phân tích tác động ngập. Ứng dụng dùng mô hình đã chọn để tạo bản đồ nước, dữ liệu công trình để xác định hạ tầng bị ảnh hưởng.
 
 \end{enumerate}
