@@ -96,7 +96,7 @@ tlmgr install latexmk babel-vietnamese vntex tex-gyre pgf colortbl xcolor enumit
 
 | Chương / Phần | LaTeX (`sections/`) | Markdown (`markdown/`) |
 |---|---|---|
-| Hai trang bìa (bìa ngoài có gáy + bìa phụ) | [00-phan-mo-dau/01-bia.tex](sections/00-phan-mo-dau/01-bia.tex) | — |
+| Trang bìa (khung viền đôi) | [00-phan-mo-dau/01-bia.tex](sections/00-phan-mo-dau/01-bia.tex) | — |
 | Lời cảm ơn, Nhận xét, Mục lục & các Danh mục | [00-phan-mo-dau/02-mo-dau-va-danh-muc.tex](sections/00-phan-mo-dau/02-mo-dau-va-danh-muc.tex) | — |
 | Lời nói đầu | [00-phan-mo-dau/03-loi-noi-dau.tex](sections/00-phan-mo-dau/03-loi-noi-dau.tex) | — |
 | Chương 1: Tổng quan | [01-chuong-1.tex](sections/01-chuong-1.tex) | [chuong-1-tong-quan.md](markdown/chuong-1-tong-quan.md) |
@@ -105,7 +105,7 @@ tlmgr install latexmk babel-vietnamese vntex tex-gyre pgf colortbl xcolor enumit
 | Chương 4: Huấn luyện và thực nghiệm | [04-chuong-4.tex](sections/04-chuong-4.tex) | [chuong-4-huan-luyen-va-thuc-nghiem.md](markdown/chuong-4-huan-luyen-va-thuc-nghiem.md) |
 | Chương 5: Xây dựng ứng dụng phân tích tác động ngập lụt | [05-chuong-5.tex](sections/05-chuong-5.tex) | [chuong-5-ung-dung-phan-tich-tac-dong.md](markdown/chuong-5-ung-dung-phan-tich-tac-dong.md) |
 | Kết luận và hướng phát triển | [06-ket-luan.tex](sections/06-ket-luan.tex) | — |
-| Tài liệu tham khảo (IEEE `[1]–[41]`) | [07-tai-lieu-tham-khao.tex](sections/07-tai-lieu-tham-khao.tex) | — |
+| Tài liệu tham khảo (IEEE `[1]–[39]`) | [07-tai-lieu-tham-khao.tex](sections/07-tai-lieu-tham-khao.tex) | — |
 
 ## Cấu trúc thư mục
 
@@ -120,7 +120,7 @@ datn-report/
 │   └── settings.json                   # Cấu hình LaTeX Workshop (auto-build, SyncTeX, auto-clean)
 ├── sections/                           # Các file LaTeX con
 │   ├── 00-phan-mo-dau/                 # Bìa & phần mở đầu (số trang La Mã i, ii, iii, iv...)
-│   │   ├── 01-bia.tex                  # Bìa ngoài có gáy + Bìa phụ viền đôi
+│   │   ├── 01-bia.tex                  # Trang bìa khung viền đôi
 │   │   ├── 02-mo-dau-va-danh-muc.tex   # Lời cảm ơn, Nhận xét, Mục lục, Danh mục bảng biểu/hình vẽ/từ viết tắt
 │   │   └── 03-loi-noi-dau.tex          # Lời nói đầu
 │   ├── 01-chuong-1.tex                 # Nội dung chính (số trang Ả Rập từ 1)
@@ -141,7 +141,7 @@ datn-report/
     ├── chuong-1/                       # hinh-1-1.png … hinh-1-4.png (4 ảnh)
     ├── chuong-2/                       # hinh-2-1.png …, kien-truc-clay-unet-hybrid.png (6 ảnh)
     ├── chuong-3/                       # hinh-3-1.png, hinh-3-1a.png, hinh-3-1b.png … hinh-3-8.png (10 ảnh)
-    └── chuong-4/                       # hinh-4-1.png … hinh-4-14.png (14 ảnh)
+    └── chuong-4/                       # hinh-4-1.png … hinh-4-17.png (17 ảnh)
 ```
 
 > **Quy ước đường dẫn ảnh & sơ đồ:**

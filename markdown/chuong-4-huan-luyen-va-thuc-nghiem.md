@@ -24,17 +24,17 @@ Giai đoạn 1 huấn luyện trên FloodPlanet, nhằm đánh giá mô hình tr
 | Batch thực / tích lũy / hiệu dụng | 16 / 1 / 16                                                     | 8 / 1 / 8                                                                              |
 | Hàm mất mát                       | BCE + Dice có mặt nạ                                            | Như ResNet34-UNet                                                                      |
 | Tối ưu                            | AdamW                                                           | AdamW                                                                                  |
-| Weight decay                      | 0,01 (gđ 1) / 10⁻⁴ (gđ 2)                                       | 0,01                                                                                   |
+| Weight decay                      | 10⁻³                                                            | 0,01                                                                                   |
 | LR giai đoạn 1                    | 10⁻⁴                                                            | Decoder/khối ghép 5×10⁻⁴; CNN encoder ×0,2 (10⁻⁴)                                      |
-| LR giai đoạn 2                    | (chưa ghi nhận trong log V2)                                    | Decoder/khối ghép 1,5×10⁻⁴; CNN encoder ×0,2 (3×10⁻⁵)                                  |
-| Lịch LR                           | ReduceLROnPlateau (×0,5, patience 3)                            | Warmup (2 epoch gđ 1 / 1 epoch gđ 2) + cosine, LR cuối bằng 1% LR đỉnh                 |
+| LR giai đoạn 2                    | 5×10⁻⁵                                                          | Decoder/khối ghép 1,5×10⁻⁴; CNN encoder ×0,2 (3×10⁻⁵)                                  |
+| Lịch LR                           | ReduceLROnPlateau (×0,5, patience 2)                            | Warmup (2 epoch gđ 1 / 1 epoch gđ 2) + cosine, LR cuối bằng 1% LR đỉnh                 |
 | Đóng băng encoder CNN epoch đầu   | Không                                                           | Có (chỉ giai đoạn 1)                                                                   |
 | Dropout                           | —                                                               | Context dropout 0,3 / Dropout2d 0,1 (nhánh Clay)                                       |
 | EMA trọng số                      | Không                                                           | Có, decay 0,998 kèm warmup                                                             |
 | Gradient clipping                 | Không                                                           | max_norm = 1,0                                                                         |
 | Gradient checkpointing            | Không                                                           | Không (nhánh Clay chạy trong torch.no_grad())                                          |
-| Epoch tối đa (gđ 1 / gđ 2)        | 40 / 25                                                         | 8 / 6                                                                                  |
-| Early stopping patience           | 12                                                              | Tắt (chạy hết lịch cosine)                                                             |
+| Epoch tối đa (gđ 1 / gđ 2)        | 15 / 15                                                         | 8 / 6                                                                                  |
+| Early stopping patience           | 5                                                               | Tắt (chạy hết lịch cosine)                                                             |
 | Độ đo chọn checkpoint             | val event IoU (gđ 1) / val source-event IoU (gđ 2)              | val_score = trung bình của source-mean IoU và event-mean IoU, trên trọng số EMA        |
 | Tăng cường dữ liệu                | lật ngang/dọc, xoay 90°, nhiễu độ phân giải, độ sáng (Chương 3) | lật ngang/dọc, xoay 90°, độ sáng (Chương 3)                                            |
 | Seed                              | 42                                                              | 42                                                                                     |
@@ -113,7 +113,10 @@ Tập validation được dùng để chọn checkpoint, ngưỡng và siêu tha
 
 *Bảng 4.2. Tóm tắt giai đoạn 1.*
 
-[TABLE]
+| Mô hình              | Số epoch đã chạy | Epoch tốt nhất | Độ đo val tốt nhất                                     | Lý do dừng      |
+|----------------------|------------------|----------------|--------------------------------------------------------|-----------------|
+| ResNet34-UNet        | 9 / 15           | 4              | event IoU = 0,6620 (global IoU 0,6737)                 | Early stopping  |
+| ClayV1.5 UNet Hybrid | 8 / 8            | 1              | val_score = 0,6929 (event IoU 0,6856; global IoU 0,7002) | Hết lịch cosine |
 
 **ClayV1.5 UNet Hybrid** đạt val_score cao nhất ngay ở epoch 1, khi encoder CNN còn đóng băng và chỉ decoder cùng khối ghép được học. Từ epoch 2, train loss giảm đều (0,426 xuống 0,199) nhưng val loss tăng (0,374 lên 0,451): mô hình học nhanh các sự kiện trong tập train FloodPlanet, vốn chỉ có 13 nhóm.
 
@@ -121,10 +124,10 @@ Tập validation được dùng để chọn checkpoint, ngưỡng và siêu tha
 
 *Bảng 4.3. Tóm tắt giai đoạn 2.*
 
-| Mô hình              | Số epoch đã chạy | Epoch tốt nhất | Độ đo val tốt nhất        | Lý do dừng      |
+| Mô hình              | Số epoch đã chạy | Epoch tốt nhất | Độ đo val tốt nhất                                     | Lý do dừng      |
 |----------------|------------|----------|--------------------|---------------|
-| ResNet34-UNet        | 17 / 25          | 5              | source-event IoU = 0,7107 | Early stopping  |
-| ClayV1.5 UNet Hybrid | 6 / 6            | 4              | val_score ≈ 0,7670        | Hết lịch cosine |
+| ResNet34-UNet        | 15 / 15          | 15             | source-event IoU = 0,7105                              | Hết 15 epoch    |
+| ClayV1.5 UNet Hybrid | 6 / 6            | 4              | val_score = 0,7634 (source-mean IoU 0,7636; event IoU 0,7632) | Hết lịch cosine |
 
 **ResNet34-UNet** đạt val source-event IoU cao nhất ở epoch 5 (0,7107; tương ứng val event IoU 0,7849 và val global IoU 0,7374), sau đó dừng sớm ở epoch 17 sau 12 epoch không cải thiện (Hình 4.3, Hình 4.4).
 
@@ -140,13 +143,13 @@ Tập validation được dùng để chọn checkpoint, ngưỡng và siêu tha
 
 Ở epoch 4, mô hình đạt:
 
--   val event-mean IoU 0,7649
+-   val event-mean IoU 0,7632
 
--   val source-mean IoU 0,7690
+-   val source-mean IoU 0,7636
 
--   val global IoU 0,7316
+-   val global IoU 0,7313
 
--   val_score \~ 0,7670.
+-   val_score = 0,7634.
 
 Các đường val tăng đều đến epoch 4 rồi đi ngang, val loss giữ quanh 0,34 (Hình 4.5, Hình 4.6).
 
@@ -186,21 +189,21 @@ Hai mô hình dùng tiêu chí quét ngưỡng khác nhau (Mục 4.3.2), nên k�
 
 | Ngưỡng          | FloodPlanet | RiverScope | UrbanFlood | TB đều 3 nguồn |
 |-----------------|-------------|------------|------------|----------------|
-| 0,20            | 0,6982      | 0,8694     | 0,6958     | 0,7545         |
-| 0,25            | **0,6996**  | **0,8697** | 0,7094     | 0,7595         |
-| 0,30            | 0,6995      | 0,8695     | 0,7201     | 0,7630         |
-| 0,35            | 0,6987      | 0,8690     | 0,7284     | 0,7654         |
-| 0,40            | 0,6974      | 0,8683     | 0,7357     | 0,7671         |
-| 0,45            | 0,6954      | 0,8675     | 0,7423     | 0,7684         |
-| **0,50 (chọn)** | 0,6929      | 0,8665     | 0,7476     | **0,7690**     |
-| 0,55            | 0,6899      | 0,8652     | 0,7517     | 0,7689         |
-| 0,60            | 0,6861      | 0,8636     | 0,7546     | 0,7681         |
-| 0,65            | 0,6816      | 0,8615     | 0,7564     | 0,7665         |
-| 0,70            | 0,6761      | 0,8588     | **0,7568** | 0,7639         |
-| 0,75            | 0,6694      | 0,8548     | 0,7555     | 0,7599         |
-| 0,80            | 0,6603      | 0,8489     | 0,7518     | 0,7537         |
+| 0,20            | 0,7024      | **0,8695** | 0,6858     | 0,7526         |
+| 0,25            | **0,7035**  | 0,8694     | 0,6981     | 0,7570         |
+| 0,30            | 0,7033      | 0,8686     | 0,7077     | 0,7599         |
+| 0,35            | 0,7026      | 0,8674     | 0,7152     | 0,7617         |
+| 0,40            | 0,7012      | 0,8660     | 0,7218     | 0,7630         |
+| 0,45            | 0,6991      | 0,8642     | 0,7276     | **0,7636**     |
+| **0,50 (chọn)** | 0,6964      | 0,8620     | 0,7324     | **0,7636**     |
+| 0,55            | 0,6932      | 0,8592     | 0,7360     | 0,7628         |
+| 0,60            | 0,6895      | 0,8558     | 0,7385     | 0,7613         |
+| 0,65            | 0,6852      | 0,8515     | 0,7400     | 0,7589         |
+| 0,70            | 0,6799      | 0,8462     | **0,7403** | 0,7555         |
+| 0,75            | 0,6730      | 0,8397     | 0,7396     | 0,7508         |
+| 0,80            | 0,6635      | 0,8314     | 0,7369     | 0,7439         |
 
-Ở giai đoạn 1, quét ngưỡng trên val FloodPlanet của ClayV1.5 UNet Hybrid chọn **0,45** (IoU 0,7002, so với 0,7000 ở 0,50).
+Ở giai đoạn 1, quét ngưỡng trên val FloodPlanet của ClayV1.5 UNet Hybrid chọn **0,45** (IoU 0,7004, so với 0,7002 ở 0,50).
 
 ![Hình 4.7. Độ đo validation theo ngưỡng của hai mô hình ở giai đoạn 2: (a) ResNet34-UNet, global IoU gộp 3 nguồn; (b) ClayV1.5 UNet Hybrid, IoU trung bình đều 3 nguồn.](../images/chuong-4/hinh-4-7.png)
 
@@ -222,16 +225,16 @@ Một số nhận xét:
 
 | Mô hình              | Ngưỡng | Global IoU | F1         | Precision  | Recall     | Event-mean IoU |
 |---------------|----------|----------|---------|-----------|---------|-----------|
-| ResNet34-UNet        | 0,40   | **0,6668** | **0,8001** | **0,8464** | 0,7586     | **0,6661**     |
-| ClayV1.5 UNet Hybrid | 0,45   | 0,6260     | 0,7700     | 0,7027     | **0,8516** | 0,6307         |
+| ResNet34-UNet        | 0,50   | 0,5979     | 0,7483     | 0,6711     | **0,8456** | 0,6128         |
+| ClayV1.5 UNet Hybrid | 0,50   | **0,6374** | **0,7786** | **0,7293** | 0,8349     | **0,6413**     |
 
 *Bảng 4.7. IoU theo từng sự kiện của tập test FloodPlanet sau giai đoạn 1.*
 
 | Sự kiện    | ResNet34-UNet | ClayV1.5 UNet Hybrid |
 |------------|---------------|----------------------|
-| Bangladesh | **0,6306**    | 0,6083               |
-| Colombia   | 0,6886        | **0,6926**           |
-| Somalia    | **0,6791**    | 0,5911               |
+| Bangladesh | 0,5237        | **0,6082**           |
+| Colombia   | **0,7445**    | 0,6928               |
+| Somalia    | 0,5702        | **0,5914**           |
 
 Ở giai đoạn 1, ResNet34-UNet tốt hơn rõ: global IoU 0,6668 so với 0,6260 (chênh 4,08 điểm phần trăm). ClayV1.5 UNet Hybrid có recall cao (0,8516) nhưng precision thấp (0,7027), tức báo nhầm nước nhiều hơn bỏ sót. Khoảng cách lớn nhất nằm ở Somalia (0,5911 so với 0,6791). Global IoU gộp số đếm ở cấp pixel, còn event-mean IoU cho mỗi sự kiện trọng số bằng nhau.
 
@@ -241,20 +244,20 @@ Một số nhận xét:
 
 | Nguồn       | Mô hình              | Ngưỡng | Global IoU | F1         | Precision  | Recall     | Event IoU  | Số nhóm |
 |-----------|----------|--------|--------|--------|---------|--------|--------|-------|
-| FloodPlanet | ResNet34-UNet        | 0,50   | **0,6752** | **0,8061** | **0,7761** | **0,8384** | **0,6759** | 3       |
-| FloodPlanet | ClayV1.5 UNet Hybrid | 0,50   | 0,6572     | 0,7931     | 0,7704     | 0,8172     | 0,6590     | 3       |
-| RiverScope  | ResNet34-UNet        | 0,50   | 0,8830     | 0,9379     | 0,9211     | **0,9553** | 0,7732     | 48      |
-| RiverScope  | ClayV1.5 UNet Hybrid | 0,50   | **0,8993** | **0,9470** | **0,9535** | 0,9405     | **0,7751** | 48      |
-| UrbanFlood  | ResNet34-UNet        | 0,50   | 0,6625     | 0,7970     | 0,7205     | **0,8916** | 0,4556     | 2       |
-| UrbanFlood  | ClayV1.5 UNet Hybrid | 0,50   | **0,7155** | **0,8341** | **0,7899** | 0,8837     | **0,4816** | 2       |
+| FloodPlanet | ResNet34-UNet        | 0,50   | **0,6772** | **0,8076** | **0,8132** | 0,8020     | **0,6814** | 3       |
+| FloodPlanet | ClayV1.5 UNet Hybrid | 0,50   | 0,6580     | 0,7937     | 0,7706     | **0,8182** | 0,6598     | 3       |
+| RiverScope  | ResNet34-UNet        | 0,50   | 0,8949     | 0,9446     | 0,9493     | 0,9399     | **0,8018** | 48      |
+| RiverScope  | ClayV1.5 UNet Hybrid | 0,50   | **0,8997** | **0,9472** | **0,9539** | **0,9406** | 0,7749     | 48      |
+| UrbanFlood  | ResNet34-UNet        | 0,50   | 0,6999     | 0,8235     | 0,7653     | **0,8911** | **0,4871** | 2       |
+| UrbanFlood  | ClayV1.5 UNet Hybrid | 0,50   | **0,7147** | **0,8336** | **0,7896** | 0,8828     | 0,4845     | 2       |
 
 *Bảng 4.9. Global IoU test với ngưỡng cố định 0,5 (để tham chiếu).*
 
 | Nguồn       | ResNet34-UNet | ClayV1.5 UNet Hybrid |
 |-------------|---------------|----------------------|
-| FloodPlanet | **0,6752**    | 0,6572               |
-| RiverScope  | 0,8830        | **0,8993**           |
-| UrbanFlood  | 0,6625        | **0,7155**           |
+| FloodPlanet | **0,6772**    | 0,6580               |
+| RiverScope  | 0,8949        | **0,8997**           |
+| UrbanFlood  | 0,6999        | **0,7147**           |
 
 Cả hai mô hình đều chọn đúng 0,50 trên tập xác thực, nên Bảng 4.9 trùng với cột global IoU của Bảng 4.8.
 
@@ -262,8 +265,8 @@ Cả hai mô hình đều chọn đúng 0,50 trên tập xác thực, nên Bản
 
 | Mô hình              | Ngưỡng               | IoU TB 3 nguồn | F1 TB 3 nguồn | Event IoU TB 3 nguồn |
 |-----------------|-----------------|-------------|------------|--------------|
-| ResNet34-UNet        | chọn trên val (0,50) | 0,7402         | 0,8470        | 0,6349               |
-| ClayV1.5 UNet Hybrid | chọn trên val (0,50) | **0,7573**     | **0,8581**    | **0,6386**           |
+| ResNet34-UNet        | chọn trên val (0,50) | 0,7573         | 0,8586        | **0,6568**           |
+| ClayV1.5 UNet Hybrid | chọn trên val (0,50) | 0,7575         | 0,8582        | 0,6397               |
 
 ![Hình 4.8. Global IoU trên tập test theo nguồn của hai mô hình (ngưỡng 0,50, không TTA).](../images/chuong-4/hinh-4-8.png)
 
@@ -299,8 +302,8 @@ $$
 |----------------------|-------------|------------|------------|------------|
 | NDWI \> 0            | 0,2888      | 0,5504     | 0,4450     | 0,4280     |
 | NDWI + Otsu          | 0,3432      | 0,7525     | 0,3568     | 0,4842     |
-| ResNet34-UNet        | **0,6752**  | 0,8830     | 0,6625     | 0,7402     |
-| ClayV1.5 UNet Hybrid | 0,6572      | **0,8993** | **0,7155** | **0,7573** |
+| ResNet34-UNet        | **0,6772**  | 0,8949     | 0,6999     | 0,7573     |
+| ClayV1.5 UNet Hybrid | 0,6580      | **0,8997** | **0,7147** | 0,7575     |
 
 Cả hai phương pháp ngưỡng chỉ số phổ đều thấp hơn rõ rệt so với mô hình học sâu. Với ngưỡng cố định NDWI \> 0, global IoU TB ba nguồn chỉ đạt 0,4280 (event IoU TB 0,2739; global F1 TB 0,5913; Boundary F1 tổng thể 0,5342). Nước lũ đục và nước nông thường có NDWI âm, nên ngưỡng 0 bỏ sót nhiều diện tích ngập: recall chỉ đạt 0,4126 trên FloodPlanet, 0,5723 trên RiverScope và 0,5079 trên UrbanFlood; riêng sự kiện urbanflood:BNA có IoU bằng 0.
 
