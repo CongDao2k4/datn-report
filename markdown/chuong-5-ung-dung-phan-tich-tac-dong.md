@@ -70,7 +70,7 @@ Khối này chạy trên một VM Oracle Cloud riêng, mỗi service một tiế
 | **Service** | **Công nghệ** | **Việc chính** |
 |---|---|---|
 | Ingestion Service | Python, FastAPI | Tải ảnh PlanetScope và bản đồ OSM theo từng AOI. Quét định kỳ để giám sát lâu dài một vùng lũ: có ảnh mới là tự tải bù |
-| Processing Service | Python, rasterio, GDAL | Ghép ảnh theo ngày (mỗi điểm lấy ảnh ít mây nhất), cắt tile 512 × 512 bản 4 kênh và bản RGB, đẩy lên R2. Xử lý cả batch GeoTIFF người dùng tải lên |
+| Processing Service | Python, rasterio | Ghép ảnh theo ngày (mỗi điểm lấy ảnh ít mây nhất), cắt tile 512 × 512 bản 4 kênh và bản RGB, đẩy lên R2. Xử lý cả batch GeoTIFF người dùng tải lên |
 | OSM Service | osmium, jq | Cắt nhà, đường theo AOI; xuất nhãn hành chính; dựng PMTiles nhà/đường cho bản đồ |
 | Routing Service | Go, GraphHopper | Tìm đường né vùng ngập cho xe, xe máy, đi bộ, xe + xuồng; quản lý mask ngập và điểm chặn đường |
 | Tile API | Go | Cổng vào của khối: nhận AOI, nhận chunk upload, đồng bộ R2, chuyển lệnh quản trị |
@@ -93,7 +93,7 @@ Khối này chạy 4 container Docker trên VM web, cộng Nginx nhận HTTPS t�
 |---|---|---|
 | Frontend | Angular 18, MapLibre | Bản đồ lũ, vùng AOI, phân tích, dự báo, bản đồ H3, đội cứu hộ, cảnh báo, quản trị |
 | API Gateway | Go | Cổng vào duy nhất từ trình duyệt. Đăng nhập, phân quyền, tạo job, phục vụ tile, gửi AOI sang flood-map-tile, gọi Routing Service |
-| Render Service | C++20, GDAL, Arrow | Dựng tile ảnh màu từ tile đã cắt; trả lớp nhà/đường của vùng |
+| Render Service | C++20, Arrow | Dựng tile ảnh màu từ tile đã cắt; trả lớp nhà/đường của vùng |
 | Worker | Go, C++ | Nhận job, chia việc GPU, vẽ xem trước, hậu xử lý mask thành kết quả, tính ô H3 |
 | Dispatcher | Go, C++ | Lập lịch gửi lô tile cho các máy GPU, nhận xác suất nước về, cache kết quả |
 
@@ -191,7 +191,7 @@ sequenceDiagram
 
 Người dùng chọn vùng, chọn một hoặc nhiều ảnh, chọn ảnh mốc (thường là ảnh trước lũ) và mô hình.
 
-- **Một ngày:** chỉ có một ảnh, sông hồ có sẵn lấy từ lớp mặt nước Overture để tách nước thường xuyên.
+- **Một ngày:** chỉ có một ảnh, sông hồ có sẵn lấy từ lớp mặt nước trên bản đồ nền để tách nước thường xuyên.
 - **Nhiều ngày:** mỗi ảnh so với ảnh mốc ra **nước mới (ngập)**, **nước đã rút**, **nước thường xuyên**; so với ảnh liền trước ra phần **lan thêm** hay **rút bớt**.
 
 
@@ -508,12 +508,10 @@ Chương 5 trình bày hệ thống gồm hai khối: flood-map-tile tải, giá
 
 1. Angular — https://angular.dev
 2. MapLibre GL JS — https://maplibre.org
-3. GDAL — https://gdal.org
-4. GraphHopper — https://www.graphhopper.com
-5. H3: Uber's Hexagonal Hierarchical Spatial Index — https://h3geo.org
-6. Cloudflare Tunnel — https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/
-7. Cloudflare R2 — https://developers.cloudflare.com/r2/
-8. Oracle MySQL HeatWave — https://www.oracle.com/mysql/
-9. OpenStreetMap, Geofabrik — https://www.openstreetmap.org, https://download.geofabrik.de
-10. Overture Maps Foundation — https://overturemaps.org
-11. Planet Labs — PlanetScope — https://www.planet.com
+3. GraphHopper — https://www.graphhopper.com
+4. H3: Uber's Hexagonal Hierarchical Spatial Index — https://h3geo.org
+5. Cloudflare Tunnel — https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/
+6. Cloudflare R2 — https://developers.cloudflare.com/r2/
+7. Oracle MySQL HeatWave — https://www.oracle.com/mysql/
+8. OpenStreetMap, Geofabrik — https://www.openstreetmap.org, https://download.geofabrik.de
+9. Planet Labs — PlanetScope — https://www.planet.com

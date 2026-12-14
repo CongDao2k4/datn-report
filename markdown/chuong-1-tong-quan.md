@@ -152,7 +152,7 @@ Bản đồ ngập tự động có giá trị trong nhiều tình huống:
 
 2.  **Huấn luyện và so sánh hai kiến trúc học sâu đại diện cho hai hướng thiết kế: U-Net với encoder ResNet34 (CNN thuần) và ClayV1.5 UNet Hybrid (kết hợp CNN với mô hình nền tảng địa không gian Clay v1.5). Từ đó chọn mô hình phù hợp nhất và đối chiếu với baseline NDWI.**
 
-3.  **Xây dựng ứng dụng web phân tích tác động ngập**. Ứng dụng dùng mô hình đã chọn để tạo bản đồ nước, rồi kết hợp DEM và dữ liệu công trình để xác định hạ tầng bị ảnh hưởng.
+3.  **Xây dựng ứng dụng web phân tích tác động ngập**. Ứng dụng dùng mô hình đã chọn để tạo bản đồ nước, rồi kết hợp dữ liệu công trình và hạ tầng giao thông để xác định hạ tầng bị ảnh hưởng.
 
 ### 1.6.2. Phạm vi
 

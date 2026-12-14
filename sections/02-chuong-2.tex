@@ -73,20 +73,20 @@ Các lớp chuẩn hóa giúp quá trình huấn luyện ổn định và hội 
 
 \begin{itemize}
 
-  \item Batch Normalization (BN) [20] chuẩn hóa mỗi kênh theo trung bình và phương sai của cả batch, rồi co giãn bằng hai tham số học được $\gamma$, $\beta$:
+  \item Batch Normalization (BN) [19] chuẩn hóa mỗi kênh theo trung bình và phương sai của cả batch, rồi co giãn bằng hai tham số học được $\gamma$, $\beta$:
   \[
   \hat{x} = \frac{x - \mu_B}{\sqrt{\sigma_B^{2} + \epsilon}}, \qquad y = \gamma \hat{x} + \beta
   \]
   BN được dùng trong encoder ResNet34 và decoder U-Net.
 
-  \item Layer Normalization (LN) [22] chuẩn hóa theo toàn bộ vector đặc trưng của mỗi token, không phụ thuộc kích thước batch. Đây là lựa chọn chuẩn trong các khối Transformer, trong đó có encoder Clay.
+  \item Layer Normalization (LN) [21] chuẩn hóa theo toàn bộ vector đặc trưng của mỗi token, không phụ thuộc kích thước batch. Đây là lựa chọn chuẩn trong các khối Transformer, trong đó có encoder Clay.
 
 \end{itemize}
 
 \subsubsection{Residual connection}
 
 Khi mạng quá sâu, gradient có thể suy giảm qua từng lớp, khiến các lớp đầu gần như không học được. 
-ResNet [19] đưa ra mạng kết nối dư (residual connection): thay vì học trực tiếp ánh xạ $H(x)$, khối mạng chỉ học phần dư $F(x)=H(x)-x$:
+ResNet [18] đưa ra mạng kết nối dư (residual connection): thay vì học trực tiếp ánh xạ $H(x)$, khối mạng chỉ học phần dư $F(x)=H(x)-x$:
 
 \[
 y=F(x)+x
@@ -117,7 +117,7 @@ Khi giảm độ phân giải qua nhiều tầng, có thể mở rộng ngữ c�
 \begin{itemize}
 
   \item Encoder (bộ mã hóa), còn gọi là backbone, giảm dần kích thước không gian và tăng số kênh để trích xuất đặc trưng ngữ nghĩa ở nhiều tỉ lệ (nhiều mức scale). 
-  Thường dùng một mạng phân loại ảnh đã được huấn luyện trước (pretrained) trên ImageNet [23].
+  Thường dùng một mạng phân loại ảnh đã được huấn luyện trước (pretrained) trên ImageNet [22].
 
   \item Decoder (bộ giải mã) khôi phục dần độ phân giải, kết hợp đặc trưng sâu (ngữ nghĩa) với đặc trưng nông (chi tiết) để tạo ra bản đồ dự đoán cùng kích thước với ảnh đầu vào.
 
@@ -135,7 +135,7 @@ Hai mô hình của dự án đều theo khung chung này, khác nhau ở việc
 
 \subsubsection{Self-attention}
 
-Transformer [14] ban đầu được thiết kế cho xử lý ngôn ngữ. Thành phần cốt lõi là self-attention. Đầu vào là một chuỗi $N$ token (vector đặc trưng) $X \in \mathbb{R}^{N \times C}$. Mỗi token được chiếu thành ba vector: query $Q$, key $K$, value $V$:
+Transformer [13] ban đầu được thiết kế cho xử lý ngôn ngữ. Thành phần cốt lõi là self-attention. Đầu vào là một chuỗi $N$ token (vector đặc trưng) $X \in \mathbb{R}^{N \times C}$. Mỗi token được chiếu thành ba vector: query $Q$, key $K$, value $V$:
 
 \[
 Q = X W_Q, \qquad K = X W_K, \qquad V = X W_V
@@ -158,7 +158,7 @@ X' = X + \mathrm{MSA}(\mathrm{LN}(X)), \qquad X'' = X' + \mathrm{FFN}(\mathrm{LN
 \subsubsection{Áp dụng cho ảnh và hạn chế}
 
 Transformer nguyên bản xử lý chuỗi token 1 chiều (từ trong câu), trong khi ảnh là dữ liệu 2 chiều. 
-Vision Transformer (ViT) [13] giải quyết khác biệt này bằng cách chia ảnh đầu vào thành các patch vuông cùng kích thước, 
+Vision Transformer (ViT) [12] giải quyết khác biệt này bằng cách chia ảnh đầu vào thành các patch vuông cùng kích thước, 
 làm phẳng (flatten) từng patch và chiếu tuyến tính (linear projection) thành một vector, coi mỗi patch như một token.
 
 Patch là một ô vuông nhỏ $P \times P$ pixel cắt ra từ ảnh, có thể hình dung như một mảnh ghép trong bức tranh xếp hình. 
@@ -231,7 +231,7 @@ L_{\mathrm{Dice}} = 1 - \frac{2 \sum_i p_i y_i + \epsilon}{\sum_i p_i + \sum_i y
 
 Trong biểu thức Dice, $\epsilon = 10^{-6}$ ổn định phép chia. Chỉ số tổng chạy qua các pixel trong batch.
 
-Dice [29] tập trung đánh giá trực tiếp vùng nước thông qua tỉ lệ giữa phần giao và tổng diện tích hai vùng dự đoán, nên ít bị ảnh hưởng bởi số lượng lớn pixel nền. 
+Dice [28] tập trung đánh giá trực tiếp vùng nước thông qua tỉ lệ giữa phần giao và tổng diện tích hai vùng dự đoán, nên ít bị ảnh hưởng bởi số lượng lớn pixel nền. 
 Hàm này cũng gần với độ đo IoU dùng để đánh giá. 
 Nhược điểm là gradient có thể dao động mạnh khi vùng nước rất nhỏ.
 
@@ -275,7 +275,7 @@ Gradient descent thuần có hai vấn đề. Nó dao động khi bề mặt hà
 
 \subsubsection{Adam}
 
-Adam [30] kết hợp hai cải tiến trên. Gọi $g_{t}$ là gradient tại bước $t$. Thành phần momentum $m_{t}$ là trung bình trượt của $g_{t}$, giúp làm trơn hướng đi và giảm dao động trong ``khe hẹp''. Thành phần $v_{t}$ (như trong RMSProp) là trung bình trượt của $g_{t}^{2}$, dùng để chia bước cập nhật, nhờ đó mỗi tham số có learning rate hiệu dụng riêng. Hai moment được hiệu chỉnh độ lệch trước khi cập nhật trọng số:
+Adam [29] kết hợp hai cải tiến trên. Gọi $g_{t}$ là gradient tại bước $t$. Thành phần momentum $m_{t}$ là trung bình trượt của $g_{t}$, giúp làm trơn hướng đi và giảm dao động trong ``khe hẹp''. Thành phần $v_{t}$ (như trong RMSProp) là trung bình trượt của $g_{t}^{2}$, dùng để chia bước cập nhật, nhờ đó mỗi tham số có learning rate hiệu dụng riêng. Hai moment được hiệu chỉnh độ lệch trước khi cập nhật trọng số:
 
 \[
 \begin{aligned}
@@ -288,7 +288,7 @@ Các giá trị mặc định thường dùng (và được dùng trong đồ á
 
 \subsubsection{AdamW}
 
-Cả hai mô hình trong đồ án dùng AdamW [31] thay vì Adam nguyên bản. Sự khác biệt nằm ở weight decay, một kỹ thuật chống quá khớp bằng cách kéo trọng số về gần 0.
+Cả hai mô hình trong đồ án dùng AdamW [30] thay vì Adam nguyên bản. Sự khác biệt nằm ở weight decay, một kỹ thuật chống quá khớp bằng cách kéo trọng số về gần 0.
 
 Với Adam thông thường, weight decay được cài như một phần của gradient ($g_{t}\leftarrow g_{t}+\lambda \theta $). Khi đó nó cũng bị chia cho $\sqrt{\hat{v}_{t}}$, nên tham số có gradient lớn lại bị phạt ít hơn, và hiệu quả regularization không đồng đều. AdamW tách rời (decouple) weight decay khỏi gradient và áp dụng trực tiếp lên trọng số:
 
@@ -313,7 +313,7 @@ Learning rate quá lớn dễ gây dao động hoặc phân kỳ, quá nhỏ th�
 
   \item ResNet34-UNet dùng ReduceLROnPlateau: giảm learning rate khi độ đo trên tập validation không cải thiện sau một số epoch.
 
-  \item Clay UNet Hybrid dùng lịch warmup kết hợp cosine annealing [32]: $\eta(s) = \eta_{\max} f(s)$, với $s$ là chỉ số bước cập nhật, $S_{w}$ là số bước warmup, $S$ là tổng số bước và learning rate cuối $\eta_{\min} = 0{,}01\, \eta_{\max}$.
+  \item Clay UNet Hybrid dùng lịch warmup kết hợp cosine annealing [31]: $\eta(s) = \eta_{\max} f(s)$, với $s$ là chỉ số bước cập nhật, $S_{w}$ là số bước warmup, $S$ là tổng số bước và learning rate cuối $\eta_{\min} = 0{,}01\, \eta_{\max}$.
 
 \end{itemize}
 
@@ -419,11 +419,22 @@ chỉ xét các pixel nằm trong dải 2 pixel quanh đường biên của grou
 Dải biên được tìm bằng phép giãn nở trừ phép co (dilation $-$ erosion), cài đặt bằng max-pooling.
 
 
+\subsection{Tăng cường dữ liệu khi suy luận (Test-Time Augmentation)}
+\label{sec:c2-tta}
+
+Trong quá trình huấn luyện, mô hình phân đoạn ảnh vệ tinh được tăng cường dữ liệu (data augmentation) bằng các phép biến đổi hình học như lật và xoay (trình bày chi tiết ở mục~\ref{sec:c3-augment}) nhằm học đặc trưng bất biến với hướng chụp thẳng đứng. Test-Time Augmentation (TTA) mở rộng ý tưởng này sang giai đoạn kiểm tra và suy luận: thay vì chỉ dự đoán một lần trên ảnh gốc $X$, mô hình dự đoán trên $K$ biến thể hình học $T_k(X)$, áp dụng phép biến đổi nghịch đảo $T_k^{-1}$ để đưa bản đồ đầu ra về đúng hệ tọa độ ban đầu, rồi lấy trung bình:
+
+\[
+\hat{Z}_{\mathrm{TTA}}(X) = \frac{1}{K}\sum_{k=1}^{K} T_k^{-1}\!\left(f_\theta\bigl(T_k(X)\bigr)\right)
+\]
+
+Trong đồ án, TTA sử dụng $K = 4$ phép biến đổi gồm ảnh gốc, lật ngang, lật dọc và lật đồng thời cả hai chiều (xoay $180^\circ$); các bản đồ logit $f_\theta(\cdot)$ được lấy trung bình trước khi qua hàm sigmoid và so với ngưỡng $\tau$. Cách làm này hoạt động như một dạng tổ hợp mô hình (ensemble) nhẹ mà không cần huấn luyện thêm trọng số, giúp giảm dao động dự đoán tại các vùng khó như đường bờ nước hẹp, nước đục và bóng đổ đô thị, đồng thời kiểm chứng hiệu quả bất biến hình học thu được từ quá trình tăng cường dữ liệu khi huấn luyện. Nhược điểm của TTA là thời gian suy luận tăng tỉ lệ thuận với $K$ (gấp 4 lần).
+
 \subsection{Phương pháp xác định vùng nước bằng Ngưỡng chỉ số NDWI}
 \label{sec:c2-ndwi}
 
 Nhằm định lượng mức cải thiện của các mô hình học sâu, cần một mô hình cơ sở không học từ dữ liệu. 
-Đồ án dùng chỉ số NDWI [41], tính được trực tiếp từ hai kênh Green và NIR của dữ liệu:
+Đồ án dùng chỉ số NDWI [37], tính được trực tiếp từ hai kênh Green và NIR của dữ liệu:
 
 \[
 \mathrm{NDWI} = \frac{\rho_{\mathrm{Green}} - \rho_{\mathrm{NIR}}}{\rho_{\mathrm{Green}} + \rho_{\mathrm{NIR}}} \in [-1, 1]
@@ -435,7 +446,7 @@ Hai cách chọn ngưỡng được thử:
 
   \item Ngưỡng cố định $\mathrm{NDWI} > 0$, theo đúng đề xuất gốc.
 
-  \item Ngưỡng Otsu [42]: tự động tìm ngưỡng $t$ chia histogram NDWI thành hai lớp, sao cho phương sai giữa hai lớp lớn nhất:
+  \item Ngưỡng Otsu [38]: tự động tìm ngưỡng $t$ chia histogram NDWI thành hai lớp, sao cho phương sai giữa hai lớp lớn nhất:
   \[
   t^{\ast} = \arg\max_{t}\; \omega_0(t)\, \omega_1(t)\, \left[\mu_0(t) - \mu_1(t)\right]^2
   \]
@@ -481,7 +492,7 @@ Ghép chúng vào decoder giúp mask đầu ra có đường bờ nước sắc 
 \subsubsection{Encoder ResNet34}
 \label{sec:c2-resnet-encoder}
 
-Đồ án dùng U-Net trong thư viện segmentation-models-pytorch (smp) [24] trên nền PyTorch [25], với encoder là ResNet34 đã huấn luyện trước trên ImageNet. 
+Đồ án dùng U-Net trong thư viện segmentation-models-pytorch (smp) [23] trên nền PyTorch [24], với encoder là ResNet34 đã huấn luyện trước trên ImageNet. 
 ResNet34 gồm một lớp tích chập 7$\times$7 stride 2, một max pooling, và bốn tầng (stage) BasicBlock:
 
 {
@@ -545,7 +556,7 @@ Mục này lần lượt trình bày mô hình Clay (mục~\ref{sec:c2-clay}), k
 \label{sec:c2-clay}
 
 Clay là một mô hình nền tảng địa không gian (\textit{Geospatial Foundation Model}) sử dụng kiến trúc Vision Transformer cỡ lớn (ViT-Large), 
-được huấn luyện tự giám sát trên khoảng 70 triệu ảnh chip vệ tinh đa cảm biến và phát hành mã nguồn mở theo giấy phép Apache-2.0 [15]. 
+được huấn luyện tự giám sát trên khoảng 70 triệu ảnh chip vệ tinh đa cảm biến và phát hành mã nguồn mở theo giấy phép Apache-2.0 [14]. 
 Khác với ResNet34 được tiền huấn luyện trên ảnh RGB tự nhiên (ImageNet), Clay được huấn luyện trực tiếp trên ảnh đa phổ nên sở hữu sẵn đặc trưng và cấu trúc không gian của bề mặt Trái Đất. 
 Cấu hình Encoder Clay được tóm tắt trong Bảng 2.3.
 
@@ -652,7 +663,7 @@ Nối ba lượt theo chiều kênh được $Z = [z_8;\, z_{16};\, z_{24}]$ kí
 
 \paragraph{Nén bản đồ ngữ cảnh}
 
-Bản đồ $Z$ được nén về 256 kênh bằng khối \texttt{clay\_proj}:
+Bản đồ $Z$ được nén về 256 kênh bằng khối clay\_proj:
 
 \[
 \mathrm{ctx} = \mathrm{GELU}\!\left(\mathrm{BN}\!\left(W_p * Z\right)\right), \qquad W_p \in \mathbb{R}^{256 \times 3072 \times 1 \times 1}
@@ -662,10 +673,10 @@ Lớp BatchNorm đưa đặc trưng ViT về thang đo ổn định trước khi
 
 \paragraph{Điều chuẩn nhánh ngữ cảnh}
 
-Dropout [33] là kỹ thuật chống quá khớp bằng cách tắt ngẫu nhiên một phần nơ-ron khi huấn luyện. Ở đây, hai dạng dropout được áp liên tiếp lên ctx:
+Dropout [32] là kỹ thuật chống quá khớp bằng cách tắt ngẫu nhiên một phần nơ-ron khi huấn luyện. Ở đây, hai dạng dropout được áp liên tiếp lên ctx:
 
 \begin{itemize}
-  \item Dropout theo kênh (\texttt{Dropout2d} [27], $p_c = 0{,}1$): mỗi kênh ngữ cảnh bị tắt toàn bộ với xác suất 0,1, nên mô hình không dựa vào một vài kênh riêng lẻ.
+  \item Dropout theo kênh (Dropout2d [26], $p_c = 0{,}1$): mỗi kênh ngữ cảnh bị tắt toàn bộ với xác suất 0,1, nên mô hình không dựa vào một vài kênh riêng lẻ.
   \item Context dropout theo mẫu ($p_s = 0{,}3$): với mỗi mẫu $i$ trong batch, rút $m_i \sim \mathrm{Bernoulli}(1-p_s)$ và đặt
   \[
   \mathrm{ctx}_i \leftarrow \frac{m_i}{1 - p_s}\,\mathrm{ctx}_i
@@ -698,7 +709,7 @@ Ngữ cảnh chỉ được ghép vào ba tầng sâu (1/8, 1/16, 1/32). Lý do 
 
 \paragraph{Khởi tạo zero}
 
-Ở bước huấn luyện đầu tiên, lớp $\mathrm{Conv}_{1\times 1}^{\mathrm{zero}}$ cho đầu ra bằng 0, nên $f' = f$ và mô hình lai trùng khớp với ResNet34-UNet. Nhánh Clay vì vậy không làm hỏng đặc trưng ImageNet đã học. Gradient theo trọng số của lớp này vẫn khác 0, nên từ các bước sau, mức đóng góp của ngữ cảnh tăng dần khi quá trình tối ưu thấy ngữ cảnh giúp giảm mất mát. Kỹ thuật này tương tự ``zero convolution'' trong ControlNet [28].
+Ở bước huấn luyện đầu tiên, lớp $\mathrm{Conv}_{1\times 1}^{\mathrm{zero}}$ cho đầu ra bằng 0, nên $f' = f$ và mô hình lai trùng khớp với ResNet34-UNet. Nhánh Clay vì vậy không làm hỏng đặc trưng ImageNet đã học. Gradient theo trọng số của lớp này vẫn khác 0, nên từ các bước sau, mức đóng góp của ngữ cảnh tăng dần khi quá trình tối ưu thấy ngữ cảnh giúp giảm mất mát. Kỹ thuật này tương tự ``zero convolution'' trong ControlNet [27].
 
 \paragraph{Decoder}
 
@@ -727,7 +738,7 @@ Bảng 2.4 tổng hợp các ưu điểm và nhược điểm chính của mô h
   \textbf{Bảo toàn chi tiết đường biên:} giữ nguyên cấu trúc skip connection tầng nông (1/2, 1/4) của U-Net nên ranh giới vùng nước vẫn sắc nét. & \textbf{Chi phí suy luận và huấn luyện cao:} dù đóng băng, encoder 311,44 triệu tham số vẫn phải chạy lan truyền thuận đầy đủ, làm tăng đáng kể VRAM và thời gian suy luận. \\ \hline
   \textbf{Khởi tạo an toàn:} cơ chế $\mathrm{Conv}_{1\times 1}^{\mathrm{zero}}$ đảm bảo mô hình khởi đầu tương đương ResNet34-UNet thuần, chỉ tiếp nhận ngữ cảnh Clay khi giúp giảm mất mát. & \textbf{Ngữ cảnh bị giới hạn theo ô:} mỗi ô $256 \times 256$ được Clay xử lý độc lập, nên dễ tạo bất liên tục tại đường nối giữa các ô. \\ \hline
   \textbf{Khái quát hóa tốt hơn:} tri thức tiền huấn luyện từ \textasciitilde{}70 triệu ảnh vệ tinh giúp cải thiện khả năng nhận diện trên các sự kiện ngập lụt hoặc khu vực địa lý mới (đặc biệt vùng đô thị). & \textbf{Không dùng siêu dữ liệu thời gian và vị trí:} truyền 0 cho 8 chiều thời gian/tọa độ để tránh học thuộc địa điểm sự kiện, nhưng bỏ qua một phần thông tin mà Clay được pretrain để khai thác. \\ \hline
-  \textbf{Ít tham số học thêm:} chỉ thêm 6,29 triệu tham số huấn luyện so với ResNet34-UNet; checkpoint nhỏ gọn (\textasciitilde{}31 triệu tham số). & \textbf{Lệch miền do chuẩn hóa và đóng băng hoàn toàn:} Clay nhận cùng tensor z-score theo nguồn với CNN (khác chuẩn hóa lúc pretrain và khác ảnh 8-bit giãn màu của FloodPlanet). Việc đóng băng toàn bộ Clay (do mở 2 khối cuối ở phiên bản v1 gây overfit nhanh) khiến phần thích nghi miền dồn hết vào \texttt{clay\_proj} và FuseBlock. \\ \hline
+  \textbf{Ít tham số học thêm:} chỉ thêm 6,29 triệu tham số huấn luyện so với ResNet34-UNet; checkpoint nhỏ gọn (\textasciitilde{}31 triệu tham số). & \textbf{Lệch miền do chuẩn hóa và đóng băng hoàn toàn:} Clay nhận cùng tensor z-score theo nguồn với CNN (khác chuẩn hóa lúc pretrain và khác ảnh 8-bit giãn màu của FloodPlanet). Việc đóng băng toàn bộ Clay (do mở 2 khối cuối ở phiên bản v1 gây overfit nhanh) khiến phần thích nghi miền dồn hết vào clay\_proj và FuseBlock. \\ \hline
 \end{longtable}
 }
 
@@ -750,7 +761,7 @@ Bảng 2.4 tổng hợp các ưu điểm và nhược điểm chính của mô h
   \endlastfoot
   Loại encoder & CNN & CNN (ResNet34) + ngữ cảnh Clay \\ \hline
   Pretrain & ImageNet-1k & ImageNet-1k (nhánh CNN) + Clay (\textasciitilde{}70 triệu ảnh vệ tinh) \\ \hline
-  Số tham số & \textasciitilde{}24,44M & 342,18M (\textasciitilde{}30,73M huấn luyện; 311,44M Clay đóng băng) \\ \hline
+  Số tham số & 24,44 triệu & 342,18 triệu (30,73 triệu huấn luyện; 311,44 triệu Clay đóng băng) \\ \hline
   Decoder & U-Net (skip connection) & U-Net (skip connection) \\ \hline
   Độ phân giải dự đoán & 1/1 (đầy đủ) & 1/1 (đầy đủ, qua decoder U-Net không đổi) \\ \hline
   Ngữ cảnh & Cục bộ (hạn chế) & Rộng trong phạm vi ô $256 \times 256$ px (\textasciitilde{}768 m $\times$ 768 m, từ Clay) \\ \hline
@@ -765,4 +776,4 @@ Hai mô hình được chọn để trả lời một câu hỏi thực tế: v�
 
 \subsection{Kết luận chương 2}
 
-Chương này đã trình bày cơ sở lý thuyết cho bài toán phân đoạn vùng ngập, gồm các thành phần cơ bản của mạng tích chập, kiến trúc encoder--decoder và cơ chế self-attention của Transformer; các kiến thức về huấn luyện gồm học chuyển giao và chiến lược tinh chỉnh, hàm mất mát, thuật toán tối ưu cùng lịch learning rate; cùng các độ đo đánh giá. Cuối chương trình bày phương pháp ngưỡng NDWI dùng làm baseline và hai mô hình được sử dụng là ResNet34-UNet và Clay UNet Hybrid. Chương tiếp theo sẽ trình bày dữ liệu và quy trình tiền xử lý.
+Chương này đã trình bày cơ sở lý thuyết cho bài toán phân đoạn vùng ngập, gồm các thành phần cơ bản của mạng tích chập, kiến trúc encoder--decoder và cơ chế self-attention của Transformer; các kiến thức về huấn luyện gồm học chuyển giao và chiến lược tinh chỉnh, hàm mất mát, thuật toán tối ưu cùng lịch learning rate; cùng các độ đo đánh giá và kỹ thuật suy luận TTA. Cuối chương trình bày phương pháp ngưỡng NDWI dùng làm baseline và hai mô hình được sử dụng là ResNet34-UNet và Clay UNet Hybrid. Chương tiếp theo sẽ trình bày dữ liệu và quy trình tiền xử lý.
