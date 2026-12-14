@@ -97,12 +97,8 @@ tlmgr install latexmk babel-vietnamese vntex tex-gyre pgf colortbl xcolor enumit
 | Chương / Phần | LaTeX (`sections/`) | Markdown (`markdown/`) |
 |---|---|---|
 | Hai trang bìa (bìa ngoài có gáy + bìa phụ) | [00-phan-mo-dau/01-bia.tex](sections/00-phan-mo-dau/01-bia.tex) | — |
-| Lời cảm ơn | [00-phan-mo-dau/02-loi-cam-on.tex](sections/00-phan-mo-dau/02-loi-cam-on.tex) | — |
-| Nhận xét (phản biện & hướng dẫn) | [00-phan-mo-dau/03-nhan-xet.tex](sections/00-phan-mo-dau/03-nhan-xet.tex) | — |
-| Mục lục & Danh mục bảng biểu | [00-phan-mo-dau/04-muc-luc.tex](sections/00-phan-mo-dau/04-muc-luc.tex) | — |
-| Danh mục hình vẽ | [00-phan-mo-dau/05-danh-muc-hinh-ve.tex](sections/00-phan-mo-dau/05-danh-muc-hinh-ve.tex) | — |
-| Danh mục từ viết tắt | [00-phan-mo-dau/06-tu-viet-tat.tex](sections/00-phan-mo-dau/06-tu-viet-tat.tex) | — |
-| Lời nói đầu | [00-phan-mo-dau/07-loi-noi-dau.tex](sections/00-phan-mo-dau/07-loi-noi-dau.tex) | — |
+| Lời cảm ơn, Nhận xét, Mục lục & các Danh mục | [00-phan-mo-dau/02-mo-dau-va-danh-muc.tex](sections/00-phan-mo-dau/02-mo-dau-va-danh-muc.tex) | — |
+| Lời nói đầu | [00-phan-mo-dau/03-loi-noi-dau.tex](sections/00-phan-mo-dau/03-loi-noi-dau.tex) | — |
 | Chương 1: Tổng quan | [01-chuong-1.tex](sections/01-chuong-1.tex) | [chuong-1-tong-quan.md](markdown/chuong-1-tong-quan.md) |
 | Chương 2: Cơ sở lý thuyết | [02-chuong-2.tex](sections/02-chuong-2.tex) | [chuong-2-co-so-ly-thuyet.md](markdown/chuong-2-co-so-ly-thuyet.md) |
 | Chương 3: Dữ liệu và tiền xử lý | [03-chuong-3.tex](sections/03-chuong-3.tex) | [chuong-3-du-lieu-va-tien-xu-ly.md](markdown/chuong-3-du-lieu-va-tien-xu-ly.md) |
@@ -125,12 +121,8 @@ datn-report/
 ├── sections/                           # Các file LaTeX con
 │   ├── 00-phan-mo-dau/                 # Bìa & phần mở đầu (số trang La Mã i, ii, iii, iv...)
 │   │   ├── 01-bia.tex                  # Bìa ngoài có gáy + Bìa phụ viền đôi
-│   │   ├── 02-loi-cam-on.tex           # Lời cảm ơn
-│   │   ├── 03-nhan-xet.tex             # Nhận xét phản biện & giảng viên hướng dẫn
-│   │   ├── 04-muc-luc.tex              # Mục lục & Danh mục bảng biểu
-│   │   ├── 05-danh-muc-hinh-ve.tex     # Danh mục hình vẽ
-│   │   ├── 06-tu-viet-tat.tex          # Danh mục từ viết tắt
-│   │   └── 07-loi-noi-dau.tex          # Lời nói đầu
+│   │   ├── 02-mo-dau-va-danh-muc.tex   # Lời cảm ơn, Nhận xét, Mục lục, Danh mục bảng biểu/hình vẽ/từ viết tắt
+│   │   └── 03-loi-noi-dau.tex          # Lời nói đầu
 │   ├── 01-chuong-1.tex                 # Nội dung chính (số trang Ả Rập từ 1)
 │   ├── 02-chuong-2.tex
 │   ├── 03-chuong-3.tex
