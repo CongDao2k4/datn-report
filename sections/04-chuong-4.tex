@@ -9,7 +9,7 @@ Chương này trình bày môi trường thử nghiệm, cài đặt tham số v
   \item Huấn luyện và đánh giá mô hình: GPU NVIDIA T4 16 GB cho ResNet34-UNet và NVIDIA L4 24 GB cho Clay UNet Hybrid.
   \item Thư viện: PyTorch, segmentation-models-pytorch (kiến trúc U-Net, encoder ResNet34), rasterio và geoai-py (đọc ảnh, cắt tile GeoTIFF).
   \item Phương pháp ngưỡng NDWI chạy trên CPU, không cần GPU.
-  \item Dữ liệu kiểm tra: 847 tile của ba nguồn (FloodPlanet 423, RiverScope 235, UrbanFlood 189), thuộc các sự kiện và đoạn sông không xuất hiện trong tập train (mục 3.3.2).
+  \item Dữ liệu kiểm tra: 847 tile của ba nguồn (FloodPlanet 423, RiverScope 235, UrbanFlood 189), thuộc các sự kiện và đoạn sông không xuất hiện trong tập train (mục~\ref{sec:c3-split}).
 
 \end{itemize}
 
@@ -192,7 +192,7 @@ Clay UNet Hybrid chạy hết lịch 6 epoch với learning rate đỉnh $1{,}5 
 
 \subsection{Phương pháp đánh giá}
 
-Tile của tập validation và test được cắt chồng lấn với stride 256 (mục 3.3.3), nên nếu tính độ đo trên toàn tile, mỗi pixel ở giữa ảnh bị đếm tới bốn lần. Vì vậy, với mỗi tile chỉ vùng lõi $256 \times 256$ ở giữa được tính độ đo (bỏ lề 128 pixel mỗi phía); các tile ở mép ảnh giữ cả phần lề phía mép đó (Hình 4.6).
+Tile của tập validation và test được cắt chồng lấn với stride 256 (mục~\ref{sec:c3-tiling}), nên nếu tính độ đo trên toàn tile, mỗi pixel ở giữa ảnh bị đếm tới bốn lần. Vì vậy, với mỗi tile chỉ vùng lõi $256 \times 256$ ở giữa được tính độ đo (bỏ lề 128 pixel mỗi phía); các tile ở mép ảnh giữ cả phần lề phía mép đó (Hình 4.6).
 
 \begin{figure}[H]
   \centering
@@ -510,7 +510,7 @@ Tổng quy mô hai mô hình khoảng 367 triệu tham số, nhánh Clay chỉ c
 
 \subsection{Ứng dụng thực tế của mô hình}
 
-Để thử nghiệm mô hình trên dữ liệu thực, đồ án xây dựng một ứng dụng web phân tích ngập lụt từ ảnh PlanetScope. Ứng dụng dùng Clay UNet Hybrid làm mô hình mặc định và ResNet34-UNet làm mô hình dự phòng; suy luận chạy trên máy chủ GPU, ảnh được cắt tile $512 \times 512$ giống hệt quy trình ở mục 3.3.3. Mục này trình bày ba tính năng chính của ứng dụng.
+Để thử nghiệm mô hình trên dữ liệu thực, đồ án xây dựng một ứng dụng web phân tích ngập lụt từ ảnh PlanetScope. Ứng dụng dùng Clay UNet Hybrid làm mô hình mặc định và ResNet34-UNet làm mô hình dự phòng; suy luận chạy trên máy chủ GPU, ảnh được cắt tile $512 \times 512$ giống hệt quy trình ở mục~\ref{sec:c3-tiling}. Mục này trình bày ba tính năng chính của ứng dụng.
 
 % TODO: Chèn hình tổng quan giao diện ứng dụng.
 
