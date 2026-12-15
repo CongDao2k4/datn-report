@@ -10,8 +10,8 @@ Tập validation chỉ dùng để chọn checkpoint tốt nhất (mục~\ref{se
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\textwidth]{images/chuong-4/hinh-4-6.png}
-  \docfigcaption{Hình 3.1. Độ đo validation theo ngưỡng của hai mô hình ở giai đoạn 2.}
+  \includegraphics[width=\textwidth]{images/chuong-3/hinh-3-1.png}
+  \docfigcaption{Hình 3.1. Độ đo validation theo ngưỡng giai đoạn 2.}
 \end{figure}
 
 Đường độ đo của cả hai mô hình đều khá phẳng quanh đỉnh. ResNet34-UNet đạt đỉnh 0,7105 tại $\tau = 0{,}50$ và chỉ dao động 0,0061 trong khoảng 0,30--0,60. Clay UNet Hybrid đạt đỉnh 0,7636 tại cả 0,45 và 0,50, chênh lệch chỉ 0,0023 trong khoảng 0,40--0,60. Vì ngưỡng tối ưu của từng nguồn khá khác nhau (FloodPlanet 0,25; RiverScope 0,20; UrbanFlood 0,70 do dễ báo nhầm trong khu dân cư), đồ án chọn chung mốc $\tau = 0{,}50$ để so sánh ngang hàng (trên tập test, ngưỡng 0,45 cũng cho IoU TB của Clay thấp hơn: 0,7550 so với 0,7575). Tương tự, ở giai đoạn 1 cả hai mô hình đều ổn định quanh mốc 0,50 (ResNet34-UNet đạt 0,6620; Clay đạt 0,7002, gần như bằng đỉnh 0,7004 tại 0,45).
@@ -29,11 +29,11 @@ Sau khi huấn luyện xong giai đoạn 1 trên FloodPlanet, hai mô hình đư
 \begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.2122\textwidth - 2\tabcolsep - 1.193\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.1358\textwidth - 2\tabcolsep - 1.193\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.1358\textwidth - 2\tabcolsep - 1.193\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.1121\textwidth - 2\tabcolsep - 1.193\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.1426\textwidth - 2\tabcolsep - 1.193\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.1121\textwidth - 2\tabcolsep - 1.193\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.1494\textwidth - 2\tabcolsep - 1.193\arrayrulewidth\relax}|}
   \multicolumn{7}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 3.1. Kết quả test FloodPlanet sau giai đoạn 1.}} \\[4pt]
   \hline
-  \headrow Mô hình & Ngưỡng & Global IoU & F1 & Precision & Recall & Event IoU \\ \hline
+  \headrow \textbf{Mô hình} & \textbf{Ngưỡng} & \textbf{Global IoU} & \textbf{F1} & \textbf{Precision} & \textbf{Recall} & \textbf{Event IoU} \\ \hline
   \endfirsthead
   \multicolumn{7}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 3.1. (tiếp theo)} \\[3pt]
   \hline
-  \headrow Mô hình & Ngưỡng & Global IoU & F1 & Precision & Recall & Event IoU \\ \hline
+  \headrow \textbf{Mô hình} & \textbf{Ngưỡng} & \textbf{Global IoU} & \textbf{F1} & \textbf{Precision} & \textbf{Recall} & \textbf{Event IoU} \\ \hline
   \endhead
   \endfoot
   \endlastfoot
@@ -45,15 +45,15 @@ Sau khi huấn luyện xong giai đoạn 1 trên FloodPlanet, hai mô hình đư
 {
 \fontsize{10.5}{13}\selectfont
 \setlength{\tabcolsep}{4.5pt}
-\phantomsection\addcontentsline{lot}{table}{Bảng 3.2. IoU theo từng sự kiện của tập test FloodPlanet sau giai đoạn 1.}
+\phantomsection\addcontentsline{lot}{table}{Bảng 3.2. IoU từng sự kiện FloodPlanet sau giai đoạn 1.}
 \begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.2200\textwidth - 2\tabcolsep - 1.300\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.2300\textwidth - 2\tabcolsep - 1.300\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.2600\textwidth - 2\tabcolsep - 1.300\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.2900\textwidth - 2\tabcolsep - 1.300\arrayrulewidth\relax}|}
-  \multicolumn{4}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 3.2. IoU theo từng sự kiện của tập test FloodPlanet sau giai đoạn 1.}} \\[4pt]
+  \multicolumn{4}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 3.2. IoU từng sự kiện FloodPlanet sau giai đoạn 1.}} \\[4pt]
   \hline
-  \headrow Sự kiện & ResNet34-UNet & Clay UNet Hybrid & Clay UNet Hybrid (+ TTA) \\ \hline
+  \headrow \textbf{Sự kiện} & \textbf{ResNet34-UNet} & \textbf{Clay UNet Hybrid} & \textbf{Clay UNet Hybrid (+ TTA)} \\ \hline
   \endfirsthead
   \multicolumn{4}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 3.2. (tiếp theo)} \\[3pt]
   \hline
-  \headrow Sự kiện & ResNet34-UNet & Clay UNet Hybrid & Clay UNet Hybrid (+ TTA) \\ \hline
+  \headrow \textbf{Sự kiện} & \textbf{ResNet34-UNet} & \textbf{Clay UNet Hybrid} & \textbf{Clay UNet Hybrid (+ TTA)} \\ \hline
   \endhead
   \endfoot
   \endlastfoot
@@ -72,15 +72,15 @@ Kết quả kiểm thử theo từng nguồn và trung bình đều ba nguồn s
 {
 \fontsize{9}{11.5}\selectfont
 \setlength{\tabcolsep}{2.8pt}
-\phantomsection\addcontentsline{lot}{table}{Bảng 3.3. Kết quả test theo từng nguồn sau giai đoạn 2 (ngưỡng 0,50).}
+\phantomsection\addcontentsline{lot}{table}{Bảng 3.3. Kết quả test theo từng nguồn sau giai đoạn 2.}
 \begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.1400\textwidth - 2\tabcolsep - 1.177\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.2550\textwidth - 2\tabcolsep - 1.177\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.1050\textwidth - 2\tabcolsep - 1.177\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.0950\textwidth - 2\tabcolsep - 1.177\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.1150\textwidth - 2\tabcolsep - 1.177\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.0950\textwidth - 2\tabcolsep - 1.177\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.1050\textwidth - 2\tabcolsep - 1.177\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.0900\textwidth - 2\tabcolsep - 1.177\arrayrulewidth\relax}|}
-  \multicolumn{8}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 3.3. Kết quả test theo từng nguồn sau giai đoạn 2 (ngưỡng 0,50).}} \\[4pt]
+  \multicolumn{8}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 3.3. Kết quả test theo từng nguồn sau giai đoạn 2.}} \\[4pt]
   \hline
-  \headrow Nguồn & Mô hình & Global IoU & F1 & Precision & Recall & Event IoU & Số nhóm \\ \hline
+  \headrow \textbf{Nguồn} & \textbf{Mô hình} & \textbf{Global IoU} & \textbf{F1} & \textbf{Precision} & \textbf{Recall} & \textbf{Event IoU} & \textbf{Số nhóm} \\ \hline
   \endfirsthead
   \multicolumn{8}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 3.3. (tiếp theo)} \\[3pt]
   \hline
-  \headrow Nguồn & Mô hình & Global IoU & F1 & Precision & Recall & Event IoU & Số nhóm \\ \hline
+  \headrow \textbf{Nguồn} & \textbf{Mô hình} & \textbf{Global IoU} & \textbf{F1} & \textbf{Precision} & \textbf{Recall} & \textbf{Event IoU} & \textbf{Số nhóm} \\ \hline
   \endhead
   \endfoot
   \endlastfoot
@@ -99,15 +99,15 @@ Kết quả kiểm thử theo từng nguồn và trung bình đều ba nguồn s
 {
 \fontsize{11}{13.5}\selectfont
 \setlength{\tabcolsep}{5.0pt}
-\phantomsection\addcontentsline{lot}{table}{Bảng 3.4. Kết quả trung bình đều giữa ba nguồn trên tập test.}
+\phantomsection\addcontentsline{lot}{table}{Bảng 3.4. Kết quả trung bình ba nguồn trên tập test.}
 \begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.3400\textwidth - 2\tabcolsep - 1.300\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.2200\textwidth - 2\tabcolsep - 1.300\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.2200\textwidth - 2\tabcolsep - 1.300\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.2200\textwidth - 2\tabcolsep - 1.300\arrayrulewidth\relax}|}
-  \multicolumn{4}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 3.4. Kết quả trung bình đều giữa ba nguồn trên tập test.}} \\[4pt]
+  \multicolumn{4}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 3.4. Kết quả trung bình ba nguồn trên tập test.}} \\[4pt]
   \hline
-  \headrow Mô hình & IoU TB & F1 TB & Event IoU TB \\ \hline
+  \headrow \textbf{Mô hình} & \textbf{IoU TB} & \textbf{F1 TB} & \textbf{Event IoU TB} \\ \hline
   \endfirsthead
   \multicolumn{4}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 3.4. (tiếp theo)} \\[3pt]
   \hline
-  \headrow Mô hình & IoU TB & F1 TB & Event IoU TB \\ \hline
+  \headrow \textbf{Mô hình} & \textbf{IoU TB} & \textbf{F1 TB} & \textbf{Event IoU TB} \\ \hline
   \endhead
   \endfoot
   \endlastfoot
@@ -119,8 +119,8 @@ Kết quả kiểm thử theo từng nguồn và trung bình đều ba nguồn s
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\textwidth]{images/chuong-4/hinh-4-7.png}
-  \docfigcaption{Hình 3.2. Global IoU trên tập test theo nguồn của hai mô hình (ngưỡng 0,50, không TTA).}
+  \includegraphics[width=\textwidth]{images/chuong-3/hinh-3-2.png}
+  \docfigcaption{Hình 3.2. Global IoU tập test theo nguồn của hai mô hình.}
 \end{figure}
 
 Số liệu ở Bảng 3.3, Bảng 3.4 và Hình 3.2 cho thấy một số điểm rõ ràng:
@@ -142,15 +142,15 @@ Phương pháp phân ngưỡng NDWI (mục~\ref{sec:c2-ndwi}) được chạy tr
 {
 \fontsize{11}{13.5}\selectfont
 \setlength{\tabcolsep}{5.0pt}
-\phantomsection\addcontentsline{lot}{table}{Bảng 3.5. So sánh với phương pháp ngưỡng NDWI trên tập test (global IoU).}
+\phantomsection\addcontentsline{lot}{table}{Bảng 3.5. So sánh với phương pháp ngưỡng NDWI.}
 \begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.3200\textwidth - 2\tabcolsep - 1.250\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.1700\textwidth - 2\tabcolsep - 1.250\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.1700\textwidth - 2\tabcolsep - 1.250\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.1700\textwidth - 2\tabcolsep - 1.250\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.1700\textwidth - 2\tabcolsep - 1.250\arrayrulewidth\relax}|}
-  \multicolumn{5}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 3.5. So sánh với phương pháp ngưỡng NDWI trên tập test (global IoU).}} \\[4pt]
+  \multicolumn{5}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 3.5. So sánh với phương pháp ngưỡng NDWI.}} \\[4pt]
   \hline
-  \headrow Phương pháp & FloodPlanet & RiverScope & UrbanFlood & TB 3 nguồn \\ \hline
+  \headrow \textbf{Phương pháp} & \textbf{FloodPlanet} & \textbf{RiverScope} & \textbf{UrbanFlood} & \textbf{TB 3 nguồn} \\ \hline
   \endfirsthead
   \multicolumn{5}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 3.5. (tiếp theo)} \\[3pt]
   \hline
-  \headrow Phương pháp & FloodPlanet & RiverScope & UrbanFlood & TB 3 nguồn \\ \hline
+  \headrow \textbf{Phương pháp} & \textbf{FloodPlanet} & \textbf{RiverScope} & \textbf{UrbanFlood} & \textbf{TB 3 nguồn} \\ \hline
   \endhead
   \endfoot
   \endlastfoot
@@ -176,44 +176,44 @@ Hình 3.3 minh họa kết quả kiểm thử ResNet34-UNet trên một tile đ�
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\textwidth]{images/chuong-4/hinh-4-8.png}
-  \docfigcaption{Hình 3.3. Kết quả kiểm thử ResNet34-UNet trên một tile FloodPlanet (ngập lụt diện rộng).}
+  \includegraphics[width=\textwidth]{images/chuong-3/hinh-3-3.png}
+  \docfigcaption{Hình 3.3. Dự đoán ResNet34-UNet trên tile FloodPlanet.}
 \end{figure}
 
 Hình 3.4 kiểm thử ResNet34-UNet trên một tile RiverScope (đoạn sông \textit{reach\_32273100061}), tập trung vào độ sắc nét của đường bờ sông và khả năng tách cồn đất giữa dòng. Mô hình đạt IoU 0,982 (F1 0,991), bám rất sát lòng sông và giữ được ranh giới cồn đất, chỉ có một dải lỗi mảnh dọc mép bờ.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\textwidth]{images/chuong-4/hinh-4-9.png}
-  \docfigcaption{Hình 3.4. Kết quả kiểm thử ResNet34-UNet trên một tile RiverScope (mạng lưới sông ngòi).}
+  \includegraphics[width=\textwidth]{images/chuong-3/hinh-3-4.png}
+  \docfigcaption{Hình 3.4. Dự đoán ResNet34-UNet trên tile RiverScope.}
 \end{figure}
 
 Hình 3.5 kiểm thử ResNet34-UNet trên một tile tập UrbanFlood (sự kiện PNE), đại diện cho kịch bản khó khi các mảng nước ngập nằm xen kẽ đường giao thông và khu đất tối màu. Trong vùng lõi, mô hình đạt IoU 0,833 (F1 0,909), tách tốt các mảng nước chính nhưng vẫn xuất hiện lỗi báo nhầm (màu đỏ) dọc theo một số dải đất tối và ranh giới tuyến đường.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\textwidth]{images/chuong-4/hinh-4-10.png}
-  \docfigcaption{Hình 3.5. Kết quả kiểm thử ResNet34-UNet trên một tile UrbanFlood (ngập khu đô thị).}
+  \includegraphics[width=\textwidth]{images/chuong-3/hinh-3-5.png}
+  \docfigcaption{Hình 3.5. Dự đoán ResNet34-UNet trên tile UrbanFlood.}
 \end{figure}
 
 Tương tự, các Hình 3.6 đến 3.8 trình bày kết quả kiểm thử trực quan của mô hình Clay UNet Hybrid trên ba nguồn dữ liệu FloodPlanet, RiverScope và UrbanFlood để đối chiếu trực tiếp với ResNet34-UNet.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\textwidth]{images/chuong-4/hinh-4-11.png}
-  \docfigcaption{Hình 3.6. Kết quả dự đoán của Clay UNet Hybrid trên hai tile test FloodPlanet.}
+  \includegraphics[width=\textwidth]{images/chuong-3/hinh-3-6.png}
+  \docfigcaption{Hình 3.6. Dự đoán Clay UNet Hybrid trên tile FloodPlanet.}
 \end{figure}
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\textwidth]{images/chuong-4/hinh-4-12.png}
-  \docfigcaption{Hình 3.7. Kết quả dự đoán của Clay UNet Hybrid trên hai tile test RiverScope.}
+  \includegraphics[width=\textwidth]{images/chuong-3/hinh-3-7.png}
+  \docfigcaption{Hình 3.7. Dự đoán Clay UNet Hybrid trên tile RiverScope.}
 \end{figure}
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\textwidth]{images/chuong-4/hinh-4-13.png}
-  \docfigcaption{Hình 3.8. Kết quả dự đoán của Clay UNet Hybrid trên hai tile test UrbanFlood.}
+  \includegraphics[width=\textwidth]{images/chuong-3/hinh-3-8.png}
+  \docfigcaption{Hình 3.8. Dự đoán Clay UNet Hybrid trên tile UrbanFlood.}
 \end{figure}
 
 \subsection{Tổng hợp đánh giá, lựa chọn mô hình và hạn chế}
@@ -225,15 +225,15 @@ Bảng 3.6 tổng hợp các tiêu chí so sánh chính giữa ResNet34-UNet và
 {
 \fontsize{11}{13.5}\selectfont
 \setlength{\tabcolsep}{5.0pt}
-\phantomsection\addcontentsline{lot}{table}{Bảng 3.6. Tổng hợp các tiêu chí đánh giá và lựa chọn mô hình.}
+\phantomsection\addcontentsline{lot}{table}{Bảng 3.6. Tổng hợp tiêu chí đánh giá hai mô hình.}
 \begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.4261\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.2598\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.3141\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|}
-  \multicolumn{3}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 3.6. Tổng hợp các tiêu chí đánh giá và lựa chọn mô hình.}} \\[4pt]
+  \multicolumn{3}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 3.6. Tổng hợp tiêu chí đánh giá hai mô hình.}} \\[4pt]
   \hline
-  \headrow Tiêu chí & ResNet34-UNet & Clay UNet Hybrid \\ \hline
+  \headrow \textbf{Tiêu chí} & \textbf{ResNet34-UNet} & \textbf{Clay UNet Hybrid} \\ \hline
   \endfirsthead
   \multicolumn{3}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 3.6. (tiếp theo)} \\[3pt]
   \hline
-  \headrow Tiêu chí & ResNet34-UNet & Clay UNet Hybrid \\ \hline
+  \headrow \textbf{Tiêu chí} & \textbf{ResNet34-UNet} & \textbf{Clay UNet Hybrid} \\ \hline
   \endhead
   \endfoot
   \endlastfoot
@@ -273,19 +273,19 @@ Tổng quy mô hai mô hình khoảng 367 triệu tham số; khi chạy suy lu�
   \item Thực nghiệm chưa đo Boundary F1 trên tập test cho Clay UNet Hybrid, chưa đánh giá TTA cho ResNet34-UNet và chưa đo trực tiếp thời gian suy luận, lượng VRAM của hai mô hình trên cùng một GPU.
 \end{itemize}
 
-\subsection{Ứng dụng thực tế của mô hình}
+\subsection{Ứng dụng của mô hình trong bản đồ và đường đi}
 
 Để kiểm thử mô hình trong tình huống sử dụng thực tế, đồ án xây dựng một ứng dụng web phân tích ngập lụt từ ảnh vệ tinh PlanetScope. Ứng dụng dùng Clay UNet Hybrid làm mô hình mặc định và ResNet34-UNet làm mô hình dự phòng, chạy suy luận trên máy chủ GPU. Trên bản đồ, người dùng có thể chuyển qua lại giữa nền đồ họa (Hình 3.9) và nền vệ tinh (Hình 3.10), kết hợp các lớp dữ liệu OpenStreetMap [15] gồm ranh giới hành chính, đường giao thông, khuôn viên và khu dân cư.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\textwidth]{images/chuong-4/hinh-4-14.png}
+  \includegraphics[width=\textwidth]{images/chuong-3/hinh-3-9.png}
   \docfigcaption{Hình 3.9. Giao diện ứng dụng trên bản đồ nền đồ họa.}
 \end{figure}
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\textwidth]{images/chuong-4/hinh-4-15.png}
+  \includegraphics[width=\textwidth]{images/chuong-3/hinh-3-10.png}
   \docfigcaption{Hình 3.10. Giao diện ứng dụng trên bản đồ nền vệ tinh.}
 \end{figure}
 
@@ -297,34 +297,35 @@ Người dùng chọn vùng quan tâm, chọn một hoặc nhiều ảnh chụp 
   \item Với ảnh đơn một ngày, hệ thống tách sông hồ thường xuyên dựa trên lớp mặt nước nền của bản đồ.
   \item Với chuỗi nhiều ngày, từng ảnh được đối chiếu với ảnh mốc để phân biệt nước lũ mới, vùng nước đã rút và mặt nước thường xuyên; đối chiếu giữa hai ngày liên tiếp cho biết vùng ngập đang lan thêm hay rút bớt.
   \item Từ toàn bộ chuỗi ngày, hệ thống tổng hợp diện ngập lớn nhất của đợt lũ và ngày bắt đầu ngập tại từng khu vực.
-  \item Bản đồ ngập được chồng lên lớp nhà, đường và ranh giới hành chính để đếm số nhà, tuyến đường và công trình thiết yếu (bệnh viện, trường học) bị ảnh hưởng theo từng phường, xã; diện tích và chiều dài tính trên hệ tọa độ UTM.
+  \item Bản đồ ngập được chồng lên lớp nhà, đường và ranh giới hành chính để đếm số nhà, tuyến đường và công trình bị ảnh hưởng theo từng phường, xã; diện tích và chiều dài tính trên hệ tọa độ UTM.
 \end{itemize}
 
 Hình 3.11 minh họa mask nước sau khi đối chiếu với mask nước của ngày trước lũ: màu xanh đậm là phần nước lũ mới ngập thêm, màu xanh nhạt là mặt nước có sẵn trước lũ, kèm bảng thống kê diện tích ngập lớn nhất, các tuyến đường bị ngập và hướng nước lan -- rút.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\textwidth]{images/chuong-4/hinh-4-16.png}
-  \docfigcaption{Hình 3.11. Kết quả phân đoạn vùng ngập so sánh với ngày trước lũ.}
+  \includegraphics[width=\textwidth]{images/chuong-3/hinh-3-11.png}
+  \docfigcaption{Hình 3.11. Phân đoạn vùng ngập so với ngày trước lũ.}
 \end{figure}
 
 \subsubsection{Bản đồ thống kê ngập theo ô H3 và dẫn đường cứu hộ tránh ngập}
 
-Sau khi có kết quả phân đoạn, vùng quan tâm được chia thành các ô lục giác H3 để gom số liệu mức độ ảnh hưởng theo từng ô và từng ngày (tỉ lệ diện tích ngập mới, khu dân cư và công trình bị ngập). Các ô được tô màu theo tỉ lệ ngập từ 0\% đến trên 80\%: ô càng đậm thể hiện mức ngập càng nặng để ưu tiên cứu hộ. Người điều phối có thể xem diễn biến theo ngày, chọn nhanh các khu vực trọng điểm để điều phối lực lượng và phát cảnh báo.
+Sau khi có kết quả phân đoạn, vùng quan tâm được chia thành các ô lục giác để gom số liệu mức độ ảnh hưởng theo từng ô và từng ngày (tỉ lệ diện tích ngập mới, khu dân cư và công trình bị ngập). 
+Các ô được tô màu theo tỉ lệ ngập từ 0\% đến trên 80\%: ô càng đậm thể hiện mức ngập càng nặng để ưu tiên cứu hộ. 
+Người điều phối có thể xem diễn biến theo ngày, chọn nhanh các khu vực trọng điểm để điều phối lực lượng và phát cảnh báo.
 
 Gắn liền trên cùng bản đồ, mask ngập của mỗi lượt phân tích được nạp vào dịch vụ tìm đường dựng trên GraphHopper [30] cùng mạng lưới đường bộ từ OpenStreetMap [15]. Khi lập lộ trình từ vị trí đội cứu hộ tới điểm cần tiếp cận (Hình 3.12):
 
 \begin{itemize}
-  \item Tuyến đường tự tránh các đoạn đường đang ngập, vẫn cho đi qua cầu bắc trên vùng ngập và chặn hầm bị ngập.
+  \item Tuyến đường tự tránh các đoạn đường đang ngập.
   \item Nếu điểm đích nằm sâu trong vùng ngập bị cô lập, lộ trình tự ghép chặng xe đường bộ (nét liền màu cam) tới điểm tiếp giáp mép nước với chặng di chuyển bằng thuyền, xuồng (nét đứt màu xanh trắng).
-  \item Vùng ngập dùng để tránh có thể lấy theo ảnh ngày đang xem hoặc vùng lan dự báo sau 12, 24 và 48 giờ.
-  \item Các điểm chặn do người dùng báo cáo (cầu gãy, sạt lở) sau khi duyệt sẽ bị loại khỏi đồ thị đường đi.
+  \item Vùng ngập dùng để tránh và thay đổi tuyến đường.
 \end{itemize}
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\textwidth]{images/chuong-4/hinh-4-17.png}
-  \docfigcaption{Hình 3.12. Bản đồ thống kê ngập theo ô H3 và lộ trình cứu hộ đa phương thức.}
+  \includegraphics[width=\textwidth]{images/chuong-3/hinh-3-12.png}
+  \docfigcaption{Hình 3.12. Bản đồ thống kê ngập H3 và dẫn đường cứu hộ.}
 \end{figure}
 
 \subsection{Kết luận chương 3}

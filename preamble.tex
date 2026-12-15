@@ -176,13 +176,15 @@
 \newenvironment{ieeerefs}{%
   \begingroup
   \setlength{\parskip}{5pt}%
-  \setlength{\leftskip}{28pt}%
-  \setlength{\parindent}{-28pt}%
+  \setlength{\leftskip}{0pt}%
+  \setlength{\parindent}{0pt}%
   \fontsize{12}{15}\selectfont
+  \sloppy
 }{%
   \par\endgroup
 }
-\newcommand{\refitem}{\par}
+\newcommand{\refitem}{\par\noindent\hangindent=28pt\hangafter=1\relax}
+\newcommand{\doilink}[1]{\begingroup\urlstyle{same}\href{https://doi.org/#1}{\nolinkurl{#1}}\endgroup}
 
 % --- 12. Tiêu đề Mục lục / Danh mục tiếng Việt & đường chấm mục lục ---
 \makeatletter
