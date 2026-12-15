@@ -458,7 +458,7 @@ Mô hình NDWI được đánh giá trên cùng các tile test, cùng valid mask
 
 Phương pháp phân ngưỡng NDWI có ba hạn chế mang tính bản chất:
 
-\begin{itemize}[label=(\roman*)]
+\begin{enumerate}[label=(\roman*)]
 
   \item Chỉ dựa vào hai kênh Green--NIR ở mức từng pixel độc lập, bỏ qua thông tin kênh Blue, Red và ngữ cảnh không gian lân cận.
 
@@ -466,7 +466,7 @@ Phương pháp phân ngưỡng NDWI có ba hạn chế mang tính bản chất:
 
   \item Ngưỡng tự động Otsu giả định phân bố hai đỉnh rõ ràng nên buộc chia đôi histogram cả trên các ảnh ít nước hoặc nhiều nhiễu đô thị, gây tăng mạnh báo nhầm.
 
-\end{itemize}
+\end{enumerate}
 
 Để khắc phục các giới hạn này trên quy mô dữ liệu có nhãn còn khiêm tốn, đồ án chuyển sang kiến trúc học sâu đầu tiên là ResNet34-UNet: 
 mạng CNN gọn nhẹ (\textasciitilde{}24,4 triệu tham số), khai thác đồng thời cả 4 kênh phổ (B, G, R, NIR) cùng kết cấu cục bộ, 
