@@ -128,7 +128,7 @@ Hai mô hình của dự án đều theo khung chung này, khác nhau ở việc
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.5\textwidth]{images/chuong-2/hinh-2-2.png}
-  \docfigcaption{Hình 2.2. Khung encoder - decoder chung của hai mô hình. Đường nét đứt là các đặc trưng đa tỉ lệ được đưa sang decoder.}
+  \docfigcaption{Hình 2.2. Khung kiến trúc encoder--decoder chung của hai mô hình.}
 \end{figure}
 
 \subsection{Transformer và cơ chế self-attention}
@@ -167,7 +167,7 @@ Lấy ví dụ một ô ảnh $256 \times 256$ có 4 kênh (B, G, R, NIR) đưa 
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{images/chuong-2/hinh-2-3.png}
-  \docfigcaption{Hình 2.3. Biến ảnh thành chuỗi token trong ViT}
+  \docfigcaption{Hình 2.3. Biến ảnh thành chuỗi token trong ViT.}
 \end{figure}
 
 Gom pixel thành patch giúp số token giảm $P^2$ lần. Nếu dùng từng pixel làm token, 
@@ -549,7 +549,7 @@ Mục này lần lượt trình bày mô hình Clay (mục~\ref{sec:c2-clay}), k
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{images/chuong-2/hinh-2-7.png}
-  \docfigcaption{Hình 2.7. Kiến trúc tổng thể của mô hình lai Clay UNet Hybrid. Đường cam là bản đồ ngữ cảnh ctx từ nhánh Clay, được nội suy về kích thước của $f_3$, $f_4$, $f_5$ trước khi ghép.}
+  \docfigcaption{Hình 2.7. Kiến trúc tổng thể của mô hình lai Clay UNet Hybrid.}
 \end{figure}
 
 \subsubsection{Mô hình nền tảng địa không gian Clay}
@@ -700,7 +700,7 @@ Ba khối FuseBlock có tổng cộng 5,51 triệu tham số.
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{images/chuong-2/hinh-2-9.png}
-  \docfigcaption{Hình 2.9. Cấu trúc khối FuseBlock. Lớp Conv $1 \times 1$ được khởi tạo bằng 0 nên ở bước đầu $f' = f$.}
+  \docfigcaption{Hình 2.9. Cấu trúc khối ghép ngữ cảnh FuseBlock.}
 \end{figure}
 
 FuseBlock không cộng trực tiếp ngữ cảnh vào $f$ mà nối hai đặc trưng theo chiều kênh rồi đưa qua lớp tích chập. Nhờ vậy, phần hiệu chỉnh cộng vào $f$ được tính từ cả đặc trưng CNN lẫn ngữ cảnh, tức cùng một đặc trưng cục bộ có thể được diễn giải khác nhau tùy bối cảnh xung quanh. Ví dụ, với cùng một vùng pixel tối, nếu ngữ cảnh là khu đô thị thì nhiều khả năng đó là bóng công trình, còn nếu là đồng bằng đang ngập thì nhiều khả năng là nước.

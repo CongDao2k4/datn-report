@@ -145,13 +145,13 @@ Kết quả huấn luyện giai đoạn 2 trên tập dữ liệu gộp ba ngu�
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{images/chuong-4/hinh-4-3.png}
-  \docfigcaption{Hình 4.3. Val source-event IoU của ResNet34-UNet ở giai đoạn 2. Mô hình đạt đỉnh ở epoch 15 (0,7105); vạch nét đứt đánh dấu thời điểm giảm một nửa learning rate ở epoch 9.}
+  \docfigcaption{Hình 4.3. Val source-event IoU của ResNet34-UNet ở giai đoạn 2.}
 \end{figure}
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{images/chuong-4/hinh-4-4.png}
-  \docfigcaption{Hình 4.4. Loss và độ đo validation của ResNet34-UNet ở giai đoạn 2. Train loss giảm đều qua 15 epoch trong khi val loss dao động quanh 0,34--0,37.}
+  \docfigcaption{Hình 4.4. Hàm mất mát và độ đo validation của ResNet34-UNet ở giai đoạn 2.}
 \end{figure}
 
 \begin{figure}[H]
@@ -179,7 +179,7 @@ Tập validation chỉ được dùng để chọn checkpoint (mục~\ref{sec:c4
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{images/chuong-4/hinh-4-6.png}
-  \docfigcaption{Hình 4.6. Độ đo validation theo ngưỡng của hai mô hình ở giai đoạn 2: (a) ResNet34-UNet, val source-event IoU; (b) Clay UNet Hybrid, IoU trung bình đều 3 nguồn.}
+  \docfigcaption{Hình 4.6. Độ đo validation theo ngưỡng của hai mô hình ở giai đoạn 2.}
 \end{figure}
 
 Đường độ đo của cả hai mô hình đều khá phẳng quanh đỉnh: ResNet34-UNet đạt đỉnh 0,7105 tại $\tau = 0{,}50$ (dao động chỉ 0,0061 trong khoảng 0,30--0,60), còn Clay UNet Hybrid đạt đỉnh 0,7636 tại cả 0,45 và 0,50 (chênh 0,0023 trong khoảng 0,40--0,60). Do ngưỡng tối ưu từng nguồn lệch nhau (FloodPlanet 0,25; RiverScope 0,20; UrbanFlood 0,70 vì dễ báo nhầm trong khu dân cư), đồ án chọn chung $\tau = 0{,}50$ làm điểm cân bằng để so sánh cùng điều kiện (trên tập test, ngưỡng 0,45 cũng cho IoU TB của Clay thấp hơn: 0,7550 so với 0,7575). Ở giai đoạn 1, cả hai mô hình đều ổn định quanh mốc 0,50 (ResNet34-UNet đạt 0,6620; Clay đạt 0,7002, xấp xỉ đỉnh 0,7004 tại 0,45).
@@ -436,13 +436,13 @@ Với tổng quy mô khoảng 367 triệu tham số ở chế độ suy luận F
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{images/chuong-4/hinh-4-14.png}
-  \docfigcaption{Hình 4.14. Giao diện ứng dụng trên bản đồ nền đồ họa kèm dữ liệu địa danh hành chính, mạng lưới đường sá, khuôn viên và khu dân cư.}
+  \docfigcaption{Hình 4.14. Giao diện ứng dụng trên bản đồ nền đồ họa.}
 \end{figure}
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{images/chuong-4/hinh-4-15.png}
-  \docfigcaption{Hình 4.15. Giao diện ứng dụng trên bản đồ nền vệ tinh kết hợp lớp địa danh hành chính, tuyến đường và khu dân cư.}
+  \docfigcaption{Hình 4.15. Giao diện ứng dụng trên bản đồ nền vệ tinh.}
 \end{figure}
 
 \subsubsection{Xác định vùng ngập theo chuỗi ngày liên tiếp}
@@ -466,7 +466,7 @@ Hình 4.16 minh họa kết quả mặt nạ nước sau khi phát hiện ngập
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{images/chuong-4/hinh-4-16.png}
-  \docfigcaption{Hình 4.16. Kết quả phân đoạn mặt nạ nước so sánh với ngày trước lũ: màu xanh đậm là vùng nước lũ ngập thêm, màu xanh nhạt là mặt nước có sẵn trước lũ.}
+  \docfigcaption{Hình 4.16. Kết quả phân đoạn vùng ngập so sánh với ngày trước lũ.}
 \end{figure}
 
 \subsubsection{Bản đồ thống kê ngập lụt theo ô H3 và dẫn đường cứu hộ tránh ngập}
@@ -485,7 +485,7 @@ Kết hợp trực tiếp trên bản đồ này, mặt nạ ngập của mỗi 
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{images/chuong-4/hinh-4-17.png}
-  \docfigcaption{Hình 4.17. Bản đồ thống kê ngập lụt theo từng ô H3 (ô màu càng đậm mức độ ngập càng cao) kết hợp tuyến đường cứu hộ xe đường bộ và thuyền tiếp cận khu vực ưu tiên.}
+  \docfigcaption{Hình 4.17. Bản đồ thống kê ngập theo ô H3 và lộ trình cứu hộ đa phương thức.}
 \end{figure}
 
 \subsection{Kết luận chương 4}
