@@ -16,12 +16,11 @@ Chẳng hạn như nghiên cứu lập bản đồ thiệt hại ngập ở TP. 
 Nghiên cứu về bão Talas dùng dữ liệu Sentinel-1 SAR và phân ngưỡng Otsu để ước tính ngập và thiệt hại lúa [2].
 Gần đây, học sâu bắt đầu được áp dụng, song vẫn trên ảnh radar: mạng tích chập với chuỗi ảnh Sentinel-1 tại đồng bằng sông Cửu Long [3], và nhóm Trung tâm Vũ trụ Việt Nam tinh chỉnh bốn mô hình U-Net, LinkNet, PSPNet và DeepLabV3Plus trên ảnh ASNARO-2 cho trận lũ lớn ở Quảng Nam [4].
 
-Khi siêu bão Yagi gây ngập diện rộng ở miền Bắc tháng 9/2024, bản đồ ngập khẩn cấp chủ yếu do các tổ chức quốc tế cung cấp: 
-Copernicus EMS được yêu cầu lập bản đồ khẩn cấp phạm vi ngập [5], và chương trình LCLUC của NASA khẩn cấp lập bản đồ ngập từ dữ liệu Sentinel-1 [6].
+Khi siêu bão Yagi gây ngập diện rộng ở miền Bắc tháng 9/2024, bản đồ ngập khẩn cấp chủ yếu do các tổ chức quốc tế cung cấp, tiêu biểu là Copernicus EMS được kích hoạt để lập bản đồ khẩn cấp phạm vi ngập [5].
 Trên thế giới, hướng nghiên cứu đang chuyển sang các mô hình nền tảng địa không gian (geospatial foundation model), tức các mô hình được huấn luyện trước trên lượng lớn ảnh vệ tinh rồi tinh chỉnh cho từng bài toán. 
-IBM và NASA công bố Prithvi năm 2023, được huấn luyện trước trên hơn 1 TB ảnh đa phổ HLS và tinh chỉnh thành công cho các bài toán gồm cả lập bản đồ ngập [7]. 
-Ngoài ra, bộ dữ liệu FloodPlanet gồm các sự kiện lũ toàn cầu với 366 mảnh ảnh được gán nhãn thủ công trên ảnh PlanetScope 3 m đã giúp mô hình huấn luyện cho kết quả tốt hơn mô hình huấn luyện bằng các bộ dữ liệu công khai độ phân giải thấp [8]. 
-Trên chính bộ dữ liệu này, một đánh giá năm 2025 so sánh ba mô hình nền tảng và ghi nhận Clay đạt mIoU 0,79 trên PlanetScope, cao hơn DOFA (0,78) và Prithvi 2.0 (0,75) [9]. Tuy vậy, mô hình nền tảng thường kém mạng tích chập ở chi tiết đường biên, nên việc kết hợp hai loại mô hình là một hướng tiếp cận giàu tiềm năng.
+IBM và NASA công bố Prithvi năm 2023, được huấn luyện trước trên hơn 1 TB ảnh đa phổ HLS và tinh chỉnh thành công cho các bài toán gồm cả lập bản đồ ngập [6]. 
+Ngoài ra, bộ dữ liệu FloodPlanet gồm các sự kiện lũ toàn cầu với 366 mảnh ảnh được gán nhãn thủ công trên ảnh PlanetScope 3 m đã giúp mô hình huấn luyện cho kết quả tốt hơn mô hình huấn luyện bằng các bộ dữ liệu công khai độ phân giải thấp [7]. 
+Trên chính bộ dữ liệu này, một đánh giá năm 2025 so sánh ba mô hình nền tảng và ghi nhận Clay đạt mIoU 0,79 trên PlanetScope, cao hơn DOFA (0,78) và Prithvi 2.0 (0,75) [8]. Tuy vậy, mô hình nền tảng thường kém mạng tích chập ở chi tiết đường biên, nên việc kết hợp hai loại mô hình là một hướng tiếp cận giàu tiềm năng.
 
 Từ những thực trạng trên, đồ án đặt ra câu hỏi: có thể kết hợp mô hình nền tảng Clay với kiến trúc U-Net để tự động khoanh vùng nước ngập trên ảnh PlanetScope, đủ chính xác và đủ nhanh để phục vụ phân tích tác động hay không ?
 Khi đó, bản đồ ngập có thể được đối chiếu trực tiếp với dữ liệu nhà cửa, công trình và tuyến giao thông, giúp xác định khu vực bị ảnh hưởng và hỗ trợ điều phối cứu hộ.
@@ -152,7 +151,7 @@ Mặc dù nước bề mặt có đặc trưng phản xạ thấp trên kênh c�
 
 \subsubsection{Phương pháp ngưỡng chỉ số phổ}
 
-Cách tiếp cận lâu đời và phổ biến nhất là tính một chỉ số phổ (spectral index) làm nổi bật nước rồi so với một ngưỡng. Chỉ số kinh điển là Normalized Difference Water Index (NDWI) do McFeeters đề xuất năm 1996 [37]:
+Cách tiếp cận lâu đời và phổ biến nhất là tính một chỉ số phổ (spectral index) làm nổi bật nước rồi so với một ngưỡng. Chỉ số kinh điển là Normalized Difference Water Index (NDWI) do McFeeters đề xuất năm 1996 [31]:
 
 \[
 \mathrm{NDWI} = \frac{\rho_{\mathrm{Green}} - \rho_{\mathrm{NIR}}}{\rho_{\mathrm{Green}} + \rho_{\mathrm{NIR}}}
@@ -164,7 +163,7 @@ trong đó
 
   \item $\rho $ là giá trị phản xạ (reflectance) của từng kênh. Nước có NDWI dương, còn đất và thực vật thường có NDWI âm.
 
-  \item Ngưỡng có thể chọn cố định (thường là $0$) hoặc tự động bằng phương pháp Otsu [38], phương pháp tìm ngưỡng chia histogram thành hai nhóm sao cho phương sai giữa hai nhóm lớn nhất.
+  \item Ngưỡng có thể chọn cố định (thường là $0$) hoặc tự động bằng phương pháp Otsu [32], phương pháp tìm ngưỡng chia histogram thành hai nhóm sao cho phương sai giữa hai nhóm lớn nhất.
 
 \end{itemize}
 
@@ -175,11 +174,11 @@ Nhược điểm là ngưỡng tối ưu thay đổi theo từng ảnh, chỉ s�
 \subsubsection{Học sâu}
 
 \begin{itemize}
-  \item Mạng nơ-ron tích chập (Convolutional Neural Network, CNN) theo kiểu encoder-decoder, tiêu biểu là U-Net. Encoder thu nhỏ ảnh để nắm ngữ cảnh, decoder phóng to trở lại để khôi phục chi tiết. Các skip connection giữa hai nhánh giữ lại thông tin đường biên. Mạng CNN với encoder ResNet đã được áp dụng cho bài toán phân đoạn mặt nước từ ảnh vệ tinh và cho kết quả tốt [11].
-  \item Vision Transformer [12], dựa trên cơ chế self-attention [13] cho phép mỗi vùng ảnh tương tác trực tiếp với mọi vùng khác trên toàn ảnh, nhờ đó nắm bắt quan hệ phụ thuộc tầm xa hiệu quả hơn so với CNN. Mô hình nền tảng địa không gian (Geospatial Foundation Model) dùng kiến trúc Vision Transformer như Clay [14] được tiền huấn luyện trên hàng chục triệu ảnh vệ tinh đa phổ giúp tăng cường ngữ cảnh toàn cục.
+  \item Mạng nơ-ron tích chập (Convolutional Neural Network, CNN) theo kiểu encoder-decoder, tiêu biểu là U-Net. Encoder thu nhỏ ảnh để nắm ngữ cảnh, decoder phóng to trở lại để khôi phục chi tiết. Các skip connection giữa hai nhánh giữ lại thông tin đường biên. Mạng CNN với encoder ResNet đã được áp dụng cho bài toán phân đoạn mặt nước từ ảnh vệ tinh và cho kết quả tốt [9].
+  \item Vision Transformer [10], dựa trên cơ chế self-attention [11] cho phép mỗi vùng ảnh tương tác trực tiếp với mọi vùng khác trên toàn ảnh, nhờ đó nắm bắt quan hệ phụ thuộc tầm xa hiệu quả hơn so với CNN. Mô hình nền tảng địa không gian (Geospatial Foundation Model) dùng kiến trúc Vision Transformer như Clay [12] được tiền huấn luyện trên hàng chục triệu ảnh vệ tinh đa phổ giúp tăng cường ngữ cảnh toàn cục.
 \end{itemize}
 
-Trong lĩnh vực ngập lụt, nhiều bộ dữ liệu có nhãn đã được công bố để huấn luyện và đánh giá mô hình học sâu, như FloodPlanet [8], RiverScope [15] và UrbanFlood [16] trên ảnh PlanetScope.
+Trong lĩnh vực ngập lụt, nhiều bộ dữ liệu có nhãn đã được công bố để huấn luyện và đánh giá mô hình học sâu, như FloodPlanet [7], RiverScope [13] và UrbanFlood [14] trên ảnh PlanetScope.
 
 {
 \fontsize{11}{13.5}\selectfont
@@ -225,7 +224,7 @@ Từ bản đồ ngập do mô hình học sâu tạo ra, đồ án hướng t�
 \subsection{Nền tảng dữ liệu bản đồ và công cụ dẫn đường}
 
 
-OpenStreetMap (OSM) [17] là dự án bản đồ số mã nguồn mở được cộng đồng toàn cầu xây dựng và cập nhật liên tục. Khác với bản đồ ảnh tĩnh thông thường, OSM cung cấp trực tiếp dữ liệu địa lý dạng vector kèm hệ thống thuộc tính chi tiết cho từng đối tượng trên mặt đất. Trong đồ án, OSM đóng vai trò là nguồn dữ liệu nền để chồng lớp với bản đồ vùng ngập và phục vụ các nhóm thông tin chính:
+OpenStreetMap (OSM) [15] là dự án bản đồ số mã nguồn mở được cộng đồng toàn cầu xây dựng và cập nhật liên tục. Khác với bản đồ ảnh tĩnh thông thường, OSM cung cấp trực tiếp dữ liệu địa lý dạng vector kèm hệ thống thuộc tính chi tiết cho từng đối tượng trên mặt đất. Trong đồ án, OSM đóng vai trò là nguồn dữ liệu nền để chồng lớp với bản đồ vùng ngập và phục vụ các nhóm thông tin chính:
 \begin{itemize}
   \item \textbf{Dữ liệu nền bản đồ và ranh giới:} cung cấp lớp bản đồ nền hiển thị trực quan trên ứng dụng web cùng ranh giới hành chính để tổng hợp thống kê ngập theo khu vực.
   \item \textbf{Khu dân cư và công trình:} cung cấp vị trí, hình dạng các vùng dân cư, nhà ở và công trình nhằm xác định phạm vi và mức độ ảnh hưởng khi lũ xảy ra.
@@ -234,7 +233,7 @@ OpenStreetMap (OSM) [17] là dự án bản đồ số mã nguồn mở được
 
 \subsubsection{GraphHopper}
 
-GraphHopper [36] là công cụ dẫn đường (routing engine) mã nguồn mở cho phép xây dựng đồ thị giao thông trực tiếp từ dữ liệu đường bộ của OpenStreetMap [17] và tính toán lộ trình tối ưu với tốc độ phản hồi nhanh. Trong đồ án, GraphHopper đảm nhiệm tính năng tìm đường giữa hai điểm được chọn trước trên nền tảng bản đồ OSM:
+GraphHopper [30] là công cụ dẫn đường (routing engine) mã nguồn mở cho phép xây dựng đồ thị giao thông trực tiếp từ dữ liệu đường bộ của OpenStreetMap [15] và tính toán lộ trình tối ưu với tốc độ phản hồi nhanh. Trong đồ án, GraphHopper đảm nhiệm tính năng tìm đường giữa hai điểm được chọn trước trên nền tảng bản đồ OSM:
 
 \begin{itemize}
   \item \textbf{Dẫn đường giữa hai điểm trên nền OSM:} tiếp nhận tọa độ điểm xuất phát và điểm đích do người dùng hoặc người điều phối chọn trên bản đồ, từ đó tính toán lộ trình di chuyển chi tiết kèm tên tuyến đường và quãng đường tương ứng.

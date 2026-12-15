@@ -14,13 +14,13 @@ Thế hệ vệ tinh SuperDove mới nhất của PlanetScope có 8 kênh phổ,
 nên mô hình huấn luyện trên chúng áp dụng được cho cả ảnh cũ lẫn ảnh mới. 
 Thứ tự kênh được cố định là [Blue, Green, Red, NIR] xuyên suốt từ khâu đọc ảnh, huấn luyện đến khâu suy luận trong ứng dụng, để tránh sai lệch do nhầm thứ tự kênh giữa các khâu. 
 
-Trên ảnh PlanetScope, đồ án sử dụng ba bộ dữ liệu có nhãn công khai là FloodPlanet [8], RiverScope [15] và UrbanFlood [16]. 
+Trên ảnh PlanetScope, đồ án sử dụng ba bộ dữ liệu có nhãn công khai là FloodPlanet [7], RiverScope [13] và UrbanFlood [14]. 
 Mỗi bộ đại diện cho một kiểu bề mặt nước khác nhau: lũ diện rộng, sông ngòi và ngập đô thị - khu dân cư. 
 Khi kết hợp, ba bộ dữ liệu bổ sung cho nhau và giúp mô hình tiếp xúc với nhiều bối cảnh hơn so với khi chỉ dùng một bộ.
 
 \subsubsection{Bộ dữ liệu FloodPlanet}
 
-FloodPlanet [8] là bộ dữ liệu phân đoạn nước lũ độ phân giải cao, gồm 366 ảnh kích thước $1024 \times 1024$ thuộc 19 sự kiện lũ trên toàn cầu trong giai đoạn 2017--2020. 
+FloodPlanet [7] là bộ dữ liệu phân đoạn nước lũ độ phân giải cao, gồm 366 ảnh kích thước $1024 \times 1024$ thuộc 19 sự kiện lũ trên toàn cầu trong giai đoạn 2017--2020. 
 Nhãn được gán thủ công trực tiếp trên ảnh PlanetScope 3 m với các sự kiện trải rộng ở nhiều quốc gia và khu vực. 
 Ảnh được lưu dạng uint16 nhưng giá trị chỉ nằm trong miền 8-bit (0--255), còn nhãn dùng ba mã 0, 1 và 2.
 
@@ -28,7 +28,7 @@ FloodPlanet đại diện trực tiếp cho bài toán phân đoạn nước lũ
 
 \subsubsection{Bộ dữ liệu RiverScope}
 
-RiverScope [15] là bộ dữ liệu phân đoạn sông độ phân giải cao, gồm 1145 ảnh PlanetScope thuộc 235 đoạn sông, mỗi đoạn được định danh bằng một mã \textit{reach\_id}. 
+RiverScope [13] là bộ dữ liệu phân đoạn sông độ phân giải cao, gồm 1145 ảnh PlanetScope thuộc 235 đoạn sông, mỗi đoạn được định danh bằng một mã \textit{reach\_id}. 
 Khác với hai bộ còn lại, ảnh RiverScope có kích thước không đều, từ $19 \times 166$ đến $500 \times 500$ pixel, và lưu giá trị phản xạ (reflectance) dạng float32. 
 Nhãn gồm các mã 0, 1, 2, 3, 255 và vùng NoData. Tác giả bộ dữ liệu đã cung cấp sẵn cách chia train/valid/test theo vị trí địa lý.
 
@@ -36,7 +36,7 @@ Trong đồ án, RiverScope bổ sung các ví dụ về sông nhỏ, kênh hẹ
 
 \subsubsection{Bộ dữ liệu UrbanFlood}
 
-UrbanFlood (UrbanFloodObservation) [16] là bộ dữ liệu ngập đô thị được công bố trên CyVerse Data Commons, gồm 231 ảnh $1024 \times 1024$ thuộc 14 sự kiện ngập, mỗi sự kiện được định danh bằng một mã SiteID. 
+UrbanFlood (UrbanFloodObservation) [14] là bộ dữ liệu ngập đô thị được công bố trên CyVerse Data Commons, gồm 231 ảnh $1024 \times 1024$ thuộc 14 sự kiện ngập, mỗi sự kiện được định danh bằng một mã SiteID. 
 Ảnh lưu giá trị phản xạ dạng float32, nhãn gồm các mã 0, 1 và 255. Dữ liệu từ tập này là trường hợp khó nhất trong ba bộ dữ liệu vì vùng nước thường hẹp và xen kẽ với công trình, bóng đổ và mặt đường, nên dễ bị nhầm với các bề mặt tối khác. 
 Mô hình được huấn luyện với dữ liệu từ UrbanFlood học được cách nhận diện nước trong những bối cảnh phức tạp hơn nhưng có tính thực tế khi lũ lụt ảnh hưởng khu dân cư, nhà ở, đường xá.
 
@@ -65,7 +65,7 @@ Bảng 3.1 tóm tắt các thuộc tính chính của ba bộ dữ liệu.
   Kiểu dữ liệu ảnh & uint16 (miền 8-bit 0--255) & float32 (reflectance) & float32 (reflectance) \\ \hline
   Mã nhãn gốc & 0 / 1 / 2 & 0 / 1 / 2 / 3 / 255, NoData & 0 / 1 / 255 \\ \hline
   Đơn vị nhóm khi chia tập & Sự kiện (19) & Đoạn sông (235 reach\_id) & Sự kiện (14, theo SiteID) \\ \hline
-  Nguồn công bố & Zenodo 15238572 [8] & Zenodo 15376394 [15] & CyVerse (2024) [16] \\ \hline
+  Nguồn công bố & Zenodo 15238572 [7] & Zenodo 15376394 [13] & CyVerse (2024) [14] \\ \hline
 \end{longtable}
 }
 
@@ -225,7 +225,7 @@ Với FloodPlanet và UrbanFlood, danh sách nhóm được sắp xếp rồi x�
 \subsubsection{Cắt ảnh thành tile chồng lấn}
 \label{sec:c3-tiling}
 
-Để đưa ảnh của ba nguồn về cùng một kích thước đầu vào cố định cho mô hình, ảnh được cắt thành các tile $512 \times 512$ pixel bằng thư viện geoai-py [35]. Với ảnh 3 m, mỗi tile tương ứng một vùng khoảng $1{,}5 \times 1{,}5$ km trên mặt đất. Ảnh và nhãn được cắt riêng theo cùng một lưới, sau đó mỗi cặp tile ảnh--nhãn được kiểm tra để bảo đảm có cùng phép biến đổi affine và khớp nhau đến từng pixel. Mỗi tile được lưu dưới dạng GeoTIFF, giữ nguyên hệ tọa độ và phép biến đổi affine của ảnh gốc, nhờ đó kết quả dự đoán có thể được đặt trở lại đúng vị trí địa lý.
+Để đưa ảnh của ba nguồn về cùng một kích thước đầu vào cố định cho mô hình, ảnh được cắt thành các tile $512 \times 512$ pixel bằng thư viện geoai-py [29]. Với ảnh 3 m, mỗi tile tương ứng một vùng khoảng $1{,}5 \times 1{,}5$ km trên mặt đất. Ảnh và nhãn được cắt riêng theo cùng một lưới, sau đó mỗi cặp tile ảnh--nhãn được kiểm tra để bảo đảm có cùng phép biến đổi affine và khớp nhau đến từng pixel. Mỗi tile được lưu dưới dạng GeoTIFF, giữ nguyên hệ tọa độ và phép biến đổi affine của ảnh gốc, nhờ đó kết quả dự đoán có thể được đặt trở lại đúng vị trí địa lý.
 
 Các tile được cắt chồng lấn lên nhau, nhưng tham số cắt của tập train khác với tập validation/test vì hai nhóm tập phục vụ hai mục đích khác nhau (Bảng 3.5):
 

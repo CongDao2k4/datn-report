@@ -431,7 +431,7 @@ Với tổng quy mô khoảng 367 triệu tham số ở chế độ suy luận F
 
 \subsection{Ứng dụng thực tế của mô hình}
 
-Để thử nghiệm mô hình trên dữ liệu thực, đồ án xây dựng một ứng dụng web phân tích ngập lụt từ ảnh vệ tinh PlanetScope. Ứng dụng dùng Clay UNet Hybrid làm mô hình mặc định và ResNet34-UNet làm mô hình dự phòng; suy luận chạy trên máy chủ GPU. Giao diện bản đồ hỗ trợ chuyển đổi linh hoạt giữa chế độ bản đồ nền đồ họa (Hình 4.14) và bản đồ nền vệ tinh (Hình 4.15), chồng lớp dữ liệu nền từ OpenStreetMap [17] gồm địa danh hành chính, mạng lưới đường sá, khuôn viên, khu dân cư và làng xã trong vùng quan tâm. Mục này trình bày các tính năng chính của ứng dụng.
+Để thử nghiệm mô hình trên dữ liệu thực, đồ án xây dựng một ứng dụng web phân tích ngập lụt từ ảnh vệ tinh PlanetScope. Ứng dụng dùng Clay UNet Hybrid làm mô hình mặc định và ResNet34-UNet làm mô hình dự phòng; suy luận chạy trên máy chủ GPU. Giao diện bản đồ hỗ trợ chuyển đổi linh hoạt giữa chế độ bản đồ nền đồ họa (Hình 4.14) và bản đồ nền vệ tinh (Hình 4.15), chồng lớp dữ liệu nền từ OpenStreetMap [15] gồm địa danh hành chính, mạng lưới đường sá, khuôn viên, khu dân cư và làng xã trong vùng quan tâm. Mục này trình bày các tính năng chính của ứng dụng.
 
 \begin{figure}[H]
   \centering
@@ -473,7 +473,7 @@ Hình 4.16 minh họa kết quả mặt nạ nước sau khi phát hiện ngập
 
 Sau khi phân tích xong, vùng quan tâm được chia thành các ô lưới lục giác H3 để tổng hợp thống kê mức độ ảnh hưởng theo từng ô và từng ngày (tỉ lệ diện tích ngập mới, khu dân cư và công trình bị ngập). Bản đồ tô màu từng ô theo tỉ lệ ngập (từ 0\% đến trên 80\%): ô có màu xanh càng đậm thì mức độ ngập càng nghiêm trọng và càng cần được ưu tiên quan tâm, cứu hộ. Người điều phối có thể theo dõi diễn biến theo từng ngày, chọn các ô trọng điểm để điều phối đội cứu hộ và gửi cảnh báo tới người dân trong khu vực ảnh hưởng.
 
-Kết hợp trực tiếp trên bản đồ này, mặt nạ ngập của mỗi lần phân tích được nạp vào dịch vụ tìm đường xây dựng trên GraphHopper [36] cùng mạng lưới đường bộ Việt Nam từ OpenStreetMap [17]. Khi lập lộ trình từ vị trí xuất phát của đội cứu hộ tới khu vực cần hỗ trợ (Hình 4.17):
+Kết hợp trực tiếp trên bản đồ này, mặt nạ ngập của mỗi lần phân tích được nạp vào dịch vụ tìm đường xây dựng trên GraphHopper [30] cùng mạng lưới đường bộ Việt Nam từ OpenStreetMap [15]. Khi lập lộ trình từ vị trí xuất phát của đội cứu hộ tới khu vực cần hỗ trợ (Hình 4.17):
 
 \begin{itemize}
   \item Tuyến đường né các đoạn đường bị ngập, vẫn cho đi qua cầu nằm trên vùng ngập và chặn hầm bị ngập.
