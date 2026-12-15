@@ -1,14 +1,38 @@
 \section{CƠ SỞ LÝ THUYẾT}
 
-Chương 2 trình bày các kiến thức nền tảng mà đồ án sử dụng.
+Chương 2 trình bày các kiến thức nền tảng và công nghệ cốt lõi mà đồ án sử dụng.
 
-Phần đầu nhắc lại các thành phần cơ bản của mạng nơ-ron tích chập, kiến trúc encoder--decoder và cơ chế self-attention của Transformer.
+Phần đầu giới thiệu cơ sở về ảnh viễn thám quang học, đặc trưng phổ của nước, phát biểu hình thức bài toán phân đoạn vùng nước cùng các thành phần cơ bản của mạng nơ-ron tích chập, kiến trúc encoder--decoder và cơ chế self-attention của Transformer.
 
-Tiếp theo là các kiến thức về huấn luyện và đánh giá: học chuyển giao và chiến lược tinh chỉnh, hàm mất mát, thuật toán tối ưu (Adam, AdamW), lịch learning rate
-và các độ đo đánh giá.
+Tiếp theo là các kiến thức về huấn luyện và đánh giá: học chuyển giao và chiến lược tinh chỉnh, hàm mất mát, thuật toán tối ưu (Adam, AdamW), lịch learning rate, các độ đo đánh giá và kỹ thuật suy luận TTA.
 
-Phần cuối của chương trình bày phương pháp baseline NDWI dùng để so sánh và hai kiến trúc phân đoạn được huấn luyện trong đồ án: 
-U-Net với encoder ResNet34 và Clay UNet Hybrid.
+Phần sau trình bày phương pháp baseline NDWI dùng để so sánh, hai kiến trúc phân đoạn được huấn luyện trong đồ án (U-Net với encoder ResNet34 và Clay UNet Hybrid), cùng các công nghệ bản đồ số và dẫn đường phục vụ ứng dụng thực tiễn.
+
+\subsection{Cơ sở về ảnh viễn thám và dữ liệu quang học}
+
+\subsubsection{Đặc trưng phổ của nước và các loại độ phân giải}
+
+Mỗi loại bề mặt trên Trái Đất phản xạ ánh sáng Mặt Trời theo một quy luật riêng, gọi là đặc trưng phổ. Nước là trường hợp điển hình: nước trong phản xạ tương đối ở dải xanh lam và xanh lục, nhưng hấp thụ gần như hoàn toàn bức xạ ở dải cận hồng ngoại NIR. Ngược lại, thực vật khỏe mạnh phản xạ rất mạnh ở dải NIR. Độ tương phản rõ rệt này là cơ sở vật lý của hầu hết các phương pháp phát hiện nước bằng ảnh quang học.
+
+Khi đánh giá và lựa chọn nguồn ảnh vệ tinh cho bài toán lập bản đồ ngập, cần xem xét bốn loại độ phân giải cơ bản:
+
+\begin{itemize}
+  \item Độ phân giải không gian: kích thước thực tế trên mặt đất của một pixel (GSD). Ở độ phân giải \textasciitilde{}3~m, ảnh có thể phân biệt các kênh rạch nhỏ hoặc dãy công trình ven sông, trong khi ở độ phân giải 30~m chỉ nhận diện được các vùng nước diện tích lớn.
+  \item Độ phân giải phổ: số lượng kênh phổ và độ rộng dải bước sóng mà cảm biến thu nhận.
+  \item Độ phân giải thời gian: chu kỳ lặp lại giữa hai lần vệ tinh chụp cùng một khu vực.
+  \item Độ phân giải bức xạ: số bit dùng để lượng tử hóa cường độ sáng của mỗi pixel (8-bit, 12-bit, 16-bit).
+\end{itemize}
+
+\subsubsection{Ảnh quang học, ảnh radar và lựa chọn nguồn PlanetScope}
+
+Hai nhóm cảm biến chính được sử dụng trong lập bản đồ ngập lụt gồm:
+
+\begin{itemize}
+  \item Ảnh quang học: thu nhận ánh sáng Mặt Trời phản xạ từ bề mặt Trái Đất trên các dải khả kiến và cận hồng ngoại (RGB, NIR, SWIR). Ảnh quang học trực quan, dễ đối chiếu kiểm chứng và tách biệt tốt mặt nước nhờ kênh NIR, nhưng bị hạn chế bởi mây che và không chụp được vào ban đêm.
+  \item Ảnh radar khẩu độ tổng hợp SAR: cảm biến chủ động tự phát và thu sóng vi ba phản xạ ngược. Ảnh SAR xuyên được mây và hoạt động cả ngày lẫn đêm, song chứa nhiễu đốm, độ phân giải phổ thông thấp hơn (\textasciitilde{}10~m ở Sentinel-1) và dễ bị tán xạ kép hoặc che khuất tại khu vực đô thị nhiều công trình.
+\end{itemize}
+
+So sánh các nguồn ảnh vệ tinh phổ biến cho thấy: Landsat 8/9 (quang học, miễn phí, 11 kênh, chu kỳ \textasciitilde{}8 ngày) có độ phân giải 30~m quá thô cho khu dân cư; Sentinel-2 (quang học, miễn phí, 13 kênh, chu kỳ \textasciitilde{}5--7 ngày) đạt 10~m ở các kênh chính; Sentinel-1 (radar SAR, miễn phí, hai phân cực VV/VH, chu kỳ 6--12 ngày) có lợi thế xuyên mây nhưng độ phân giải vẫn ở mức \textasciitilde{}10~m. Trong khi đó, PlanetScope là nguồn ảnh quang học thương mại (có gói hỗ trợ miễn phí cho giáo dục và nghiên cứu) đạt độ phân giải không gian \textasciitilde{}3~m, chu kỳ chụp lặp nhanh (\textasciitilde{}2--3 ngày để thu ảnh rõ), cung cấp tối thiểu 4 kênh phổ (Blue, Green, Red, NIR; thế hệ SuperDove có 8 kênh) và có sẵn các bộ dữ liệu gán nhãn mở như FloodPlanet, RiverScope và UrbanFlood. Với mục tiêu lập bản đồ ngập chi tiết phục vụ phân tích tác động ở cấp độ công trình, PlanetScope là nguồn dữ liệu phù hợp nhất cho đồ án, đồng thời vẫn ghi nhận giới hạn phụ thuộc điều kiện ít mây của ảnh quang học.
 
 \subsection{Các thành phần cơ bản của mạng nơ-ron tích chập}
 
@@ -101,6 +125,15 @@ Nhánh shortcut $+x$ giúp gradient truyền thẳng về các lớp đầu. Nh�
 \end{figure}
 
 \subsection{Bài toán phân đoạn ngữ nghĩa và kiến trúc Encoder - Decoder}
+
+Khác với phân loại ảnh chỉ gán một nhãn chung cho toàn ảnh, bài toán xác định vùng nước ngập được phát biểu dưới dạng phân đoạn ngữ nghĩa nhị phân ở mức pixel:
+
+\begin{itemize}
+  \item Đầu vào: một ảnh đa phổ $X \in \mathbb{R}^{C \times H \times W}$, với $C = 4$ kênh theo thứ tự cố định Blue, Green, Red, NIR; $H$ và $W$ là chiều cao và chiều rộng ảnh (pixel).
+  \item Đầu ra: một mask nhị phân $Y \in \{0, 1\}^{H \times W}$, trong đó $1$ biểu diễn pixel nước và $0$ là không phải nước.
+\end{itemize}
+
+Trên thực tế, mô hình xuất ra bản đồ xác suất $P \in [0, 1]^{H \times W}$ với $P_{ij}$ là xác suất pixel $(i, j)$ thuộc lớp nước. Mask nhị phân dự đoán $\hat{Y}$ thu được bằng cách so với ngưỡng quyết định $\tau \in (0, 1)$: $\hat{Y}_{ij} = 1$ nếu $P_{ij} \ge \tau$ và $\hat{Y}_{ij} = 0$ ngược lại.
 
 Bài toán phân đoạn ngữ nghĩa đồng thời đòi hỏi hai yêu cầu có tính đánh đổi.
 
@@ -774,6 +807,29 @@ Bảng 2.4 tổng hợp các ưu điểm và nhược điểm chính của mô h
 
 Hai mô hình được chọn để trả lời một câu hỏi thực tế: với lượng dữ liệu PlanetScope có nhãn hiện có, các kiến trúc Transformer cho địa không gian và quy mô lớn có vượt trội hơn không, hay một kiến trúc CNN gọn nhẹ vẫn đáp ứng hiệu quả yêu cầu bài toán?
 
+\subsection{Công nghệ bản đồ số và dẫn đường}
+
+Để chuyển đổi mask vùng nước từ mô hình học sâu thành thông tin hỗ trợ ứng phó ngập lụt, ứng dụng web của đồ án kết hợp hai công nghệ mã nguồn mở cốt lõi là OpenStreetMap và GraphHopper.
+
+\subsubsection{OpenStreetMap (OSM)}
+
+OpenStreetMap (OSM) [15] là dự án bản đồ số mã nguồn mở được cộng đồng toàn cầu xây dựng và cập nhật liên tục. Khác với bản đồ ảnh tĩnh thông thường, OSM cung cấp trực tiếp dữ liệu địa lý dạng vector kèm hệ thống thuộc tính chi tiết cho từng đối tượng trên mặt đất. Trong đồ án, OSM đóng vai trò là nguồn dữ liệu nền để chồng lớp với bản đồ vùng ngập và phục vụ các nhóm thông tin chính:
+
+\begin{itemize}
+  \item Dữ liệu nền bản đồ và ranh giới: cung cấp lớp bản đồ nền hiển thị trực quan trên ứng dụng web cùng ranh giới hành chính để tổng hợp thống kê ngập theo khu vực.
+  \item Khu dân cư và công trình: cung cấp vị trí, hình dạng các vùng dân cư, nhà ở và công trình nhằm xác định phạm vi và mức độ ảnh hưởng khi lũ xảy ra.
+  \item Mạng lưới tuyến đường và tên đường: cung cấp hệ thống giao thông đường bộ, tên đường, phân loại đường, cầu và hầm, vừa phục vụ thống kê các tuyến đường bị ngập vừa làm dữ liệu đồ thị đầu vào cho tính năng dẫn đường.
+\end{itemize}
+
+\subsubsection{GraphHopper}
+
+GraphHopper [30] là công cụ dẫn đường mã nguồn mở cho phép xây dựng đồ thị giao thông trực tiếp từ dữ liệu đường bộ của OpenStreetMap [15] và tính toán lộ trình tối ưu với tốc độ phản hồi nhanh. Trong đồ án, GraphHopper đảm nhiệm tính năng tìm đường giữa hai điểm được chọn trên nền bản đồ OSM:
+
+\begin{itemize}
+  \item Dẫn đường giữa hai điểm trên nền OSM: tiếp nhận tọa độ điểm xuất phát và điểm đích do người dùng hoặc người điều phối chọn trên bản đồ, từ đó tính toán lộ trình di chuyển chi tiết kèm tên tuyến đường và quãng đường tương ứng.
+  \item Tìm đường tránh vùng ngập: hỗ trợ tùy chỉnh trọng số và loại trừ các đoạn đường giao cắt với mask vùng ngập do mô hình AI dự đoán (cũng như các điểm cản trở được báo cáo), giúp đề xuất tuyến đường an toàn thay thế cho việc di chuyển và công tác cứu hộ, tiếp tế.
+\end{itemize}
+
 \subsection{Kết luận chương 2}
 
-Chương này đã trình bày cơ sở lý thuyết cho bài toán phân đoạn vùng ngập, gồm các thành phần cơ bản của mạng tích chập, kiến trúc encoder--decoder và cơ chế self-attention của Transformer; các kiến thức về huấn luyện gồm học chuyển giao và chiến lược tinh chỉnh, hàm mất mát, thuật toán tối ưu cùng lịch learning rate; cùng các độ đo đánh giá và kỹ thuật suy luận TTA. Cuối chương trình bày phương pháp ngưỡng NDWI dùng làm baseline và hai mô hình được sử dụng là ResNet34-UNet và Clay UNet Hybrid. Chương tiếp theo sẽ trình bày dữ liệu và quy trình tiền xử lý.
+Chương này đã trình bày cơ sở lý thuyết và công nghệ nền tảng cho toàn bộ đồ án, bao gồm: đặc trưng phổ của ảnh viễn thám quang học và lý do lựa chọn nguồn PlanetScope; phát biểu hình thức bài toán phân đoạn, các thành phần của mạng tích chập, kiến trúc encoder--decoder và cơ chế self-attention của Transformer; các kỹ thuật huấn luyện, hàm mất mát, thuật toán tối ưu, độ đo đánh giá và suy luận TTA; phương pháp baseline NDWI cùng hai kiến trúc ResNet34-UNet và Clay UNet Hybrid; và cuối cùng là công nghệ bản đồ số OpenStreetMap cùng công cụ dẫn đường GraphHopper cho ứng dụng thực tiễn. Chương tiếp theo sẽ trình bày dữ liệu và quy trình tiền xử lý.
