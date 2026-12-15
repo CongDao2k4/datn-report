@@ -1,466 +1,332 @@
-\section{DỮ LIỆU VÀ TIỀN XỬ LÝ}
+\section{THỰC NGHIỆM VÀ ĐÁNH GIÁ KẾT QUẢ}
 
-Chất lượng của một mô hình phân đoạn ảnh phụ thuộc trước hết vào dữ liệu dùng để huấn luyện nó. Chương này trình bày toàn bộ quá trình chuẩn bị dữ liệu cho hai mô hình đã giới thiệu ở Chương 2, theo bốn bước. Đầu tiên, mục~\ref{sec:c3-datasets} giới thiệu ba bộ dữ liệu ảnh PlanetScope được sử dụng. Tiếp theo, mục~\ref{sec:c3-eda} khảo sát dữ liệu thô để tìm ra những vấn đề cần xử lý. Dựa trên kết quả khảo sát, mục~\ref{sec:c3-preprocess} trình bày các bước tiền xử lý nhằm đưa ba nguồn về cùng một chuẩn. Cuối cùng, mục~\ref{sec:c3-two-stage} trình bày cách phân bổ dữ liệu cho quy trình huấn luyện hai giai đoạn. Quá trình huấn luyện và đánh giá mô hình trên dữ liệu này được trình bày ở Chương 4.
+\textit{Chương này trình bày kết quả đánh giá hai mô hình ResNet34-UNet và Clay UNet Hybrid trên tập kiểm tra đa nguồn sau quá trình huấn luyện ở Chương 2, so sánh với phương pháp phân ngưỡng NDWI và phân tích kết quả trực quan theo từng bối cảnh. Từ số liệu thu được, chương chọn phương án triển khai mô hình, nêu các hạn chế thực nghiệm và trình bày ứng dụng web thực tế.}
 
-\subsection{Giới thiệu các bộ dữ liệu}
-\label{sec:c3-datasets}
+\subsection{Quy trình đánh giá và chọn ngưỡng quyết định}
 
-\subsubsection{Ảnh vệ tinh PlanetScope}
+Tập validation chỉ dùng để chọn checkpoint tốt nhất (mục~\ref{sec:c4-params}) và ngưỡng quyết định $\tau$, còn tập test gồm 847 tile tách biệt hoàn toàn theo sự kiện và đoạn sông được giữ riêng cho bước đánh giá cuối. Ở so sánh chính giữa hai mô hình, cả hai đều chạy suy luận chuẩn không dùng TTA. Với mỗi pixel hợp lệ, mô hình gán nhãn nước khi xác suất $p_i \ge \tau$. Kết quả được báo cáo theo từng nguồn (global IoU, F1, precision, recall, event IoU) và tổng hợp bằng trung bình đều ba nguồn ($\mathrm{IoU}_{\mathrm{TB}}$, $\mathrm{F1}_{\mathrm{TB}}$).
 
-Đồ án sử dụng ảnh vệ tinh quang học PlanetScope ở dạng sản phẩm đã nắn chỉnh trực giao, với độ phân giải không gian khoảng 3 m. 
-Ở độ phân giải này, các đối tượng nhỏ như kênh rạch, tuyến đường hay dãy công trình đều thể hiện rõ trên ảnh. 
+Để chọn ngưỡng $\tau$ ở giai đoạn 2, ResNet34-UNet được quét từ 0,30 đến 0,90 theo val source-event IoU (kèm vùng ổn định $\pm 0{,}005$ ưu tiên mốc 0,50). Clay UNet Hybrid được quét từ 0,20 đến 0,80 với bước 0,05 theo IoU trung bình ba nguồn (Hình 3.1).
 
-Thế hệ vệ tinh SuperDove mới nhất của PlanetScope có 8 kênh phổ, nhưng đồ án chỉ dùng bốn kênh Blue, Green, Red và NIR vì bốn kênh này có mặt ở mọi thế hệ vệ tinh, 
-nên mô hình huấn luyện trên chúng áp dụng được cho cả ảnh cũ lẫn ảnh mới. 
-Thứ tự kênh được cố định là [Blue, Green, Red, NIR] xuyên suốt từ khâu đọc ảnh, huấn luyện đến khâu suy luận trong ứng dụng, để tránh sai lệch do nhầm thứ tự kênh giữa các khâu. 
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{images/chuong-4/hinh-4-6.png}
+  \docfigcaption{Hình 3.1. Độ đo validation theo ngưỡng của hai mô hình ở giai đoạn 2.}
+\end{figure}
 
-Trên ảnh PlanetScope, đồ án sử dụng ba bộ dữ liệu có nhãn công khai là FloodPlanet [7], RiverScope [13] và UrbanFlood [14]. 
-Mỗi bộ đại diện cho một kiểu bề mặt nước khác nhau: lũ diện rộng, sông ngòi và ngập đô thị - khu dân cư. 
-Khi kết hợp, ba bộ dữ liệu bổ sung cho nhau và giúp mô hình tiếp xúc với nhiều bối cảnh hơn so với khi chỉ dùng một bộ.
+Đường độ đo của cả hai mô hình đều khá phẳng quanh đỉnh. ResNet34-UNet đạt đỉnh 0,7105 tại $\tau = 0{,}50$ và chỉ dao động 0,0061 trong khoảng 0,30--0,60. Clay UNet Hybrid đạt đỉnh 0,7636 tại cả 0,45 và 0,50, chênh lệch chỉ 0,0023 trong khoảng 0,40--0,60. Vì ngưỡng tối ưu của từng nguồn khá khác nhau (FloodPlanet 0,25; RiverScope 0,20; UrbanFlood 0,70 do dễ báo nhầm trong khu dân cư), đồ án chọn chung mốc $\tau = 0{,}50$ để so sánh ngang hàng (trên tập test, ngưỡng 0,45 cũng cho IoU TB của Clay thấp hơn: 0,7550 so với 0,7575). Tương tự, ở giai đoạn 1 cả hai mô hình đều ổn định quanh mốc 0,50 (ResNet34-UNet đạt 0,6620; Clay đạt 0,7002, gần như bằng đỉnh 0,7004 tại 0,45).
 
-\subsubsection{Bộ dữ liệu FloodPlanet}
+\subsection{Kết quả đánh giá trên tập kiểm tra}
 
-FloodPlanet [7] là bộ dữ liệu phân đoạn nước lũ độ phân giải cao, gồm 366 ảnh kích thước $1024 \times 1024$ thuộc 19 sự kiện lũ trên toàn cầu trong giai đoạn 2017--2020. 
-Nhãn được gán thủ công trực tiếp trên ảnh PlanetScope 3 m với các sự kiện trải rộng ở nhiều quốc gia và khu vực. 
-Ảnh được lưu dạng uint16 nhưng giá trị chỉ nằm trong miền 8-bit (0--255), còn nhãn dùng ba mã 0, 1 và 2.
+\subsubsection{Kết quả giai đoạn 1}
 
-FloodPlanet đại diện trực tiếp cho bài toán phân đoạn nước lũ, nên được chọn làm nguồn dữ liệu chính của đồ án và được dùng ở giai đoạn 1 của quy trình huấn luyện (mục~\ref{sec:c3-two-stage}).
-
-\subsubsection{Bộ dữ liệu RiverScope}
-
-RiverScope [13] là bộ dữ liệu phân đoạn sông độ phân giải cao, gồm 1145 ảnh PlanetScope thuộc 235 đoạn sông, mỗi đoạn được định danh bằng một mã \textit{reach\_id}. 
-Khác với hai bộ còn lại, ảnh RiverScope có kích thước không đều, từ $19 \times 166$ đến $500 \times 500$ pixel, và lưu giá trị phản xạ (reflectance) dạng float32. 
-Nhãn gồm các mã 0, 1, 2, 3, 255 và vùng NoData. Tác giả bộ dữ liệu đã cung cấp sẵn cách chia train/valid/test theo vị trí địa lý.
-
-Trong đồ án, RiverScope bổ sung các ví dụ về sông nhỏ, kênh hẹp và đường bờ phức tạp, những đối tượng này ít xuất hiện trong ảnh lũ diện rộng, nhưng lại quan trọng để mô hình phân biệt chính xác ranh giới giữa nước và đất liền.
-
-\subsubsection{Bộ dữ liệu UrbanFlood}
-
-UrbanFlood (UrbanFloodObservation) [14] là bộ dữ liệu ngập đô thị được công bố trên CyVerse Data Commons, gồm 231 ảnh $1024 \times 1024$ thuộc 14 sự kiện ngập, mỗi sự kiện được định danh bằng một mã SiteID. 
-Ảnh lưu giá trị phản xạ dạng float32, nhãn gồm các mã 0, 1 và 255. Dữ liệu từ tập này là trường hợp khó nhất trong ba bộ dữ liệu vì vùng nước thường hẹp và xen kẽ với công trình, bóng đổ và mặt đường, nên dễ bị nhầm với các bề mặt tối khác. 
-Mô hình được huấn luyện với dữ liệu từ UrbanFlood học được cách nhận diện nước trong những bối cảnh phức tạp hơn nhưng có tính thực tế khi lũ lụt ảnh hưởng khu dân cư, nhà ở, đường xá.
-
-\subsubsection{Tổng hợp ba bộ dữ liệu}
-
-Bảng 3.1 tóm tắt các thuộc tính chính của ba bộ dữ liệu.
+Sau khi huấn luyện xong giai đoạn 1 trên FloodPlanet, hai mô hình được đánh giá trên 423 tile test của FloodPlanet (Bảng 3.1 và Bảng 3.2).
 
 {
-\fontsize{11}{13.5}\selectfont
-\setlength{\tabcolsep}{5.0pt}
-\phantomsection\addcontentsline{lot}{table}{Bảng 3.1. Tóm tắt ba bộ dữ liệu PlanetScope.}
-\begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.2500\textwidth - 2\tabcolsep - 1.300\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.2500\textwidth - 2\tabcolsep - 1.300\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.2500\textwidth - 2\tabcolsep - 1.300\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.2500\textwidth - 2\tabcolsep - 1.300\arrayrulewidth\relax}|}
-  \multicolumn{4}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 3.1. Tóm tắt ba bộ dữ liệu PlanetScope.}} \\[4pt]
+\fontsize{10}{12.5}\selectfont
+\setlength{\tabcolsep}{3.5pt}
+\phantomsection\addcontentsline{lot}{table}{Bảng 3.1. Kết quả test FloodPlanet sau giai đoạn 1.}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.2122\textwidth - 2\tabcolsep - 1.193\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.1358\textwidth - 2\tabcolsep - 1.193\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.1358\textwidth - 2\tabcolsep - 1.193\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.1121\textwidth - 2\tabcolsep - 1.193\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.1426\textwidth - 2\tabcolsep - 1.193\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.1121\textwidth - 2\tabcolsep - 1.193\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.1494\textwidth - 2\tabcolsep - 1.193\arrayrulewidth\relax}|}
+  \multicolumn{7}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 3.1. Kết quả test FloodPlanet sau giai đoạn 1.}} \\[4pt]
   \hline
-  \headrow Thuộc tính & FloodPlanet & RiverScope & UrbanFlood \\ \hline
+  \headrow Mô hình & Ngưỡng & Global IoU & F1 & Precision & Recall & Event IoU \\ \hline
   \endfirsthead
-  \multicolumn{4}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 3.1. (tiếp theo)} \\[3pt]
+  \multicolumn{7}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 3.1. (tiếp theo)} \\[3pt]
   \hline
-  \headrow Thuộc tính & FloodPlanet & RiverScope & UrbanFlood \\ \hline
+  \headrow Mô hình & Ngưỡng & Global IoU & F1 & Precision & Recall & Event IoU \\ \hline
   \endhead
   \endfoot
   \endlastfoot
-  Chủ đề & Lũ lụt (nhiều quốc gia) & Nước sông & Ngập đô thị \\ \hline
-  Số ảnh gốc & 366 & 1145 & 231 \\ \hline
-  Kích thước ảnh & 1024$\times$1024 & 19$\times$166 đến 500$\times$500 & 1024$\times$1024 \\ \hline
-  Kiểu dữ liệu ảnh & uint16 (miền 8-bit 0--255) & float32 (reflectance) & float32 (reflectance) \\ \hline
-  Mã nhãn gốc & 0 / 1 / 2 & 0 / 1 / 2 / 3 / 255, NoData & 0 / 1 / 255 \\ \hline
-  Đơn vị nhóm khi chia tập & Sự kiện (19) & Đoạn sông (235 reach\_id) & Sự kiện (14, theo SiteID) \\ \hline
-  Nguồn công bố & Zenodo 15238572 [7] & Zenodo 15376394 [13] & CyVerse (2024) [14] \\ \hline
+  ResNet34-UNet & 0,50 & 0,5979 & 0,7483 & 0,6711 & \textbf{0,8456} & 0,6128 \\ \hline
+  Clay UNet Hybrid & 0,50 & \textbf{0,6374} & \textbf{0,7786} & \textbf{0,7293} & 0,8349 & \textbf{0,6413} \\ \hline
 \end{longtable}
 }
 
-Có thể thấy ba bộ dữ liệu do các nhóm nghiên cứu khác nhau công bố nên khác nhau ở các khía cạnh kỹ thuật: kích thước ảnh, kiểu dữ liệu, bộ mã nhãn và đơn vị nhóm khi chia tập. 
-Do đó cần có bước khảo sát dữ liệu để hiểu rõ đặc điểm của từng bộ dữ liệu trước khi tiến hành xử lý.
-
-\subsection{Khảo sát dữ liệu}
-\label{sec:c3-eda}
-
-Trước khi thiết kế các bước tiền xử lý, đồ án khảo sát dữ liệu thô (Exploratory Data Analysis, EDA) trên toàn bộ 1742 cặp ảnh--nhãn gốc, tổng dung lượng 11,43 GiB. 
-Bước này phục vụ hai mục đích: kiểm tra tính toàn vẹn của dữ liệu và tìm ra những đặc điểm cần lưu ý khi xử lý.
-
 {
-\fontsize{11}{13.5}\selectfont
-\setlength{\tabcolsep}{5.0pt}
-\phantomsection\addcontentsline{lot}{table}{Bảng 3.2. Kết quả khảo sát dữ liệu thô trên ba nguồn ảnh PlanetScope.}
-\begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.2821\textwidth - 2\tabcolsep - 1.300\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.2393\textwidth - 2\tabcolsep - 1.300\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.2479\textwidth - 2\tabcolsep - 1.300\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.2308\textwidth - 2\tabcolsep - 1.300\arrayrulewidth\relax}|}
-  \multicolumn{4}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 3.2. Kết quả khảo sát dữ liệu thô trên ba nguồn ảnh PlanetScope.}} \\[4pt]
+\fontsize{10.5}{13}\selectfont
+\setlength{\tabcolsep}{4.5pt}
+\phantomsection\addcontentsline{lot}{table}{Bảng 3.2. IoU theo từng sự kiện của tập test FloodPlanet sau giai đoạn 1.}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.2200\textwidth - 2\tabcolsep - 1.300\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.2300\textwidth - 2\tabcolsep - 1.300\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.2600\textwidth - 2\tabcolsep - 1.300\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.2900\textwidth - 2\tabcolsep - 1.300\arrayrulewidth\relax}|}
+  \multicolumn{4}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 3.2. IoU theo từng sự kiện của tập test FloodPlanet sau giai đoạn 1.}} \\[4pt]
   \hline
-  \headrow Chỉ tiêu khảo sát & FloodPlanet & RiverScope & UrbanFlood \\ \hline
+  \headrow Sự kiện & ResNet34-UNet & Clay UNet Hybrid & Clay UNet Hybrid (+ TTA) \\ \hline
   \endfirsthead
   \multicolumn{4}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 3.2. (tiếp theo)} \\[3pt]
   \hline
-  \headrow Chỉ tiêu khảo sát & FloodPlanet & RiverScope & UrbanFlood \\ \hline
+  \headrow Sự kiện & ResNet34-UNet & Clay UNet Hybrid & Clay UNet Hybrid (+ TTA) \\ \hline
   \endhead
   \endfoot
   \endlastfoot
-  Số ảnh / nhóm (min--median--max) & 366 / 19 sự kiện (4--15--100) & 1145 / 235 reach (1--3--78) & 231 / 14 sự kiện (2--13--41) \\ \hline
-  Khớp không gian (shape / CRS / Affine) & 100\% / 99,7\% / 317 ảnh lệch $\le$ 1,00 px & 100\% / 100\% / 0 ảnh lệch & 100\% / 100\% / 0 ảnh lệch \\ \hline
-  Mã nhãn gốc (\% pixel nhãn) & 1: 54,6\%; 2: 45,4\% & 0: 76,6\%; 1: 19,6\%; 2: 3,9\%; 3: \textasciitilde{}0,0\% & 0: 64,3\%; 1: 35,7\% \\ \hline
-  Tỉ lệ Valid / Ignore / Nước trên Valid & 99,1\% / 0,9\% / 45,8\% & 83,4\% / 16,6\% / 28,1\% & 100,0\% / 0,0\% / 35,7\% \\ \hline
-  Trung vị NIR (Nước / Khô; $\Delta$NIR) & 0,1725 / 0,4745 ($\Delta$ = 0,3020) & 0,1018 / 0,5484 ($\Delta$ = 0,4466) & 0,1138 / 0,2881 ($\Delta$ = 0,1743) \\ \hline
-  Trung vị NDWI (Nước / Khô; $\Delta$NDWI) & $-$0,1364 / $-$0,4545 ($\Delta$ = 0,3182) & $-$0,1386 / $-$0,6366 ($\Delta$ = 0,4980) & $-$0,1068 / $-$0,5175 ($\Delta$ = 0,4107) \\ \hline
+  Bangladesh & 0,5237 & 0,6082 & \textbf{0,6137} \\ \hline
+  Colombia & \textbf{0,7445} & 0,6928 & 0,6988 \\ \hline
+  Somalia & 0,5702 & 0,5914 & \textbf{0,6011} \\ \hline
 \end{longtable}
 }
 
-Các mục dưới đây phân tích lần lượt bốn nhóm kết quả trong Bảng 3.2.
+Ở giai đoạn 1, Clay UNet Hybrid vượt rõ ResNet34-UNet trên FloodPlanet (+3,95 điểm phần trăm global IoU: 0,6374 so với 0,5979; event IoU 0,6413 so với 0,6128). Chênh lệch chủ yếu đến từ precision cao hơn (0,7293 so với 0,6711), trong khi recall gần tương đương. Xét riêng từng sự kiện ở Bảng 3.2 (hai cột Clay tính tại ngưỡng 0,45 chọn trên validation), bật TTA (mục~\ref{sec:c2-tta}) giúp IoU tăng đều cả ba sự kiện (Bangladesh +0,55; Colombia +0,60; Somalia +0,97 điểm phần trăm), kéo event IoU trung bình từ 0,6308 lên 0,6378 và global IoU từ 0,6262 lên 0,6337. Khi dữ liệu huấn luyện còn ít (13 sự kiện), tri thức tiền huấn luyện của Clay giúp mô hình thích nghi tốt hơn sang các trận lũ mới.
 
-\subsubsection{Phân bố số ảnh theo nhóm}
+\subsubsection{Kết quả giai đoạn 2 trên ba nguồn dữ liệu}
 
-Số ảnh phân bố rất lệch giữa các nhóm (Hình 3.1). Trong FloodPlanet, riêng sự kiện Bolivia đã chiếm 100/366 ảnh (27,3\%), trong khi sự kiện US-Arkansas chỉ có 4 ảnh. Số ảnh mỗi sự kiện của UrbanFlood dao động từ 2 đến 41, còn RiverScope có từ 1 đến 78 ảnh mỗi đoạn sông, với phần lớn đoạn sông chỉ có 1 - 3 ảnh. 
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=\textwidth]{images/chuong-3/hinh-3-1.png}
-  \docfigcaption{Hình 3.1. Phân bố số lượng ảnh thô theo sự kiện và đoạn sông trên ba nguồn PlanetScope.}
-\end{figure}
-
-\subsubsection{Khác biệt về định dạng và nhãn}
-
-Như đã nêu ở mục~\ref{sec:c3-datasets}, ba nguồn khác nhau về kiểu dữ liệu, bộ mã nhãn và kích thước ảnh. 
-Kết quả khảo sát cho thấy thêm hai điểm: 
-
-\begin{itemize}
-  \item Ảnh và nhãn khớp nhau tốt về không gian: 100\% cặp ảnh - nhãn có cùng kích thước; riêng FloodPlanet có 99,7\% cặp cùng hệ tọa độ và 317 ảnh lệch phép biến đổi affine, nhưng độ lệch không vượt quá 1 pixel. 
-  \item RiverScope có tới 16,6\% diện tích là vùng viền không có dữ liệu, trong khi hai nguồn còn lại gần như không có vùng này.
-\end{itemize}
-
-\subsubsection{Đặc trưng phổ của nước}
-
-Hình 3.2 so sánh giá trị phổ của lớp nước và lớp không nước trên bốn kênh. Trên ba kênh khả kiến, giá trị của hai lớp chồng lấn mạnh. Ngược lại, ở kênh NIR, hai lớp tách rõ, với chênh lệch trung vị $\Delta$NIR từ 0,17 đến 0,45. Tuy vậy, ngay cả chỉ số NDWI, vốn được thiết kế để làm nổi bật nước, vẫn cho phân bố chồng lấn giữa hai lớp do ảnh hưởng của nước đục, bóng đổ và mái công trình. Hiện tượng này rõ nhất ở FloodPlanet và UrbanFlood.
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=\textwidth]{images/chuong-3/hinh-3-2.png}
-  \docfigcaption{Hình 3.2. Phổ bốn kênh và phân bố chỉ số NDWI trên dữ liệu thô.}
-\end{figure}
-
-\subsubsection{Tổng hợp các vấn đề cần xử lý}
-
-Từ kết quả khảo sát, đồ án xác định bốn vấn đề và hướng xử lý tương ứng:
-
-\begin{itemize}
-
-  \item Ba nguồn không đồng nhất về định dạng và nhãn, nên cần chuẩn hóa nhãn về một quy ước chung (mục~\ref{sec:c3-labels}) và chuẩn hóa giá trị ảnh theo từng nguồn (mục~\ref{sec:c3-normalize}). Ảnh RiverScope có kích thước không đều được đệm lên khung $512 \times 512$ với nhãn bỏ qua thay vì bị co giãn, để giữ nguyên độ phân giải gốc (mục~\ref{sec:c3-tiling}).
-
-  \item Số ảnh lệch mạnh giữa các nhóm, nên cần chia tập theo nhóm (mục~\ref{sec:c3-split}), lấy mẫu cân bằng giữa các nguồn khi huấn luyện (mục~\ref{sec:c3-two-stage}) và đánh giá thêm bằng độ đo trung bình theo từng nhóm ở Chương 4.
-
-  \item Dữ liệu mất cân bằng lớp, nên đồ án dùng hàm mất mát kết hợp Masked BCE + Dice (mục~\ref{sec:c2-masked-loss}).
-
-  \item Phổ của nước và không nước chồng lấn, nên chỉ phân ngưỡng một chỉ số phổ là không đủ để phân đoạn chính xác. Cần một mô hình học sâu khai thác đồng thời cả bốn kênh cùng ngữ cảnh không gian xung quanh mỗi pixel; đây cũng là lý do Chương 4 dùng phương pháp phân ngưỡng NDWI làm mốc so sánh.
-
-\end{itemize}
-
-\subsection{Tiền xử lý dữ liệu}
-\label{sec:c3-preprocess}
-
-Để phép so sánh hai mô hình ở Chương 4 có ý nghĩa, hai mô hình phải được huấn luyện và đánh giá trên đúng cùng một dữ liệu. 
-Do đó, toàn bộ khâu tiền xử lý được tách thành một giai đoạn độc lập, chạy một lần trước khi huấn luyện. 
-Ba bước đầu gồm chuẩn hóa nhãn, chia tập theo nhóm và cắt ảnh thành tile. 
-Kết quả của ba bước này được lưu cố định, và các giai đoạn huấn luyện của cả hai mô hình chỉ đọc tile từ nơi này mà không tự xử lý lại dữ liệu thô. 
-Hai bước sau là chuẩn hóa giá trị ảnh và tăng cường dữ liệu; chúng được thực hiện mỗi khi nạp tile ảnh trong lúc huấn luyện.
-
-\subsubsection{Chuẩn hóa nhãn về quy ước chung}
-\label{sec:c3-labels}
-
-Ở bước này, đồ án chỉ lấy bốn kênh B, G, R, NIR và giữ nguyên kiểu dữ liệu gốc của từng nguồn. 
-Dữ liệu được quy đổi giá trị về cùng một thang được lúc chuẩn bị tile khi huấn luyện (mục~\ref{sec:c3-normalize}), 
-nhờ đó tile lưu trên đĩa giữ được toàn bộ thông tin của ảnh gốc và mỗi pixel được kiểm tra tính hợp lệ: 
-pixel nằm trong vùng NoData, có giá trị NaN hoặc có cả bốn kênh bằng 0 được coi là không hợp lệ.
-
-Do mỗi nguồn dùng một bộ mã nhãn riêng, nhãn được đưa về một quy ước chung gồm ba giá trị: 0 là không nước, 1 là nước và 255 là bỏ qua. 
-Giá trị 255 được gán cho mọi pixel không có thông tin tin cậy, như mây, NoData, nhãn không xác định hoặc vùng đệm thêm khi cắt tile.
-
-{
-\fontsize{11}{13.5}\selectfont
-\setlength{\tabcolsep}{5.0pt}
-\phantomsection\addcontentsline{lot}{table}{Bảng 3.3. Ánh xạ nhãn gốc về quy ước chung.}
-\begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.2000\textwidth - 2\tabcolsep - 1.250\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.2000\textwidth - 2\tabcolsep - 1.250\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.2000\textwidth - 2\tabcolsep - 1.250\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.2000\textwidth - 2\tabcolsep - 1.250\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.2000\textwidth - 2\tabcolsep - 1.250\arrayrulewidth\relax}|}
-  \multicolumn{5}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 3.3. Ánh xạ nhãn gốc về quy ước chung.}} \\[4pt]
-  \hline
-  \headrow Nguồn & Nhãn gốc & $\rightarrow$ 0 (không nước) & $\rightarrow$ 1 (nước) & $\rightarrow$ 255 (bỏ qua) \\ \hline
-  \endfirsthead
-  \multicolumn{5}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 3.3. (tiếp theo)} \\[3pt]
-  \hline
-  \headrow Nguồn & Nhãn gốc & $\rightarrow$ 0 (không nước) & $\rightarrow$ 1 (nước) & $\rightarrow$ 255 (bỏ qua) \\ \hline
-  \endhead
-  \endfoot
-  \endlastfoot
-  FloodPlanet & 0 / 1 / 2 & 1 & 2 & 0 \\ \hline
-  RiverScope & 0 / 1 / 2 / 3 / 255, NoData & 0 & 1, 2 & 3, 255, NoData \\ \hline
-  UrbanFlood & 0 / 1 / 255 & 0 & 1 & 255, NoData \\ \hline
-\end{longtable}
-}
-
-\subsubsection{Chia tập dữ liệu theo nhóm}
-\label{sec:c3-split}
-
-Khi chia dữ liệu thành các tập train, validation và test, cần lưu ý rằng các ảnh thuộc cùng một sự kiện lũ không độc lập với nhau. 
-Chúng thường chụp những vùng kề nhau, trong cùng một ngày và cùng điều kiện ánh sáng nên nếu chia ngẫu nhiên theo từng ảnh, 
-các ảnh của cùng một sự kiện sẽ nằm rải rác ở cả tập train lẫn tập test và khiến mô hình có thể ghi nhớ đặc trưng riêng của sự kiện trong lúc huấn luyện rồi nhận ra chúng khi kiểm tra - đánh giá.
-
-Để tránh rò rỉ dữ liệu, đồ án chia tập theo nhóm: toàn bộ ảnh của một sự kiện, hoặc của một đoạn sông đối với RiverScope, chỉ thuộc về đúng một trong ba tập (Bảng 3.4). 
-Với FloodPlanet và UrbanFlood, danh sách nhóm được sắp xếp rồi xáo trộn với hạt giống ngẫu nhiên cố định (seed = 42), sau đó phân theo tỉ lệ 70/15/15, kèm theo số nhóm tối thiểu cho tập validation và test để hai tập này luôn có đủ sự kiện đánh giá. Với RiverScope, đồ án dùng lại cách chia chính thức của tác giả, vốn đã tách theo vị trí địa lý. Danh sách nhóm của từng tập được cố định sau khi chia, nhờ đó mọi thử nghiệm đều dùng cùng một cách chia và kết quả có thể lặp lại.
-
-{
-\fontsize{11}{13.5}\selectfont
-\setlength{\tabcolsep}{5.0pt}
-\phantomsection\addcontentsline{lot}{table}{Bảng 3.4. Chính sách chia tập.}
-\begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.1683\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.3633\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.4683\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|}
-  \multicolumn{3}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 3.4. Chính sách chia tập.}} \\[4pt]
-  \hline
-  \headrow Nguồn & Đơn vị nhóm & Cách chia \\ \hline
-  \endfirsthead
-  \multicolumn{3}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 3.4. (tiếp theo)} \\[3pt]
-  \hline
-  \headrow Nguồn & Đơn vị nhóm & Cách chia \\ \hline
-  \endhead
-  \endfoot
-  \endlastfoot
-  FloodPlanet & Sự kiện & Tỉ lệ 70 / 15 / 15; tối thiểu 2 sự kiện cho mỗi tập val và test. Kết quả: 13 / 3 / 3 sự kiện \\ \hline
-  RiverScope & Đoạn sông (235 reach\_id) & Dùng cách chia chính thức của tác giả (đã tách theo vị trí). Tập test có 48 đoạn sông \\ \hline
-  UrbanFlood & SiteID (sự kiện) & Tỉ lệ 70 / 15 / 15; tối thiểu 1 sự kiện cho mỗi tập val và test. Kết quả: 10 / 2 / 2 sự kiện \\ \hline
-\end{longtable}
-}
-
-\subsubsection{Cắt ảnh thành tile chồng lấn}
-\label{sec:c3-tiling}
-
-Để đưa ảnh của ba nguồn về cùng một kích thước đầu vào cố định cho mô hình, ảnh được cắt thành các tile $512 \times 512$ pixel bằng thư viện geoai-py [29]. Với ảnh 3 m, mỗi tile tương ứng một vùng khoảng $1{,}5 \times 1{,}5$ km trên mặt đất. Ảnh và nhãn được cắt riêng theo cùng một lưới, sau đó mỗi cặp tile ảnh--nhãn được kiểm tra để bảo đảm có cùng phép biến đổi affine và khớp nhau đến từng pixel. Mỗi tile được lưu dưới dạng GeoTIFF, giữ nguyên hệ tọa độ và phép biến đổi affine của ảnh gốc, nhờ đó kết quả dự đoán có thể được đặt trở lại đúng vị trí địa lý.
-
-Các tile được cắt chồng lấn lên nhau, nhưng tham số cắt của tập train khác với tập validation/test vì hai nhóm tập phục vụ hai mục đích khác nhau (Bảng 3.5):
-
-\begin{itemize}
-
-  \item Với tập train, mục tiêu là tạo ra nhiều mẫu học đa dạng. Tile được cắt với stride 384, tức hai tile liền kề chồng lấn 128 pixel. Nhờ vậy, cùng một vùng có thể xuất hiện ở các vị trí khác nhau trong các tile khác nhau, tương tự một dạng tăng cường dữ liệu. Tile cuối cùng theo mỗi chiều được đặt sát mép ảnh. Những tile có dưới 10\% pixel hợp lệ bị loại bỏ vì gần như không mang thông tin.
-
-  \item Với tập validation và test, mục tiêu là đánh giá đầy đủ trên toàn bộ ảnh. Tile được cắt theo lưới đều với stride 256, và ảnh được đệm thêm cho vừa lưới, nhờ đó mọi pixel của ảnh đều được phủ. Vùng đệm mang nhãn 255 nên không ảnh hưởng tới độ đo, và mọi tile đều được giữ lại.
-
-\end{itemize}
-
-{
-\fontsize{11}{13.5}\selectfont
-\setlength{\tabcolsep}{5.0pt}
-\phantomsection\addcontentsline{lot}{table}{Bảng 3.5. Tham số cắt tile.}
-\begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.3333\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.3333\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.3333\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|}
-  \multicolumn{3}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 3.5. Tham số cắt tile.}} \\[4pt]
-  \hline
-  \headrow Tham số & Train & Validation / Test \\ \hline
-  \endfirsthead
-  \multicolumn{3}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 3.5. (tiếp theo)} \\[3pt]
-  \hline
-  \headrow Tham số & Train & Validation / Test \\ \hline
-  \endhead
-  \endfoot
-  \endlastfoot
-  Kích thước tile & 512 $\times$ 512 & 512 $\times$ 512 \\ \hline
-  Stride & 384 & 256 \\ \hline
-  Vùng chồng lấn & 128 px & 256 px (một nửa tile) \\ \hline
-  Xử lý mép ảnh & Tile cuối đặt sát mép ảnh & Đệm ảnh lên lưới đều \\ \hline
-  Lọc tile & Bỏ tile có \textless{} 10\% pixel hợp lệ & Giữ toàn bộ để phủ kín ảnh \\ \hline
-\end{longtable}
-}
-
-Ví dụ, một ảnh FloodPlanet $1024 \times 1024$ cho 9 tile ở cả hai chế độ cắt. Theo mỗi chiều, vị trí bắt đầu của tile là 0, 384, 512 với tập train và 0, 256, 512 với tập validation/test. Trường hợp RiverScope khác: mọi ảnh đều nhỏ hơn $512 \times 512$, nên mỗi ảnh được đệm thành đúng một tile mà không cần co giãn. Ở tập train của RiverScope, 91 ảnh có dưới 10\% pixel hợp lệ bị loại, còn lại 696 tile.
-
-\subsubsection{Chuẩn hóa giá trị ảnh}
-\label{sec:c3-normalize}
-
-Như đã nêu ở mục~\ref{sec:c3-labels}, tile lưu trên đĩa vẫn giữ kiểu dữ liệu gốc, nên giá trị điểm ảnh của ba nguồn nằm trên các thang khác nhau: FloodPlanet trong miền 0--255, còn RiverScope và UrbanFlood là giá trị phản xạ dạng số thực. Khi nạp một tile để huấn luyện, ảnh lần lượt đi qua ba bước: quy đổi về thang giá trị chung, tăng cường dữ liệu (chỉ với tập train, mục~\ref{sec:c3-augment}) và cuối cùng là chuẩn hóa z-score. Mục này trình bày hai bước chuẩn hóa.
-
-Bước quy đổi thang giá trị được thực hiện như sau:
-
-\[
-x_{\mathrm{unit}} = \begin{cases}
-  \mathrm{clip}\!\left(\dfrac{x}{255};\, 0;\, 1\right), & \text{FloodPlanet}, \\[8pt]
-  \mathrm{clip}(x;\, 0;\, 1{,}5), & \text{RiverScope, UrbanFlood},
-\end{cases}
-\]
-
-trong đó $\mathrm{clip}(u; a; b)$ giới hạn giá trị $u$ trong khoảng $[a, b]$. Với FloodPlanet, phép chia cho 255 đưa giá trị về khoảng $[0, 1]$. Với hai nguồn còn lại, giá trị phản xạ được giữ nguyên, nhưng giới hạn trên được đặt ở 1,5 thay vì 1 để không làm mất các pixel phản xạ rất mạnh như mái tôn hay mây mỏng.
-
-Bước chuẩn hóa z-score được thực hiện theo từng kênh:
-
-\[
-x'_c = \frac{x_c - \mu_c}{\sigma_c}
-\]
-
-trong đó $\mu_c$ và $\sigma_c$ là trung bình và độ lệch chuẩn của kênh $c$, chỉ tính trên tập train của chính nguồn đó. Ví dụ với FloodPlanet, theo thứ tự B, G, R, NIR: $\mu = (0{,}1623;\ 0{,}2124;\ 0{,}1948;\ 0{,}3390)$ và $\sigma = (0{,}1747;\ 0{,}2103;\ 0{,}2014;\ 0{,}1954)$. Việc mỗi nguồn dùng thống kê riêng giúp giảm một phần khác biệt phân bố giữa ảnh 8-bit của FloodPlanet và ảnh phản xạ của hai nguồn còn lại.
-
-\subsubsection{Tăng cường dữ liệu}
-\label{sec:c3-augment}
-
-Do số sự kiện huấn luyện còn hạn chế, đồ án áp dụng tăng cường dữ liệu để mô hình được tiếp xúc với nhiều biến thể hơn của cùng một mẫu, qua đó giảm hiện tượng quá khớp. Các phép tăng cường chỉ áp dụng cho tập train và được chọn sao cho có ý nghĩa vật lý với ảnh vệ tinh chụp thẳng đứng (Bảng 3.6, Hình 3.3).
-
-Các phép biến đổi được chia làm hai loại. Lật và xoay làm thay đổi vị trí của vật thể trên ảnh, nên được áp dụng đồng thời cho cả ảnh và nhãn. Biến đổi độ sáng và resolution jitter chỉ làm thay đổi giá trị điểm ảnh mà không làm thay đổi vị trí vùng nước, nên chỉ áp dụng cho ảnh. Đồ án không dùng co giãn hay cắt xén ngẫu nhiên, vì kích thước vật thể trên ảnh gắn với độ phân giải mặt đất cố định 3 m/pixel. Co giãn ảnh sẽ tạo ra sông ngòi hay công trình có kích thước không đúng với thực tế.
-
-{
-\fontsize{11}{13.5}\selectfont
-\setlength{\tabcolsep}{5.0pt}
-\phantomsection\addcontentsline{lot}{table}{Bảng 3.6. Các phép tăng cường dữ liệu.}
-\begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.2500\textwidth - 2\tabcolsep - 1.300\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.1500\textwidth - 2\tabcolsep - 1.300\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.3000\textwidth - 2\tabcolsep - 1.300\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.3000\textwidth - 2\tabcolsep - 1.300\arrayrulewidth\relax}|}
-  \multicolumn{4}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 3.6. Các phép tăng cường dữ liệu.}} \\[4pt]
-  \hline
-  \headrow Phép biến đổi & Xác suất & Tham số & Ý nghĩa \\ \hline
-  \endfirsthead
-  \multicolumn{4}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 3.6. (tiếp theo)} \\[3pt]
-  \hline
-  \headrow Phép biến đổi & Xác suất & Tham số & Ý nghĩa \\ \hline
-  \endhead
-  \endfoot
-  \endlastfoot
-  Lật ngang, lật dọc & 0,5 & --- & Ảnh chụp thẳng đứng bất biến theo phương ngang và dọc \\ \hline
-  Xoay 90$^\circ$ & 1,0 & $k \in \{0, 1, 2, 3\}$ lần & Sông, đường có thể chạy theo hướng bất kỳ \\ \hline
-  Biến đổi độ sáng & 0,7 & Hệ số toàn ảnh [0,92; 1,08], từng kênh [0,98; 1,02], độ lệch [$-$0,01; 0,01] & Mô phỏng khác biệt ánh sáng, hiệu chuẩn cảm biến và khí quyển \\ \hline
-  Resolution jitter (chỉ ResNet34-UNet) & 0,22 & Hạ rồi phóng lại tỉ lệ [0,35; 0,75] & Mô phỏng suy giảm độ sắc nét giữa các cảm biến \\ \hline
-\end{longtable}
-}
-
-Hai mô hình dùng chung bộ tăng cường trên, với một điểm khác biệt: lượt huấn luyện ResNet34-UNet dùng biên độ biến đổi độ sáng rộng hơn (hệ số toàn ảnh [0,80; 1,20], từng kênh [0,90; 1,10], độ lệch [$-$0,02; 0,02]) và có thêm resolution jitter.
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=\textwidth]{images/chuong-3/hinh-3-3.png}
-  \docfigcaption{Hình 3.3. Minh họa tăng cường dữ liệu trên một tile FloodPlanet (khu vực Bangladesh).}
-\end{figure}
-
-\subsubsection{Kết quả tiền xử lý}
-
-Sau toàn bộ các bước tiền xử lý, dữ liệu gồm 4866 tile train, 708 tile validation và 847 tile test. Phân bổ chi tiết theo từng nguồn và từng tập được trình bày trong Bảng 3.7.
+Kết quả kiểm thử theo từng nguồn và trung bình đều ba nguồn sau giai đoạn 2 được trình bày trong Bảng 3.3, Bảng 3.4 và Hình 3.2.
 
 {
 \fontsize{9}{11.5}\selectfont
-\setlength{\tabcolsep}{3.0pt}
-\phantomsection\addcontentsline{lot}{table}{Bảng 3.7. Số lượng ảnh, nhóm và tile của từng nguồn sau tiền xử lý.}
-\begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.1494\textwidth - 2\tabcolsep - 1.175\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.0996\textwidth - 2\tabcolsep - 1.175\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.0732\textwidth - 2\tabcolsep - 1.175\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.0732\textwidth - 2\tabcolsep - 1.175\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.1362\textwidth - 2\tabcolsep - 1.175\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.1406\textwidth - 2\tabcolsep - 1.175\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.1563\textwidth - 2\tabcolsep - 1.175\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.1715\textwidth - 2\tabcolsep - 1.175\arrayrulewidth\relax}|}
-  \multicolumn{8}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 3.7. Số lượng ảnh, nhóm và tile của từng nguồn sau tiền xử lý.}} \\[4pt]
+\setlength{\tabcolsep}{2.8pt}
+\phantomsection\addcontentsline{lot}{table}{Bảng 3.3. Kết quả test theo từng nguồn sau giai đoạn 2 (ngưỡng 0,50).}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.1400\textwidth - 2\tabcolsep - 1.177\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.2550\textwidth - 2\tabcolsep - 1.177\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.1050\textwidth - 2\tabcolsep - 1.177\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.0950\textwidth - 2\tabcolsep - 1.177\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.1150\textwidth - 2\tabcolsep - 1.177\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.0950\textwidth - 2\tabcolsep - 1.177\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.1050\textwidth - 2\tabcolsep - 1.177\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.0900\textwidth - 2\tabcolsep - 1.177\arrayrulewidth\relax}|}
+  \multicolumn{8}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 3.3. Kết quả test theo từng nguồn sau giai đoạn 2 (ngưỡng 0,50).}} \\[4pt]
   \hline
-  \headrow Nguồn & Tập & Ảnh & Nhóm & Tile & Tile có nước (\%) & Tỉ lệ nước TB & Tỉ lệ hợp lệ TB \\ \hline
+  \headrow Nguồn & Mô hình & Global IoU & F1 & Precision & Recall & Event IoU & Số nhóm \\ \hline
   \endfirsthead
-  \multicolumn{8}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 3.7. (tiếp theo)} \\[3pt]
+  \multicolumn{8}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 3.3. (tiếp theo)} \\[3pt]
   \hline
-  \headrow Nguồn & Tập & Ảnh & Nhóm & Tile & Tile có nước (\%) & Tỉ lệ nước TB & Tỉ lệ hợp lệ TB \\ \hline
+  \headrow Nguồn & Mô hình & Global IoU & F1 & Precision & Recall & Event IoU & Số nhóm \\ \hline
   \endhead
   \endfoot
   \endlastfoot
-  FloodPlanet & train & 269 & 13 & 2415 & 96,1 & 0,464 & 0,99 \\ \hline
-  & val & 50 & 3 & 450 & 98,4 & 0,579 & 1,00 \\ \hline
-  & test & 47 & 3 & 423 & 85,8 & 0,312 & 1,00 \\ \hline
-  RiverScope & train & 696 & 155 & 696 & 95,8 & 0,274 & 0,889 \\ \hline
-  & val & 123 & 23 & 123 & 82,1 & 0,333 & 0,699 \\ \hline
-  & test & 235 & 48 & 235 & 92,3 & 0,230 & 0,823 \\ \hline
-  UrbanFlood & train & 195 & 10 & 1755 & 91,6 & 0,373 & 1,00 \\ \hline
-  & val & 15 & 2 & 135 & 95,6 & 0,374 & 1,00 \\ \hline
-  & test & 21 & 2 & 189 & 79,9 & 0,214 & 1,00 \\ \hline
-  Tổng & train / val / test &  &  & 4866 / 708 / 847 &  &  &  \\ \hline
+  FloodPlanet & ResNet34-UNet & \textbf{0,6772} & \textbf{0,8076} & \textbf{0,8132} & 0,8020 & \textbf{0,6814} & 3 \\ \hline
+  FloodPlanet & Clay UNet Hybrid & 0,6580 & 0,7937 & 0,7706 & 0,8182 & 0,6598 & 3 \\ \hline
+  FloodPlanet & Clay UNet Hybrid (+ TTA) & 0,6680 & 0,8010 & 0,7829 & \textbf{0,8199} & 0,6693 & 3 \\ \hline
+  RiverScope & ResNet34-UNet & 0,8949 & 0,9446 & 0,9493 & 0,9399 & \textbf{0,8018} & 48 \\ \hline
+  RiverScope & Clay UNet Hybrid & 0,8997 & 0,9472 & 0,9539 & 0,9406 & 0,7749 & 48 \\ \hline
+  RiverScope & Clay UNet Hybrid (+ TTA) & \textbf{0,9011} & \textbf{0,9480} & \textbf{0,9543} & \textbf{0,9417} & 0,7790 & 48 \\ \hline
+  UrbanFlood & ResNet34-UNet & 0,6999 & 0,8235 & 0,7653 & \textbf{0,8911} & 0,4871 & 2 \\ \hline
+  UrbanFlood & Clay UNet Hybrid & 0,7147 & 0,8336 & 0,7896 & 0,8828 & 0,4845 & 2 \\ \hline
+  UrbanFlood & Clay UNet Hybrid (+ TTA) & \textbf{0,7206} & \textbf{0,8376} & \textbf{0,7960} & 0,8839 & \textbf{0,4930} & 2 \\ \hline
 \end{longtable}
 }
-
-Bảng 3.7 cho thấy một số đặc điểm cần lưu ý khi đọc kết quả thử nghiệm ở Chương 4. FloodPlanet là nguồn lớn nhất với 2415 tile train, gấp khoảng 3,5 lần RiverScope (696 tile); sự chênh lệch này được xử lý bằng lấy mẫu cân bằng ở mục~\ref{sec:c3-balance}. Tỉ lệ nước trung bình trên tập test của cả ba nguồn (0,214--0,312) đều thấp hơn tập train (0,274--0,464), phản ánh việc tập test gồm các sự kiện và đoạn sông khác với tập train. Ngoài ra, tỉ lệ pixel hợp lệ của RiverScope (0,699--0,889) thấp hơn hẳn hai nguồn còn lại, do ảnh RiverScope vốn có vùng viền không có dữ liệu và còn phải đệm thêm để đủ kích thước tile.
-
-\subsection{Phân bổ dữ liệu cho huấn luyện hai giai đoạn}
-\label{sec:c3-two-stage}
-
-Sau tiền xử lý, dữ liệu của ba nguồn đã sẵn sàng nhưng chưa được dùng cùng lúc ngay từ đầu. Mục này trình bày cách phân bổ dữ liệu cho từng giai đoạn của quy trình huấn luyện, và cách cân bằng giữa các nguồn khi gộp chúng lại.
-
-\subsubsection{Dữ liệu cho từng giai đoạn huấn luyện}
-
-Hai mô hình được huấn luyện theo cùng một quy trình hai giai đoạn (Hình 3.4). Ý tưởng của quy trình là cho mô hình học nền tảng trên miền dữ liệu chính trước, sau đó mới mở rộng sang các miền dữ liệu khác. Mỗi giai đoạn dùng một tổ hợp dữ liệu riêng, lấy từ các tập train, validation và test đã chia theo nhóm ở mục~\ref{sec:c3-split}:
-
-\begin{itemize}
-
-  \item Giai đoạn 1 huấn luyện trên FloodPlanet, nguồn dữ liệu lũ chính. Ở giai đoạn này, mô hình học các đặc trưng phổ và hình thái cơ bản của vùng nước lũ trước khi tiếp xúc với các miền dữ liệu khác. Nhánh CNN được khởi tạo từ trọng số ImageNet, với lớp tích chập đầu tiên được mở rộng thành 4 kênh (mục~\ref{sec:c2-4ch}).
-
-  \item Giai đoạn 2 khởi tạo từ checkpoint tốt nhất của giai đoạn 1 và tinh chỉnh đồng thời trên cả ba nguồn FloodPlanet, RiverScope và UrbanFlood. Mục tiêu là giúp mô hình tổng quát hóa trên cả cảnh lũ diện rộng, sông suối và ngập đô thị, trong khi vẫn duy trì hiệu năng trên miền lũ gốc.
-
-\end{itemize}
-
-Với Clay UNet Hybrid, nhánh Clay được đóng băng trong cả hai giai đoạn. Bảng 3.8 tóm tắt dữ liệu dùng ở từng giai đoạn. Ở cả hai giai đoạn, vai trò của các tập được giữ nhất quán: tập validation dùng để chọn checkpoint và ngưỡng phân loại, còn tập test chỉ dùng để báo cáo kết quả cuối cùng.
 
 {
 \fontsize{11}{13.5}\selectfont
 \setlength{\tabcolsep}{5.0pt}
-\phantomsection\addcontentsline{lot}{table}{Bảng 3.8. Dữ liệu sử dụng ở từng giai đoạn huấn luyện.}
-\begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.16\textwidth - 2\tabcolsep - 1.250\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.32\textwidth - 2\tabcolsep - 1.250\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.26\textwidth - 2\tabcolsep - 1.250\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.26\textwidth - 2\tabcolsep - 1.250\arrayrulewidth\relax}|}
-  \multicolumn{4}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 3.8. Dữ liệu sử dụng ở từng giai đoạn huấn luyện.}} \\[4pt]
+\phantomsection\addcontentsline{lot}{table}{Bảng 3.4. Kết quả trung bình đều giữa ba nguồn trên tập test.}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.3400\textwidth - 2\tabcolsep - 1.300\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.2200\textwidth - 2\tabcolsep - 1.300\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.2200\textwidth - 2\tabcolsep - 1.300\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.2200\textwidth - 2\tabcolsep - 1.300\arrayrulewidth\relax}|}
+  \multicolumn{4}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 3.4. Kết quả trung bình đều giữa ba nguồn trên tập test.}} \\[4pt]
   \hline
-  \headrow Giai đoạn & Train & Validation & Test \\ \hline
+  \headrow Mô hình & IoU TB & F1 TB & Event IoU TB \\ \hline
   \endfirsthead
-  \multicolumn{4}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 3.8. (tiếp theo)} \\[3pt]
+  \multicolumn{4}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 3.4. (tiếp theo)} \\[3pt]
   \hline
-  \headrow Giai đoạn & Train & Validation & Test \\ \hline
+  \headrow Mô hình & IoU TB & F1 TB & Event IoU TB \\ \hline
   \endhead
   \endfoot
   \endlastfoot
-  Giai đoạn 1 & FloodPlanet: 2415 tile & FloodPlanet: 450 tile & FloodPlanet: 423 tile \\ \hline
-  Giai đoạn 2 & Cả ba nguồn: 4866 tile, lấy mẫu cân bằng bằng WeightedRandomSampler & Cả ba nguồn: 708 tile & Cả ba nguồn: 847 tile \\ \hline
+  ResNet34-UNet & 0,7573 & 0,8586 & \textbf{0,6568} \\ \hline
+  Clay UNet Hybrid & 0,7575 & 0,8582 & 0,6397 \\ \hline
+  Clay UNet Hybrid (+ TTA) & \textbf{0,7632} & \textbf{0,8622} & 0,6471 \\ \hline
 \end{longtable}
 }
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.95\textwidth]{images/chuong-3/hinh-3-4.png}
-  \docfigcaption{Hình 3.4. Quy trình huấn luyện hai giai đoạn.}
+  \includegraphics[width=\textwidth]{images/chuong-4/hinh-4-7.png}
+  \docfigcaption{Hình 3.2. Global IoU trên tập test theo nguồn của hai mô hình (ngưỡng 0,50, không TTA).}
 \end{figure}
 
-\subsubsection{Cân bằng giữa các nguồn ở giai đoạn 2}
-\label{sec:c3-balance}
+Số liệu ở Bảng 3.3, Bảng 3.4 và Hình 3.2 cho thấy một số điểm rõ ràng:
 
-Ở giai đoạn 2, ba tập train được gộp lại, nhưng số tile của chúng chênh lệch đáng kể: FloodPlanet có 2415 tile, UrbanFlood 1755 tile và RiverScope chỉ 696 tile (Bảng 3.7). Nếu lấy mẫu đều theo tile, RiverScope chỉ chiếm khoảng 14\% số mẫu mỗi epoch, và mô hình sẽ thiên về hai nguồn lớn. Để cân bằng, đồ án dùng WeightedRandomSampler, gán cho mỗi tile một trọng số tỉ lệ nghịch với số tile train của nguồn chứa nó:
+\begin{itemize}
+  \item Khi so sánh ngang hàng (không TTA), hai mô hình có IoU TB (0,7575 và 0,7573) và F1 TB (0,8582 và 0,8586) gần như bằng nhau, chỉ lệch dưới 0,05 điểm phần trăm. Về Event IoU TB, ResNet34-UNet cao hơn (0,6568 so với 0,6397), chủ yếu nhờ kết quả tốt trên 48 đoạn sông của RiverScope.
+  \item Điểm mạnh của Clay UNet Hybrid nằm rõ nhất ở UrbanFlood (+1,48 điểm phần trăm global IoU: 0,7147 so với 0,6999) nhờ precision tăng 2,43 điểm phần trăm lên 0,7896, giảm báo nhầm ở bóng nhà, mái tối và mặt đường. Trên RiverScope, mô hình lai cũng nhỉnh hơn nhẹ về global IoU (0,8997 so với 0,8949).
+  \item Khi bật TTA với 4 phép lật (mục~\ref{sec:c2-tta}), Clay UNet Hybrid tăng đồng đều trên cả ba nguồn: IoU TB lên 0,7632 (+0,57 điểm phần trăm), F1 TB lên 0,8622 (+0,40 điểm phần trăm) và Event IoU TB lên 0,6471 (+0,74 điểm phần trăm). Trong đó FloodPlanet tăng 1,00 điểm phần trăm lên 0,6680, RiverScope đạt 0,9011 và UrbanFlood đạt 0,7206 (precision 0,7960). Đổi lại, thời gian chạy suy luận tăng gấp 4 lần.
+  \item Ngược lại, ResNet34-UNet vượt rõ trên FloodPlanet (+1,92 điểm phần trăm global IoU so với Clay không TTA: 0,6772 so với 0,6580, tăng mạnh từ mức 0,5979 ở giai đoạn 1) và đạt Event IoU cao hơn trên các đoạn sông hẹp của RiverScope (0,8018 so với 0,7749).
+  \item UrbanFlood có Event IoU thấp nhất ở cả hai mô hình (dưới 0,50) và tập test chỉ có 2 sự kiện nên mức chênh lệch theo nhóm cần xem xét dè dặt.
+\end{itemize}
 
-\[
-w_i = \frac{1}{|D_{s(i)}|}
-\]
+Ngoài các độ đo trong bảng, ResNet34-UNet còn được đo thêm Boundary F1 trên tập test, lần lượt đạt 0,5612 (FloodPlanet), 0,6852 (RiverScope) và 0,5434 (UrbanFlood). Vì ResNet34-UNet chưa chạy đánh giá kèm TTA, mọi so sánh ngang hàng chính trong chương vẫn dựa trên cấu hình không TTA.
 
-trong đó $s(i)$ là nguồn của tile $i$ và $|D_s|$ là số tile train của nguồn $s$. Với cách gán này, tổng trọng số của mỗi nguồn đều bằng 1, nên trong 4866 mẫu của một epoch, mỗi nguồn chiếm trung bình khoảng 1/3, tương đương khoảng 1622 mẫu (Hình 3.5). So với cách lấy mẫu đều, tỉ lệ của RiverScope tăng từ 14,3\% lên khoảng 33,3\%, còn tỉ lệ của FloodPlanet giảm từ 49,6\% xuống khoảng 33,3\%.
+\subsection{So sánh với phương pháp ngưỡng NDWI}
 
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=\textwidth]{images/chuong-3/hinh-3-5.png}
-  \docfigcaption{Hình 3.5. Tỉ lệ mẫu train của từng nguồn trước và sau khi dùng WeightedRandomSampler.}
-\end{figure}
-
-Cần lưu ý rằng WeightedRandomSampler không tạo thêm dữ liệu mới mà chỉ phân bổ lại số lượt học giữa các nguồn. Bộ lấy mẫu được cấu hình lấy mẫu có hoàn lại, với số mẫu mỗi epoch bằng tổng số tile train (4866). Do đó, trong một epoch, một tile có thể được rút nhiều lần, và cũng có tile không được rút lần nào. Bảng 3.9 ước tính hệ quả này cho từng nguồn: nếu nguồn $s$ được khoảng 1622 lượt rút, mỗi tile của nó được rút trung bình $\lambda_s = 1622 / |D_s|$ lần, và tỉ lệ tile được rút ít nhất một lần xấp xỉ $1 - e^{-\lambda_s}$.
+Phương pháp phân ngưỡng NDWI (mục~\ref{sec:c2-ndwi}) được chạy trên cùng 847 tile test, cùng vùng lõi và mask bỏ qua như hai mô hình học sâu, với hai cách chọn ngưỡng là ngưỡng cố định NDWI \textgreater{} 0 và ngưỡng Otsu tính riêng cho từng tile (Bảng 3.5).
 
 {
 \fontsize{11}{13.5}\selectfont
 \setlength{\tabcolsep}{5.0pt}
-\phantomsection\addcontentsline{lot}{table}{Bảng 3.9. Số lượt rút trung bình của mỗi tile train trong một epoch ở giai đoạn 2.}
-\begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.2200\textwidth - 2\tabcolsep - 1.250\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.1800\textwidth - 2\tabcolsep - 1.250\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.3000\textwidth - 2\tabcolsep - 1.250\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.3000\textwidth - 2\tabcolsep - 1.250\arrayrulewidth\relax}|}
-  \multicolumn{4}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 3.9. Số lượt rút trung bình của mỗi tile train trong một epoch ở giai đoạn 2.}} \\[4pt]
+\phantomsection\addcontentsline{lot}{table}{Bảng 3.5. So sánh với phương pháp ngưỡng NDWI trên tập test (global IoU).}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.3200\textwidth - 2\tabcolsep - 1.250\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.1700\textwidth - 2\tabcolsep - 1.250\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.1700\textwidth - 2\tabcolsep - 1.250\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.1700\textwidth - 2\tabcolsep - 1.250\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.1700\textwidth - 2\tabcolsep - 1.250\arrayrulewidth\relax}|}
+  \multicolumn{5}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 3.5. So sánh với phương pháp ngưỡng NDWI trên tập test (global IoU).}} \\[4pt]
   \hline
-  \headrow Nguồn & Số tile train & Số lượt rút trung bình mỗi tile ($\lambda_s$) & Tỉ lệ tile được rút ít nhất một lần \\ \hline
+  \headrow Phương pháp & FloodPlanet & RiverScope & UrbanFlood & TB 3 nguồn \\ \hline
   \endfirsthead
-  \multicolumn{4}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 3.9. (tiếp theo)} \\[3pt]
+  \multicolumn{5}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 3.5. (tiếp theo)} \\[3pt]
   \hline
-  \headrow Nguồn & Số tile train & Số lượt rút trung bình mỗi tile ($\lambda_s$) & Tỉ lệ tile được rút ít nhất một lần \\ \hline
+  \headrow Phương pháp & FloodPlanet & RiverScope & UrbanFlood & TB 3 nguồn \\ \hline
   \endhead
   \endfoot
   \endlastfoot
-  FloodPlanet & 2415 & $\approx$ 0,67 & $\approx$ 49\% \\ \hline
-  UrbanFlood & 1755 & $\approx$ 0,92 & $\approx$ 60\% \\ \hline
-  RiverScope & 696 & $\approx$ 2,33 & $\approx$ 90\% \\ \hline
+  NDWI \textgreater{} 0 & 0,2888 & 0,5504 & 0,4450 & 0,4280 \\ \hline
+  NDWI + Otsu & 0,3432 & 0,7525 & 0,3568 & 0,4842 \\ \hline
+  ResNet34-UNet & \textbf{0,6772} & 0,8949 & 0,6999 & 0,7573 \\ \hline
+  Clay UNet Hybrid & 0,6580 & 0,8997 & 0,7147 & 0,7575 \\ \hline
+  Clay UNet Hybrid (+ TTA) & 0,6680 & \textbf{0,9011} & \textbf{0,7206} & \textbf{0,7632} \\ \hline
 \end{longtable}
 }
 
-Như vậy, mỗi tile RiverScope được học lại trung bình khoảng 2,3 lần trong một epoch, chỉ khoảng một nửa số tile FloodPlanet và 60\% số tile UrbanFlood được dùng trong mỗi epoch.
-Cách sắp xếp như này không làm mất dữ liệu của hai nguồn lớn, vì mỗi epoch rút ngẫu nhiên lại từ đầu nên qua nhiều epoch các tile của chúng vẫn lần lượt được sử dụng;
-Ngoài ra FloodPlanet đã được dùng để huấn luyện ở giai đoạn 1 nên giai đoạn 2 không cần duyệt hết nguồn này.
+Cả hai cách phân ngưỡng NDWI đều cho kết quả thấp hơn nhiều so với mô hình học sâu. Với ngưỡng cố định 0, IoU TB chỉ đạt 0,4280: do nước lũ đục và nông thường có NDWI âm nên recall trên FloodPlanet chỉ đạt 0,4126, còn sự kiện BNA của UrbanFlood rơi xuống IoU bằng 0. Dùng ngưỡng Otsu giúp hạ điểm cắt xuống miền âm và nâng IoU TB lên 0,4842, tăng mạnh trên RiverScope (từ 0,5504 lên 0,7525) nhưng lại giảm ở UrbanFlood (từ 0,4450 xuống 0,3568) vì precision tụt xuống 0,3856 ở các tile nhiều bóng đổ và mái nhà.
 
-Các ảnh tile của RiverScope có thể khiến mô hình học thuộc các mẫu của nguồn này và đồ án đã hạn chế bằng ba yếu tố: 
+So với NDWI + Otsu (0,4842), ResNet34-UNet cao hơn 27,31 điểm phần trăm IoU TB (0,7573) và Clay UNet Hybrid cao hơn 27,33 điểm phần trăm (0,7575). Dù NDWI chạy rất nhanh trên CPU (2,03~ms/tile với ngưỡng 0 và 6,70~ms/tile với Otsu), độ chính xác quá thấp để dùng cho bản đồ ngập. Kết quả này cho thấy cần học đồng thời cả bốn kênh phổ lẫn cấu trúc không gian thay vì phân ngưỡng từng pixel.
+
+\subsection{Kết quả phân đoạn trực quan}
+
+Để kiểm chứng chất lượng dự đoán trực tiếp trên ảnh vệ tinh thực tế thay vì chỉ nhìn số liệu tổng hợp, mục này trình bày kết quả kiểm thử trực quan trên ba bối cảnh khác nhau của tập kiểm tra: ngập lụt diện rộng (FloodPlanet), mạng lưới sông ngòi (RiverScope) và ngập khu đô thị (UrbanFlood), tất cả đánh giá tại ngưỡng 0,50.
+
+Với mỗi tile kiểm thử, hình gồm bốn khung từ trái sang phải: (a) ảnh vệ tinh đầu vào hiển thị ở kênh màu RGB, (b) nhãn thực tế (Ground Truth), (c) bản đồ xác suất nước $P(\text{nước}) \in [0, 1]$ kèm thanh màu độ tin cậy và (d) bản đồ đối chiếu lỗi giữa dự đoán và nhãn thực tế. Trên bản đồ lỗi, màu đen là pixel dự đoán đúng, màu đỏ là báo nhầm nước (FP), màu xanh dương là bỏ sót nước (FN) và màu xám là vùng bỏ qua (mây hoặc NoData). Khung vàng nét đứt khoanh vùng lõi dùng để tính độ đo, tránh đếm lặp phần chồng lấn giữa các tile kề nhau.
+
+Hình 3.3 minh họa kết quả kiểm thử ResNet34-UNet trên một tile đại diện của tập FloodPlanet (sự kiện lũ Somalia), kiểm tra khả năng tách vùng ngập rộng có nước đục và mây mỏng ở cạnh dưới. Trong vùng lõi, mô hình đạt IoU 0,833 (F1 0,909): phần lớn mặt nước và khúc sông uốn lượn được nhận diện đúng, sai sót chủ yếu là bỏ sót một phần vùng nước bị mây che và báo nhầm ngoài mép phải.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{images/chuong-4/hinh-4-8.png}
+  \docfigcaption{Hình 3.3. Kết quả kiểm thử ResNet34-UNet trên một tile FloodPlanet (ngập lụt diện rộng).}
+\end{figure}
+
+Hình 3.4 kiểm thử ResNet34-UNet trên một tile RiverScope (đoạn sông \textit{reach\_32273100061}), tập trung vào độ sắc nét của đường bờ sông và khả năng tách cồn đất giữa dòng. Mô hình đạt IoU 0,982 (F1 0,991), bám rất sát lòng sông và giữ được ranh giới cồn đất, chỉ có một dải lỗi mảnh dọc mép bờ.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{images/chuong-4/hinh-4-9.png}
+  \docfigcaption{Hình 3.4. Kết quả kiểm thử ResNet34-UNet trên một tile RiverScope (mạng lưới sông ngòi).}
+\end{figure}
+
+Hình 3.5 kiểm thử ResNet34-UNet trên một tile tập UrbanFlood (sự kiện PNE), đại diện cho kịch bản khó khi các mảng nước ngập nằm xen kẽ đường giao thông và khu đất tối màu. Trong vùng lõi, mô hình đạt IoU 0,833 (F1 0,909), tách tốt các mảng nước chính nhưng vẫn xuất hiện lỗi báo nhầm (màu đỏ) dọc theo một số dải đất tối và ranh giới tuyến đường.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{images/chuong-4/hinh-4-10.png}
+  \docfigcaption{Hình 3.5. Kết quả kiểm thử ResNet34-UNet trên một tile UrbanFlood (ngập khu đô thị).}
+\end{figure}
+
+Tương tự, các Hình 3.6 đến 3.8 trình bày kết quả kiểm thử trực quan của mô hình Clay UNet Hybrid trên ba nguồn dữ liệu FloodPlanet, RiverScope và UrbanFlood để đối chiếu trực tiếp với ResNet34-UNet.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{images/chuong-4/hinh-4-11.png}
+  \docfigcaption{Hình 3.6. Kết quả dự đoán của Clay UNet Hybrid trên hai tile test FloodPlanet.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{images/chuong-4/hinh-4-12.png}
+  \docfigcaption{Hình 3.7. Kết quả dự đoán của Clay UNet Hybrid trên hai tile test RiverScope.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{images/chuong-4/hinh-4-13.png}
+  \docfigcaption{Hình 3.8. Kết quả dự đoán của Clay UNet Hybrid trên hai tile test UrbanFlood.}
+\end{figure}
+
+\subsection{Tổng hợp đánh giá, lựa chọn mô hình và hạn chế}
+
+\subsubsection{So sánh tổng hợp hai mô hình}
+
+Bảng 3.6 tổng hợp các tiêu chí so sánh chính giữa ResNet34-UNet và Clay UNet Hybrid sau thực nghiệm.
+
+{
+\fontsize{11}{13.5}\selectfont
+\setlength{\tabcolsep}{5.0pt}
+\phantomsection\addcontentsline{lot}{table}{Bảng 3.6. Tổng hợp các tiêu chí đánh giá và lựa chọn mô hình.}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.4261\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.2598\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.3141\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|}
+  \multicolumn{3}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 3.6. Tổng hợp các tiêu chí đánh giá và lựa chọn mô hình.}} \\[4pt]
+  \hline
+  \headrow Tiêu chí & ResNet34-UNet & Clay UNet Hybrid \\ \hline
+  \endfirsthead
+  \multicolumn{3}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 3.6. (tiếp theo)} \\[3pt]
+  \hline
+  \headrow Tiêu chí & ResNet34-UNet & Clay UNet Hybrid \\ \hline
+  \endhead
+  \endfoot
+  \endlastfoot
+  IoU TB 3 nguồn (test) & 0,7573 & 0,7575 \\ \hline
+  Event IoU TB 3 nguồn (test) & 0,6568 & 0,6397 \\ \hline
+  Số nguồn có global IoU cao nhất & 1 (FloodPlanet) & 2 (RiverScope, UrbanFlood) \\ \hline
+  Precision trên UrbanFlood & 0,7653 & 0,7896 \\ \hline
+  Ổn định khi huấn luyện & Cải thiện đến epoch 15, val loss còn dao động & Quá khớp sớm ở giai đoạn 1 (tốt nhất ở epoch 1); ổn định ở giai đoạn 2 nhờ EMA \\ \hline
+  Số tham số & 24,44 triệu & 342,18 triệu (\textasciitilde{}30,73 triệu huấn luyện) \\ \hline
+\end{longtable}
+}
 
 \begin{itemize}
-  \item Tăng cường dữ liệu (mục~\ref{sec:c3-augment}) được áp dụng ngẫu nhiên mỗi khi một tile được rút: 
-  với 8 tổ hợp lật và xoay cùng biến đổi độ sáng ngẫu nhiên thì các lần lặp của cùng một tile gần như không bao giờ giống hệt nhau. 
-  \item Mức lặp chỉ khoảng 2,3 lần mỗi epoch, thấp hơn nhiều so với mức thường gây học thuộc và overfitting. 
-  \item Trọng số tốt nhất được chọn theo tập validation gồm các dữ liệu không xuất hiện trong tập train. 
-  Nếu mô hình bắt đầu học thuộc, chỉ số trên tập validation sẽ giảm, và trọng số tốt nhất đã được giữ lại từ trước thời điểm đó.
+  \item ResNet34-UNet gọn nhẹ (24,44 triệu tham số), giữ đường bờ sắc nét trên vùng lũ rộng và các đoạn sông nhỏ nhờ skip connection ở độ phân giải gốc. Sau giai đoạn 2, mô hình dẫn đầu trên FloodPlanet (0,6772, tăng 7,93 điểm phần trăm so với giai đoạn 1) và đạt Event IoU TB cao nhất (0,6568). Nhược điểm là precision trong đô thị (0,7653) vẫn dễ bị ảnh hưởng bởi bóng đổ và mái tối.
+  \item Clay UNet Hybrid tận dụng tốt tri thức tiền huấn luyện khi dữ liệu còn ít (giai đoạn 1 vượt 3,95 điểm phần trăm global IoU trên FloodPlanet) và dẫn đầu giai đoạn 2 ở RiverScope và UrbanFlood nhờ cải thiện precision (+2,43 điểm phần trăm trên UrbanFlood, +0,46 trên RiverScope). Đổi lại, mô hình kém ResNet34-UNet 1,92 điểm phần trăm trên FloodPlanet sau giai đoạn 2, tổng tham số gấp khoảng 14 lần và tốn chi phí suy luận lớn do nhánh Clay vẫn chạy đầy đủ.
 \end{itemize}
+
+Về mức độ khớp giữa validation và test ở giai đoạn 2, global IoU gộp trên tập validation của Clay UNet Hybrid (0,7313) thấp hơn nhẹ so với ResNet34-UNet (0,7377) vì 450/708 tile validation nằm ở FloodPlanet. Tuy nhiên, nếu tính trung bình đều ba nguồn, kết quả validation (0,7636) bám rất sát kết quả test (0,7575) dù tập test gồm các sự kiện địa lý hoàn toàn tách biệt.
+
+\subsubsection{Lựa chọn mô hình triển khai}
+
+Hai mô hình có IoU trung bình gần tương đương. Trong ứng dụng thực tế, báo nhầm nước giữa khu dân cư sẽ làm sai trực tiếp số liệu thống kê nhà, đường và công trình bị ngập, nên precision trong đô thị là yếu tố được ưu tiên. Vì vậy, hệ thống triển khai song song cả hai mô hình:
+
+\begin{itemize}
+  \item Clay UNet Hybrid (mô hình chính): đạt global IoU cao nhất trên 2/3 nguồn (RiverScope 0,8997; UrbanFlood 0,7147) và có precision đô thị cao hơn rõ (0,7896 so với 0,7653), phù hợp với khu vực nhiều công trình và bóng đổ.
+  \item ResNet34-UNet (mô hình dự phòng, ngưỡng 0,50): nhẹ (24,44 triệu tham số), suy luận nhanh, đạt IoU TB ngang bằng (0,7573), Event IoU TB cao nhất (0,6568) và dẫn đầu trên FloodPlanet (0,6772), thích hợp cho cảnh lũ diện rộng hoặc khi cần trả kết quả nhanh.
+\end{itemize}
+
+Tổng quy mô hai mô hình khoảng 367 triệu tham số; khi chạy suy luận ở chế độ FP16 không lưu gradient, cả hai có thể nạp cùng lúc trên một GPU T4 16 GB để người dùng chuyển đổi khi cần.
+
+\subsubsection{Hạn chế của thực nghiệm}
+
+\begin{itemize}
+  \item Tập test có ít nhóm ở FloodPlanet (3 sự kiện) và UrbanFlood (2 sự kiện), đồng thời mỗi mô hình mới huấn luyện một lần nên chênh lệch nhỏ như 0,02 điểm phần trăm IoU TB chưa đủ cơ sở kiểm định thống kê.
+  \item Điều kiện huấn luyện giữa hai mô hình chưa đồng nhất hoàn toàn về phần cứng (GPU T4 và L4), kiểu số (float16 và bfloat16), lịch learning rate và tiêu chí chọn checkpoint.
+  \item Clay UNet Hybrid giữ đóng băng toàn bộ nhánh Clay trong lịch chạy ngắn (8 và 6 epoch), chưa thử mở băng một phần hoặc kéo dài số epoch.
+  \item Thực nghiệm chưa đo Boundary F1 trên tập test cho Clay UNet Hybrid, chưa đánh giá TTA cho ResNet34-UNet và chưa đo trực tiếp thời gian suy luận, lượng VRAM của hai mô hình trên cùng một GPU.
+\end{itemize}
+
+\subsection{Ứng dụng thực tế của mô hình}
+
+Để kiểm thử mô hình trong tình huống sử dụng thực tế, đồ án xây dựng một ứng dụng web phân tích ngập lụt từ ảnh vệ tinh PlanetScope. Ứng dụng dùng Clay UNet Hybrid làm mô hình mặc định và ResNet34-UNet làm mô hình dự phòng, chạy suy luận trên máy chủ GPU. Trên bản đồ, người dùng có thể chuyển qua lại giữa nền đồ họa (Hình 3.9) và nền vệ tinh (Hình 3.10), kết hợp các lớp dữ liệu OpenStreetMap [15] gồm ranh giới hành chính, đường giao thông, khuôn viên và khu dân cư.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{images/chuong-4/hinh-4-14.png}
+  \docfigcaption{Hình 3.9. Giao diện ứng dụng trên bản đồ nền đồ họa.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{images/chuong-4/hinh-4-15.png}
+  \docfigcaption{Hình 3.10. Giao diện ứng dụng trên bản đồ nền vệ tinh.}
+\end{figure}
+
+\subsubsection{Xác định vùng ngập theo chuỗi ngày liên tiếp}
+
+Người dùng chọn vùng quan tâm, chọn một hoặc nhiều ảnh chụp theo các ngày liên tiếp, chọn ảnh mốc (thường là ngày trước lũ) và mô hình suy luận. Hệ thống chạy dự đoán xác suất nước trên từng ảnh, ghép các tile lại thành bản đồ nước theo ngày, áp ngưỡng và lọc bỏ các mảng nhiễu quá nhỏ:
+
+\begin{itemize}
+  \item Với ảnh đơn một ngày, hệ thống tách sông hồ thường xuyên dựa trên lớp mặt nước nền của bản đồ.
+  \item Với chuỗi nhiều ngày, từng ảnh được đối chiếu với ảnh mốc để phân biệt nước lũ mới, vùng nước đã rút và mặt nước thường xuyên; đối chiếu giữa hai ngày liên tiếp cho biết vùng ngập đang lan thêm hay rút bớt.
+  \item Từ toàn bộ chuỗi ngày, hệ thống tổng hợp diện ngập lớn nhất của đợt lũ và ngày bắt đầu ngập tại từng khu vực.
+  \item Bản đồ ngập được chồng lên lớp nhà, đường và ranh giới hành chính để đếm số nhà, tuyến đường và công trình thiết yếu (bệnh viện, trường học) bị ảnh hưởng theo từng phường, xã; diện tích và chiều dài tính trên hệ tọa độ UTM.
+\end{itemize}
+
+Hình 3.11 minh họa mask nước sau khi đối chiếu với mask nước của ngày trước lũ: màu xanh đậm là phần nước lũ mới ngập thêm, màu xanh nhạt là mặt nước có sẵn trước lũ, kèm bảng thống kê diện tích ngập lớn nhất, các tuyến đường bị ngập và hướng nước lan -- rút.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{images/chuong-4/hinh-4-16.png}
+  \docfigcaption{Hình 3.11. Kết quả phân đoạn vùng ngập so sánh với ngày trước lũ.}
+\end{figure}
+
+\subsubsection{Bản đồ thống kê ngập theo ô H3 và dẫn đường cứu hộ tránh ngập}
+
+Sau khi có kết quả phân đoạn, vùng quan tâm được chia thành các ô lục giác H3 để gom số liệu mức độ ảnh hưởng theo từng ô và từng ngày (tỉ lệ diện tích ngập mới, khu dân cư và công trình bị ngập). Các ô được tô màu theo tỉ lệ ngập từ 0\% đến trên 80\%: ô càng đậm thể hiện mức ngập càng nặng để ưu tiên cứu hộ. Người điều phối có thể xem diễn biến theo ngày, chọn nhanh các khu vực trọng điểm để điều phối lực lượng và phát cảnh báo.
+
+Gắn liền trên cùng bản đồ, mask ngập của mỗi lượt phân tích được nạp vào dịch vụ tìm đường dựng trên GraphHopper [30] cùng mạng lưới đường bộ từ OpenStreetMap [15]. Khi lập lộ trình từ vị trí đội cứu hộ tới điểm cần tiếp cận (Hình 3.12):
+
+\begin{itemize}
+  \item Tuyến đường tự tránh các đoạn đường đang ngập, vẫn cho đi qua cầu bắc trên vùng ngập và chặn hầm bị ngập.
+  \item Nếu điểm đích nằm sâu trong vùng ngập bị cô lập, lộ trình tự ghép chặng xe đường bộ (nét liền màu cam) tới điểm tiếp giáp mép nước với chặng di chuyển bằng thuyền, xuồng (nét đứt màu xanh trắng).
+  \item Vùng ngập dùng để tránh có thể lấy theo ảnh ngày đang xem hoặc vùng lan dự báo sau 12, 24 và 48 giờ.
+  \item Các điểm chặn do người dùng báo cáo (cầu gãy, sạt lở) sau khi duyệt sẽ bị loại khỏi đồ thị đường đi.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{images/chuong-4/hinh-4-17.png}
+  \docfigcaption{Hình 3.12. Bản đồ thống kê ngập theo ô H3 và lộ trình cứu hộ đa phương thức.}
+\end{figure}
 
 \subsection{Kết luận chương 3}
 
-Chương này đã trình bày quá trình chuẩn bị dữ liệu cho hai mô hình phân đoạn nước với ba bộ dữ liệu PlanetScope gồm FloodPlanet, RiverScope và UrbanFlood.
-Dữ liệu đa dạng như: lũ diện rộng, sông ngòi và ngập đô thị - khu dân cư. 
-Kết quả khảo sát dữ liệu thô chỉ ra bốn vấn đề chính: ba nguồn không đồng nhất, số ảnh lệch giữa các nhóm, mất cân bằng lớp và phổ chồng lấn giữa nước và không nước. 
-Từ đó, đồ án xây dựng quy trình tiền xử lý gồm chuẩn hóa nhãn về quy ước chung, chia tập theo nhóm để tránh rò rỉ dữ liệu, cắt tile chồng lấn với tham số riêng cho từng mục đích, chuẩn hóa giá trị ảnh theo từng nguồn và tăng cường dữ liệu có ý nghĩa vật lý. 
-Kết quả là 4866 tile train, 708 tile validation và 847 tile test. Dữ liệu này được phân bổ cho quy trình huấn luyện hai giai đoạn, trong đó giai đoạn 2 dùng lấy mẫu cân bằng để mỗi nguồn đóng góp khoảng 1/3 số mẫu. 
-Chương tiếp theo trình bày quá trình huấn luyện, kết quả thử nghiệm và đánh giá hai mô hình trên dữ liệu này.
+Chương 3 đã đánh giá hai mô hình ResNet34-UNet và Clay UNet Hybrid trên tập kiểm tra đa nguồn gồm 847 tile tách biệt theo sự kiện và đoạn sông. Hai mô hình đạt IoU trung bình ba nguồn gần bằng nhau (0,7575 và 0,7573) và bỏ xa phương pháp phân ngưỡng NDWI + Otsu (0,4842). Clay UNet Hybrid nổi trội hơn ở precision đô thị (UrbanFlood) và RiverScope, còn ResNet34-UNet gọn nhẹ hơn và dẫn đầu ở FloodPlanet cùng Event IoU TB. Từ kết quả này, hệ thống dùng Clay UNet Hybrid làm mô hình chính và ResNet34-UNet làm mô hình dự phòng trong ứng dụng web phân tích ngập chuỗi ngày, thống kê theo ô H3 và dẫn đường cứu hộ tránh ngập.
