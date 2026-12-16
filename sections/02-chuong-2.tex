@@ -204,13 +204,12 @@ Ngược lại, do phép tích chập chỉ xét vùng lân cận nhỏ và tr�
 \subsection{Mô hình Clay UNet Hybrid (ResNet34-UNet kết hợp Clay)}
 \label{sec:c2-hybrid}
 
-Từ những nhược điểm của ResNet34-UNet, đồ án đã phát triển thêm một mô hình lai Clay UNet Hybrid bằng cách bổ sung nhánh ngữ cảnh từ mô hình nền tảng địa không gian Clay [12], [31] và kết hợp cùng ResNet34-UNet đã có sẵn.
+Từ những nhược điểm của ResNet34-UNet (trường tiếp nhận cục bộ và trọng số tiền huấn luyện từ ảnh RGB tự nhiên), đồ án phát triển mô hình lai Clay UNet Hybrid bằng cách bổ sung nhánh ngữ cảnh từ mô hình nền tảng địa không gian Clay v1.5 [12], [31] vào khung ResNet34-UNet có sẵn.
 
 \subsubsection{Mô hình nền tảng địa không gian Clay}
 \label{sec:c2-clay}
 
-Mô hình Clay phiên bản v1.5 [12], [31] là mô hình nền tảng địa không gian mã nguồn mở (giấy phép Apache-2.0) xây dựng trên kiến trúc ViT-Large, được tiền huấn luyện tự giám sát trên hàng triệu ảnh chip vệ tinh.
-Nhờ lợi thế học trực tiếp trên ảnh đa phổ thay vì ảnh RGB tự nhiên như ImageNet, Clay nắm sẵn cấu trúc phổ và ngữ cảnh không gian của bề mặt Trái Đất.
+Mô hình Clay phiên bản v1.5 [12], [31] là mô hình nền tảng địa không gian mã nguồn mở (giấy phép Apache-2.0) xây dựng trên kiến trúc ViT-Large (24 khối Transformer, 16 head, chiều đặc trưng 1024, kích thước patch $8 \times 8$, tổng 311,44 triệu tham số), được tiền huấn luyện tự giám sát trên 72,1 triệu ảnh chip vệ tinh. Nhờ học trực tiếp trên ảnh viễn thám đa phổ thay vì ảnh RGB tự nhiên như ImageNet, Clay nắm sẵn cấu trúc phổ và ngữ cảnh không gian của bề mặt Trái Đất.
 
 \begin{figure}[H]
   \centering
@@ -218,20 +217,25 @@ Nhờ lợi thế học trực tiếp trên ảnh đa phổ thay vì ảnh RGB t
   \docfigcaption{Hình 2.6. Kiến trúc của mô hình Clay v1.5 (nguồn: [31]).}
 \end{figure}
 
+Trong giai đoạn tiền huấn luyện theo cơ chế \textit{masked autoencoder} (Hình 2.6), ảnh đầu vào được chia thành các patch $8 \times 8$ và che ngẫu nhiên 75\% số patch; encoder chỉ xử lý 25\% patch còn lại cùng token CLS, trong khi một decoder nhỏ khôi phục các patch bị che bằng hàm mất mát L1 đồng thời kéo token CLS về biểu diễn của mô hình \textit{teacher} đóng băng qua mất mát cosine để tăng giàu ngữ nghĩa. Khi chuyển sang bài toán hạ nguồn, phần decoder và \textit{teacher} được lược bỏ; encoder nhận toàn bộ patch không che và được đóng băng hoàn toàn trong đồ án.
+
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.95\textwidth]{images/chuong-2/hinh-2-6b.png}
   \docfigcaption{Hình 2.7. Luồng nhúng patch động của Clay v1.5 (nguồn: [12]).}
 \end{figure}
 
-Nhờ tự sinh nhân tích chập theo bước sóng và mã hóa vị trí theo GSD (Hình 2.6, 2.7),
-Clay xử lý trực tiếp ảnh đa cảm biến mà không cần sửa lớp đầu như CNN (mục~\ref{sec:c2-transfer}). 
-Đồ án chỉ giữ encoder đóng băng nhận từng ô PlanetScope 4 kênh ($256 \times 256$, bước sóng [0,490; 0,565; 0,665; 0,865]~$\mu$m, GSD = 3~m), sau khi bỏ token CLS cho ra lưới $32 \times 32 = 1024$ token 1024 chiều.
+Điểm khác biệt cốt lõi giúp một bộ trọng số Clay xử lý trực tiếp nhiều cảm biến mà không phải chỉnh lớp đầu như nhánh CNN (mục~\ref{sec:c2-transfer}) nằm ở hai cơ chế minh họa ở Hình 2.7:
+
+\begin{itemize}
+  \item Nhúng patch động theo bước sóng: thay vì dùng ma trận chiếu cố định theo số kênh, Clay dùng một mạng nhỏ nhận bước sóng vật lý của từng kênh đầu vào (với PlanetScope 4 kênh là Blue 0,490; Green 0,565; Red 0,665 và NIR 0,865~$\mu$m) để tự sinh nhân tích chập $8 \times 8$ và độ lệch tương ứng.
+  \item Mã hóa vị trí theo độ phân giải mặt đất (GSD) và siêu dữ liệu: mỗi token được cộng mã hóa vị trí sin--cos 2D tỉ lệ theo GSD (đặt GSD = 3~m cho PlanetScope) để nhận thức đúng kích thước thực địa, cùng 8 chiều cho thời gian và tọa độ địa lý. Trong đồ án, 8 chiều thời gian và tọa độ được gán bằng 0 để tránh mô hình học thuộc vị trí các sự kiện trong tập huấn luyện. Sau 24 khối Transformer, lớp chuẩn hóa cuối và bước loại bỏ token CLS, mỗi ô ảnh $256 \times 256$ cho ra lưới $32 \times 32 = 1024$ token không gian 1024 chiều.
+\end{itemize}
 
 \subsubsection{Kiến trúc tổng thể Clay UNet Hybrid}
 \label{sec:c2-hybrid-arch}
 
-Kiến trúc mô hình Clay UNet Hybrid giữ khung ResNet34-UNet làm backbone và hòa trộn bản đồ ngữ cảnh \texttt{ctx} từ Clay vào ba tầng sâu ($1/8$, $1/16$, $1/32$) của encoder (Hình 2.8), gồm bốn thành phần:
+Thay vì thay thế hoàn toàn encoder CNN bằng Vision Transformer (dễ làm mờ đường bờ do độ phân giải patch của Clay chỉ đạt $1/8$), kiến trúc lai giữ nguyên khung ResNet34-UNet làm backbone bắt biên và hòa trộn bản đồ ngữ cảnh rộng \texttt{ctx} từ nhánh Clay vào ba tầng sâu của encoder tại các tỉ lệ $1/8$, $1/16$ và $1/32$ (Hình 2.8).
 
 \begin{figure}[H]
   \centering
@@ -239,37 +243,58 @@ Kiến trúc mô hình Clay UNet Hybrid giữ khung ResNet34-UNet làm backbone 
   \docfigcaption{Hình 2.8. Kiến trúc tổng thể Clay UNet Hybrid.}
 \end{figure}
 
+Mô hình gồm bốn thành phần chính:
+
 \begin{itemize}
-  \item Nhánh CNN (ResNet34 4 kênh): trích xuất đặc trưng cục bộ ở năm tỉ lệ $1/2$--$1/32$ ($f_1, \dots, f_5$) để bắt đường biên và chi tiết nhỏ.
-  \item Nhánh ngữ cảnh Clay: dùng encoder Clay đóng băng hoàn toàn, xuất bản đồ ngữ cảnh đa tầng \texttt{ctx} kích thước $256 \times 64 \times 64$.
-  \item Ba khối ghép FuseBlock: nội suy \texttt{ctx} và hòa trộn vào $f_3, f_4, f_5$ tại các tỉ lệ $1/8$, $1/16$, $1/32$, tạo ra $f'_3, f'_4, f'_5$.
-  \item Decoder U-Net: giữ nguyên cấu trúc như mục~\ref{sec:c2-resnet-encoder}, kết hợp $f'_5, f'_4, f'_3$ với hai skip tầng nông $f_2, f_1$ để xuất mặt nạ nước $1 \times 512 \times 512$.
+  \item Nhánh CNN (encoder ResNet34 4 kênh): trích xuất đặc trưng cục bộ ở năm tỉ lệ $1/2$--$1/32$ ($f_1, \dots, f_5$), đảm nhận vai trò bắt đường biên và chi tiết nhỏ.
+  \item Nhánh ngữ cảnh Clay: dùng encoder Clay đóng băng hoàn toàn trong suốt quá trình huấn luyện, xuất ra bản đồ ngữ cảnh đa tầng \texttt{ctx} kích thước $256 \times 64 \times 64$.
+  \item Ba khối ghép ngữ cảnh có điều kiện FuseBlock: nội suy \texttt{ctx} về đúng kích thước không gian và hòa trộn vào đặc trưng CNN tại các tỉ lệ $1/8$, $1/16$, $1/32$, tạo ra $f'_3, f'_4, f'_5$.
+  \item Decoder U-Net và đầu phân đoạn: giữ nguyên cấu trúc của ResNet34-UNet (mục~\ref{sec:c2-resnet-encoder}), kết hợp bottleneck $f'_5$, hai skip sâu đã bổ sung ngữ cảnh ($f'_4, f'_3$) và hai skip tầng nông ($f_2, f_1$) để khôi phục mặt nạ nước $1 \times 512 \times 512$.
 \end{itemize}
 
 \subsubsection{Trích xuất ngữ cảnh Clay và khối ghép FuseBlock}
 \label{sec:c2-clay-ctx}
 \label{sec:c2-fuse}
 
+Do Clay được tiền huấn luyện ở cỡ ảnh $256 \times 256$, nhánh ngữ cảnh chia mỗi tile đầu vào $512 \times 512$ thành lưới $2 \times 2$ gồm bốn ô con rồi chạy qua encoder Clay đóng băng ở chế độ không tính gradient (\texttt{torch.no\_grad()}) để không tốn bộ nhớ lan truyền ngược. Đặc trưng không gian của bốn ô được trích tại ba khối Transformer thứ 8, 16 và 24 --- nhằm kết hợp thông tin phổ, vị trí cục bộ ở tầng trung với ngữ nghĩa toàn cảnh ở tầng sâu --- sau đó ghép đúng vị trí thành lưới $64 \times 64$ (tỉ lệ $1/8$) và nối theo chiều kênh thành $Z = [z_8;\, z_{16};\, z_{24}] \in \mathbb{R}^{3072 \times 64 \times 64}$.
+
+Bản đồ $Z$ được nén về 256 kênh bằng khối \texttt{clay\_proj} (0,79 triệu tham số học được):
+
+\begin{equation}
+\mathrm{ctx} = \mathrm{GELU}\!\left(\mathrm{BN}\!\left(W_p * Z\right)\right), \qquad W_p \in \mathbb{R}^{256 \times 3072 \times 1 \times 1}
+\label{eq:clay-proj}
+\end{equation}
+
+Lớp BatchNorm đưa đặc trưng ViT về thang đo ổn định trước khi kết hợp với nhánh CNN, còn số kênh 256 giữ quy mô tương đồng với các tầng sâu của ResNet34 (128, 256, 512 kênh) để tránh lấn át đặc trưng cục bộ. Khi huấn luyện, nhánh ngữ cảnh áp dụng thêm điều chuẩn dropout theo kênh ($p_c = 0{,}1$) và context dropout theo mẫu ($p_s = 0{,}3$, tắt toàn bộ \texttt{ctx} trên khoảng 30\% mẫu và nhân bù $1/(1 - p_s)$) nhằm tránh quá khớp và buộc nhánh CNN vẫn tự phân đoạn tốt; khi suy luận, cả hai dropout đều tắt.
+
+Vì patch $8 \times 8$ giới hạn độ phân giải tối đa của \texttt{ctx} ở mức $1/8$ nên ghép vào tầng nông ($1/2, 1/4$) không bổ sung thêm chi tiết biên. Do đó, bản đồ ngữ cảnh chỉ được hòa trộn vào đặc trưng CNN $f \in \mathbb{R}^{C_f \times h \times w}$ tại ba tầng sâu ($1/8, 1/16, 1/32$) qua ba khối FuseBlock (tổng 5,51 triệu tham số học được):
+
+\begin{equation}
+f' = f + \mathrm{Conv}_{1\times 1}^{\mathrm{zero}}\!\left(\mathrm{ReLU}\!\left(\mathrm{BN}\!\left(\mathrm{Conv}_{3\times 3}\!\left([f;\, \tilde{c}]\right)\right)\right)\right)
+\label{eq:fuseblock}
+\end{equation}
+
+trong đó $\tilde{c}$ là \texttt{ctx} nội suy song tuyến tính về kích thước $h \times w$, $[f;\, \tilde{c}]$ là phép nối kênh, $\mathrm{Conv}_{3\times 3}$ nén $C_f + 256$ kênh về $C_f$ kênh và $\mathrm{Conv}_{1\times 1}^{\mathrm{zero}}$ có trọng số cùng độ lệch khởi tạo bằng 0. Thiết kế theo công thức~\eqref{eq:fuseblock} mang lại hai lợi ích rõ rệt:
+
 \begin{itemize}
-  \item Trích xuất ngữ cảnh Clay (\texttt{clay\_proj}): chia ảnh $512 \times 512$ thành $2 \times 2$ ô $256 \times 256$ chạy qua encoder Clay đóng băng, lấy đặc trưng tại các khối thứ 8, 16, 24 ghép thành $Z \in \mathbb{R}^{3072 \times 64 \times 64}$ (tỉ lệ $1/8$) rồi nén về 256 kênh:
-  \begin{equation}
-  \mathrm{ctx} = \mathrm{GELU}\!\left(\mathrm{BN}\!\left(W_p * Z\right)\right), \qquad W_p \in \mathbb{R}^{256 \times 3072 \times 1 \times 1}
-  \label{eq:clay-proj}
-  \end{equation}
-  \item Khối ghép FuseBlock: nội suy \texttt{ctx} thành $\tilde{c}$ và hòa trộn vào đặc trưng CNN $f$ ở ba tầng sâu ($1/8, 1/16, 1/32$), giữ nguyên hai tầng nông ($1/2, 1/4$) để bảo toàn đường bờ:
-  \begin{equation}
-  f' = f + \mathrm{Conv}_{1\times 1}^{\mathrm{zero}}\!\left(\mathrm{ReLU}\!\left(\mathrm{BN}\!\left(\mathrm{Conv}_{3\times 3}\!\left([f;\, \tilde{c}]\right)\right)\right)\right)
-  \label{eq:fuseblock}
-  \end{equation}
-  trong đó $\mathrm{Conv}_{1\times 1}^{\mathrm{zero}}$ khởi tạo bằng 0 [22] để lúc đầu $f' = f$, tránh làm nhiễu trọng số ImageNet rồi tăng dần đóng góp của Clay.
+  \item Hòa trộn có điều kiện theo bối cảnh: thay vì cộng trực tiếp ngữ cảnh vào $f$, việc nối kênh rồi tích chập cho phép mạng diễn giải cùng một đặc trưng cục bộ theo bối cảnh rộng xung quanh (chẳng hạn cùng một mảng tối, nếu nằm giữa khu đô thị sẽ nghiêng về bóng nhà, còn nếu trên đồng bằng ngập sẽ nghiêng về nước lũ).
+  \item Khởi tạo an toàn bằng zero convolution [22]: ở bước đầu, $\mathrm{Conv}_{1\times 1}^{\mathrm{zero}}$ cho đầu ra bằng 0 nên $f' = f$, khiến mô hình lai khởi đầu trùng khớp với ResNet34-UNet mà không làm nhiễu trọng số ImageNet; do gradient theo trọng số lớp này vẫn khác 0, đóng góp của Clay sẽ tăng dần khi giúp giảm hàm mất mát.
 \end{itemize}
+
+Phần decoder giữ nguyên năm khối giải mã (256, 128, 64, 32, 16 kênh) và lớp tích chập $3 \times 3$ cuối của ResNet34-UNet (mục~\ref{sec:c2-resnet-encoder}), nhận ngữ cảnh Clay qua bottleneck $f'_5$ cùng hai skip sâu $f'_4, f'_3$ và kết hợp với hai skip nông $f_1, f_2$ để xuất mặt nạ $1 \times 512 \times 512$ (Hình 2.8).
 
 \subsubsection{Ưu và nhược điểm}
 \label{sec:c2-hybrid-proscons}
 
+Về ưu điểm, Clay UNet Hybrid giữ được đường biên sắc nét nhờ bảo toàn các skip connection tầng nông ($1/2, 1/4$) của U-Net, khởi tạo an toàn tương đương ResNet34-UNet nhờ cơ chế $\mathrm{Conv}_{1\times 1}^{\mathrm{zero}}$, và tận dụng tri thức tiền huấn luyện từ 72,1 triệu ảnh vệ tinh để khái quát hóa tốt hơn trên khu vực địa lý mới (đặc biệt vùng đô thị nhiều bóng đổ). Mô hình chỉ bổ sung 6,29 triệu tham số học được (\texttt{clay\_proj} và ba khối FuseBlock), giúp checkpoint lưu trữ gọn nhẹ (\textasciitilde{}30,73 triệu tham số).
+
+Ngược lại, mô hình tồn tại bốn hạn chế chính:
+
 \begin{itemize}
-  \item Ưu điểm: giữ đường biên sắc nét nhờ bảo toàn skip connection tầng nông ($1/2$, $1/4$); khởi tạo an toàn nhờ $\mathrm{Conv}_{1\times 1}^{\mathrm{zero}}$; khái quát hóa tốt hơn trên khu vực mới (đặc biệt đô thị) nhờ tri thức từ 72,1 triệu ảnh vệ tinh, trong khi chỉ thêm 6,29 triệu tham số học được (checkpoint gọn \textasciitilde{}30,73 triệu tham số).
-  \item Nhược điểm: encoder Clay 311,44 triệu tham số vẫn phải chạy lan truyền thuận nên tốn nhiều VRAM và thời gian suy luận; xử lý rời bốn ô $256 \times 256$ dễ phát sinh bất liên tục tại đường nối; và encoder đóng băng khiến toàn bộ thích nghi thang chuẩn hóa dồn vào \texttt{clay\_proj} cùng ba khối FuseBlock.
+  \item Chi phí tính toán lớn: dù đóng băng, encoder Clay 311,44 triệu tham số vẫn phải chạy lan truyền thuận đầy đủ nên tốn nhiều VRAM và thời gian suy luận.
+  \item Bất liên tục tại mép ô: mỗi ô con $256 \times 256$ được Clay xử lý độc lập nên ngữ cảnh bị giới hạn theo từng ô và dễ phát sinh sai lệch nhẹ dọc đường nối giữa bốn ô.
+  \item Chưa khai thác siêu dữ liệu thời gian -- tọa độ: việc đặt 0 cho 8 chiều này tránh học thuộc sự kiện huấn luyện nhưng bỏ qua một phần thông tin mà Clay được thiết kế để tận dụng.
+  \item Lệch miền chuẩn hóa khi đóng băng hoàn toàn: nhánh Clay dùng chung tensor z-score theo nguồn với nhánh CNN (khác thang chuẩn hóa lúc tiền huấn luyện và ảnh 8-bit của FloodPlanet), khiến toàn bộ gánh nặng thích nghi miền dồn vào \texttt{clay\_proj} và ba khối FuseBlock.
 \end{itemize}
 
 
@@ -914,7 +939,18 @@ H3 là hệ thống chia lưới bề mặt Trái Đất thành các ô lục gi
 
 \subsubsection{GraphHopper}
 
-GraphHopper [28] là công cụ tìm đường mã nguồn mở có thể dựng đồ thị giao thông từ dữ liệu OpenStreetMap [15] và tính lộ trình nhanh. Trong đồ án, GraphHopper đảm nhiệm việc dẫn đường tại khu vực ngập lụt. Hệ thống nạp trực tiếp vùng ngập từ mô hình phân đoạn vào đồ thị để phục vụ tìm đường. Nếu điểm đích bị nước lũ bao vây hoàn toàn, hệ thống kết hợp tuyến đường bộ với chặng di chuyển bằng thuyền để tiếp cận.
+GraphHopper [28] là công cụ tìm đường mã nguồn mở dựng đồ thị giao thông từ dữ liệu OpenStreetMap [15] và hỗ trợ điều chỉnh trọng số tuyến động qua Custom Model. Trong đồ án, GraphHopper xử lý dữ liệu mask ngập để dẫn đường cứu hộ theo hai giai đoạn (Hình 2.18):
+
+\begin{itemize}
+  \item Nạp và xử lý dữ liệu mask ngập: mask vùng ngập được phân loại, lọc nhiễu rồi tách thành hai nhánh --- lọc theo mạng đường bộ để tạo vùng né ngập, đồng thời tách lòng sông chính và rào cản tự nhiên để dựng lớp mask mặt nước (0: đất, 1: mặt nước đi được, 2: lòng sông cấm xuồng).
+  \item Tìm đường tránh ngập và cứu hộ đa phương thức: GraphHopper kết hợp vùng né ngập với truy vấn và các điểm chặn đã duyệt (cầu gãy, sạt lở) để tìm tuyến tránh ngập (giữ cầu, chặn hầm) rồi hậu kiểm đường khô. Nếu có tuyến khô, hệ thống trả về tuyến đường bộ an toàn; nếu bị cô lập, hệ thống lập tuyến đa phương thức trên lớp mask mặt nước để trả về lộ trình kết hợp xe và xuồng.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{images/chuong-2/hinh-2-18.png}
+  \docfigcaption{Hình 2.18. Luồng xử lý mask ngập và dẫn đường cứu hộ.}
+\end{figure}
 
 \subsection{Kết luận chương 2}
 
