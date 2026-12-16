@@ -40,13 +40,13 @@ Với mục tiêu hướng tới lập bản đồ ngập chi tiết đến từ
 
 \subsubsection{Phát biểu bài toán và kiến trúc Encoder--Decoder}
 
-Xác định vùng nước ngập là bài toán phân đoạn nhị phân mức pixel: đầu vào là ảnh đa phổ $X \in \mathbb{R}^{4 \times H \times W}$ (theo thứ tự Blue, Green, Red, NIR) và đầu ra là mask nhị phân $Y \in \{0, 1\}^{H \times W}$ ($1$: nước, $0$: không nước).
+Khác với bài toán phân loại chỉ gán một nhãn chung cho cả bức ảnh, xác định vùng nước ngập là bài toán phân đoạn nhị phân mức pixel: đầu vào là ảnh đa phổ $X \in \mathbb{R}^{4 \times H \times W}$ xếp theo thứ tự [Blue, Green, Red, NIR] và đầu ra là mask nhị phân $Y \in \{0, 1\}^{H \times W}$ ($1$: nước, $0$: không nước). Khi suy luận, mô hình xuất bản đồ logit $Z \in \mathbb{R}^{H \times W}$, đưa qua hàm sigmoid thành xác suất $P_{ij} = \sigma(Z_{ij}) = (1 + e^{-Z_{ij}})^{-1} \in [0, 1]$ rồi so với ngưỡng $\tau \in (0, 1)$ để tạo mask dự đoán $\hat{Y}_{ij} = \mathbb{1}[P_{ij} \ge \tau]$.
 
-Để vừa nắm bắt ngữ cảnh rộng tránh nhầm bóng râm hay mái nhà tối, vừa giữ đường bờ sắc nét, các mô hình phân đoạn thường dùng kiến trúc encoder--decoder (Hình 2.1):
+Phân đoạn ngập trên ảnh vệ tinh đòi hỏi hai yêu cầu đối nghịch: vừa cần tầm nhìn ngữ cảnh đủ rộng để tránh nhầm bóng đổ hay mái nhà tối thành nước, vừa cần giữ chi tiết không gian sắc nét để tách kênh rạch và đường bờ hẹp. Do đó, các mô hình phân đoạn thường dùng kiến trúc encoder--decoder (Hình 2.1):
 
 \begin{itemize}
-  \item Encoder (backbone): thu nhỏ dần kích thước ảnh để trích xuất đặc trưng ngữ cảnh đa tỉ lệ, thường tận dụng trọng số tiền huấn luyện trên ImageNet [19].
-  \item Decoder: phóng to đặc trưng về kích thước gốc (nội suy song tuyến tính kèm tích chập $3 \times 3$), kết hợp ngữ cảnh tầng sâu với chi tiết biên tầng nông qua skip connection để sinh mask đầu ra.
+  \item Encoder (backbone): thu nhỏ dần kích thước ảnh và tăng số kênh đặc trưng để trích xuất ngữ cảnh ở nhiều tỉ lệ, thường tận dụng trọng số tiền huấn luyện trên ImageNet [19].
+  \item Decoder: phóng to dần bản đồ đặc trưng về kích thước gốc bằng nội suy song tuyến tính kết hợp tích chập $3 \times 3$, đồng thời ghép đặc trưng ngữ cảnh ở tầng sâu với chi tiết đường biên ở tầng nông qua skip connection để tạo mask đầu ra.
 \end{itemize}
 
 \begin{figure}[H]
@@ -58,14 +58,17 @@ Xác định vùng nước ngập là bài toán phân đoạn nhị phân mức
 \subsubsection{Mạng nơ-ron tích chập và học chuyển giao đầu vào 4 kênh}
 \label{sec:c2-transfer}
 
-Mạng nơ-ron tích chập (CNN) trích xuất các đặc trưng cục bộ như cạnh và đường bờ nhờ trượt bộ lọc trên ảnh. Để huấn luyện mạng sâu ổn định và tránh suy giảm gradient, ResNet34 [16] kết hợp chuẩn hóa theo lô Batch Normalization (BN) [17] với kết nối dư (khối BasicBlock, Hình 2.2):
+Mạng nơ-ron tích chập (CNN) trượt các bộ lọc kích thước nhỏ trên ảnh để học đặc trưng cục bộ như cạnh, đường bờ và kết cấu bề mặt. Để huấn luyện mạng sâu ổn định và tránh suy giảm gradient, hai kỹ thuật chuẩn hóa và kết nối dư được sử dụng rộng rãi:
 
-\begin{equation}
-y = \mathcal{F}(x) + x
-\label{eq:residual}
-\end{equation}
-
-trong đó nhánh tắt cộng thẳng đầu vào $x$ (qua tích chập $1 \times 1$ nếu khác kích thước hoặc số kênh) với phần chênh lệch $\mathcal{F}(x)$.
+\begin{itemize}
+  \item Chuẩn hóa tầng trung gian: Batch Normalization (BN) [17] chuẩn hóa từng kênh theo thống kê của mỗi lô mẫu, giúp nhánh CNN ResNet34 và decoder U-Net hội tụ nhanh, ổn định; trong khi Layer Normalization (LN) [18] chuẩn hóa trực tiếp trên vector đặc trưng của từng token mà không phụ thuộc kích thước lô, được dùng chuẩn trong các khối Transformer.
+  \item Kết nối dư (khối BasicBlock trong ResNet34 [16], Hình 2.2): thay vì học trực tiếp ánh xạ đầu ra, mạng học phần chênh lệch $\mathcal{F}(x)$ rồi cộng thẳng với đầu vào $x$:
+  \begin{equation}
+  y = \mathcal{F}(x) + x
+  \label{eq:residual}
+  \end{equation}
+  Khi đầu vào và đầu ra khác kích thước hoặc số kênh, nhánh tắt đi qua một lớp tích chập $1 \times 1$ để khớp chiều, giúp gradient lan truyền thẳng về các tầng đầu dễ dàng hơn.
+\end{itemize}
 
 \begin{figure}[H]
   \centering
@@ -74,7 +77,7 @@ trong đó nhánh tắt cộng thẳng đầu vào $x$ (qua tích chập $1 \tim
 \end{figure}
 
 \label{sec:c2-4ch}
-Nhánh ResNet34 tận dụng trọng số tiền huấn luyện trên ImageNet [19]. Vì ResNet34 gốc nhận 3 kênh RGB còn ảnh PlanetScope có 4 kênh BGR-NIR, trọng số lớp đầu \texttt{conv1} được khởi tạo lại từ $W^{\mathrm{RGB}}_{\mathrm{R}}, W^{\mathrm{RGB}}_{\mathrm{G}}, W^{\mathrm{RGB}}_{\mathrm{B}}$ theo đúng thứ tự BGR và lấy trung bình cộng cho kênh NIR:
+Do lượng ảnh ngập có nhãn chưa lớn, nhánh ResNet34 dùng học chuyển giao từ trọng số tiền huấn luyện trên ImageNet [19]. Vì ResNet34 gốc nhận 3 kênh theo thứ tự RGB còn ảnh PlanetScope có 4 kênh theo thứ tự [Blue, Green, Red, NIR], trọng số lớp tích chập đầu tiên (\texttt{conv1}) được khởi tạo lại từ $W^{\mathrm{RGB}}_{\mathrm{R}}, W^{\mathrm{RGB}}_{\mathrm{G}}, W^{\mathrm{RGB}}_{\mathrm{B}}$ như sau:
 
 \begin{equation}
 W^{\mathrm{new}} = \left[\, W^{\mathrm{RGB}}_{\mathrm{B}},\; W^{\mathrm{RGB}}_{\mathrm{G}},\; W^{\mathrm{RGB}}_{\mathrm{R}},\; W^{\mathrm{new}}_{\mathrm{NIR}} \,\right], \qquad
@@ -82,6 +85,7 @@ W^{\mathrm{new}}_{\mathrm{NIR}} = \frac{1}{3}\left(W^{\mathrm{RGB}}_{\mathrm{R}}
 \label{eq:conv1-4ch}
 \end{equation}
 
+Cách khởi tạo ở~\eqref{eq:conv1-4ch} giữ nguyên tri thức đã học cho ba kênh nhìn thấy đúng theo thứ tự BGR và gán kênh NIR bằng trung bình ba kênh để biên độ tín hiệu ban đầu ổn định trước khi tinh chỉnh. Lưu ý bước này chỉ áp dụng cho nhánh CNN, còn nhánh Clay tự sinh trọng số theo bước sóng từng kênh nên nhận thẳng ảnh 4 kênh.
 
 \subsubsection{Cơ chế self-attention và Vision Transformer}
 
@@ -92,8 +96,9 @@ Transformer [11] xử lý chuỗi $N$ token $X \in \mathbb{R}^{N \times C}$ bằ
 \label{eq:self-attention}
 \end{equation}
 
-Trong thực tế, mô hình dùng multi-head attention để khai thác đồng thời nhiều kiểu quan hệ ngữ cảnh. 
-Để áp dụng cho ảnh hai chiều, Vision Transformer (ViT) [10] chia ảnh thành các ô không chồng lấn cỡ $P \times P$ (patch), chiếu thành vector token rồi cộng mã hóa vị trí (Hình 2.3). ViT nắm bắt ngữ cảnh toàn cục tốt nhưng có chi phí $O(N^2)$ và độ phân giải đặc trưng giảm còn $1/P$ khiến đường biên dễ thô --- đây là lý do đồ án kết hợp nhánh ViT (Clay) với encoder CNN ở mục~\ref{sec:c2-hybrid}.
+Phép chia cho $\sqrt{d_k}$ giữ độ lớn tích vô hướng ổn định, tránh làm hàm softmax bão hòa dẫn đến triệt tiêu gradient. Trong thực tế, mô hình dùng multi-head attention (chạy song song nhiều bộ attention) để nắm bắt đồng thời nhiều kiểu quan hệ ngữ cảnh khác nhau.
+
+Để áp dụng cho ảnh hai chiều, Vision Transformer (ViT) [10] cắt ảnh thành các ô vuông không chồng lấn cỡ $P \times P$ (patch), trải phẳng chiếu sang vector đặc trưng rồi cộng mã hóa vị trí để giữ thông tin không gian (Hình 2.3). Ví dụ, với một ô ảnh $256 \times 256$ trong Clay dùng patch $8 \times 8$, thay vì xử lý trực tiếp $65\,536$ pixel thì chuỗi đầu vào chỉ còn $1024$ token (giảm 64 lần). Nhờ mọi patch liên hệ trực tiếp với nhau ngay từ tầng đầu, ViT nắm bắt ngữ cảnh toàn cục rất tốt; tuy nhiên chi phí tính toán tăng theo $O(N^2)$ và bản đồ đặc trưng giảm độ phân giải còn $1/P$ khiến đường bờ hẹp dễ thô --- đây là lý do đồ án kết hợp nhánh ViT (Clay) với encoder CNN ở mục~\ref{sec:c2-hybrid}.
 
 \begin{figure}[H]
   \centering
@@ -104,7 +109,7 @@ Trong thực tế, mô hình dùng multi-head attention để khai thác đồng
 \subsection{Phương pháp phân ngưỡng chỉ số NDWI}
 \label{sec:c2-ndwi}
 
-Trước khi áp dụng các mô hình học sâu, đồ án dùng một phương pháp cơ sở không cần huấn luyện dựa trên chỉ số nước chuẩn hóa NDWI [31] để làm mốc đối chiếu. Chỉ số này được tính trực tiếp từ hai kênh phản xạ Green và NIR ($\rho_{\mathrm{Green}}, \rho_{\mathrm{NIR}} \ge 0$, đã đưa về thang đơn vị trước bước chuẩn hóa z-score):
+Trước khi áp dụng các mô hình học sâu, đồ án dùng một phương pháp cơ sở không cần huấn luyện dựa trên chỉ số nước chuẩn hóa NDWI [29] để làm mốc đối chiếu. Chỉ số này được tính trực tiếp từ hai kênh phản xạ Green và NIR ($\rho_{\mathrm{Green}}, \rho_{\mathrm{NIR}} \ge 0$, đã đưa về thang đơn vị trước bước chuẩn hóa z-score):
 
 \begin{equation}
 \mathrm{NDWI} = \frac{\rho_{\mathrm{Green}} - \rho_{\mathrm{NIR}}}{\rho_{\mathrm{Green}} + \rho_{\mathrm{NIR}} + \epsilon}
@@ -114,8 +119,8 @@ Trước khi áp dụng các mô hình học sâu, đồ án dùng một phươn
 trong đó $\epsilon = 10^{-6}$ được cộng thêm để tránh chia cho 0, giữ giá trị $\mathrm{NDWI}$ nằm trong đoạn $[-1, 1]$. Vì nước hấp thụ mạnh ánh sáng NIR hơn ánh sáng xanh lục, các pixel mặt nước trong thường có giá trị NDWI cao hơn hẳn đất và cây cối. Trên cùng tập ảnh kiểm thử và cùng tập pixel hợp lệ như các mô hình học sâu, đồ án thử nghiệm hai cách chọn ngưỡng:
 
 \begin{enumerate}
-  \item Ngưỡng cố định $\mathrm{NDWI} > 0$, theo đề xuất ban đầu của McFeeters [31].
-  \item Ngưỡng tự động Otsu [32]: tìm ngưỡng $t^{\ast}$ dựa trên phân bố giá trị NDWI của các pixel hợp lệ trong từng tile sao cho hai nhóm tách ra có phương sai giữa hai lớp lớn nhất:
+  \item Ngưỡng cố định $\mathrm{NDWI} > 0$, theo đề xuất ban đầu của McFeeters [29].
+  \item Ngưỡng tự động Otsu [30]: tìm ngưỡng $t^{\ast}$ dựa trên phân bố giá trị NDWI của các pixel hợp lệ trong từng tile sao cho hai nhóm tách ra có phương sai giữa hai lớp lớn nhất:
   \begin{equation}
   t^{\ast} = \arg\max_{t}\; \omega_0(t)\, \omega_1(t)\, \left[\mu_0(t) - \mu_1(t)\right]^2
   \label{eq:otsu}
@@ -138,7 +143,7 @@ Tuy đơn giản và chạy rất nhanh, cách phân ngưỡng NDWI có ba hạn
 
 \subsubsection{Kiến trúc U-Net}
 
-U-Net là kiến trúc phân đoạn ảnh theo dạng encoder--decoder đối xứng, gồm hai nhánh:
+U-Net [32] là kiến trúc phân đoạn ảnh theo dạng encoder--decoder đối xứng, gồm hai nhánh (Hình 2.4):
 
 \begin{itemize}
   \item Nhánh thu hẹp (encoder): giảm dần kích thước ảnh qua nhiều tầng tích chập và pooling để rút trích đặc trưng ở nhiều mức độ chi tiết.
@@ -147,10 +152,16 @@ U-Net là kiến trúc phân đoạn ảnh theo dạng encoder--decoder đối x
 
 Nhờ các skip connection, thông tin cạnh và vị trí chi tiết từ những tầng đầu được chuyển thẳng sang decoder thay vì bị mờ đi ở tầng đáy. Nhờ vậy, mask dự đoán giữ được đường bờ rõ nét ngay cả với kênh rạch nhỏ.
 
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth]{images/chuong-2/hinh-2-4-unet.png}
+  \docfigcaption{Hình 2.4. Kiến trúc mạng U-Net gốc (nguồn: [32]).}
+\end{figure}
+
 \subsubsection{Encoder ResNet34 và cấu trúc decoder}
 \label{sec:c2-resnet-encoder}
 
-Đồ án xây dựng ResNet34-UNet bằng thư viện segmentation-models-pytorch (smp) [20] trên PyTorch [21]. Encoder là mạng ResNet34 [16] dùng sẵn trọng số ImageNet [19] và được sửa lớp đầu thành 4 kênh theo công thức~\eqref{eq:conv1-4ch}. Cấu trúc encoder gồm một tầng đầu (tích chập $7 \times 7$, stride 2) và bốn tầng khối BasicBlock như trong Bảng 2.1.
+Đồ án xây dựng ResNet34-UNet bằng thư viện segmentation-models-pytorch (smp) [20] trên PyTorch [21]. Encoder là mạng ResNet34 [16] dùng sẵn trọng số ImageNet [19] và được sửa lớp đầu thành 4 kênh theo công thức~\eqref{eq:conv1-4ch}. Cấu trúc encoder gồm một tầng đầu (tích chập $7 \times 7$, stride 2) và bốn tầng khối BasicBlock (Bảng 2.1, Hình 2.5); khi tích hợp vào U-Net, tầng average pooling và lớp phân loại cuối cùng của ResNet-34 gốc được lược bỏ để giữ lại các bản đồ đặc trưng đa tỉ lệ.
 
 {
 \fontsize{10}{12.5}\selectfont
@@ -175,13 +186,13 @@ Nhờ các skip connection, thông tin cạnh và vị trí chi tiết từ nh�
 \end{longtable}
 }
 
-Phần decoder của smp gồm năm khối giải mã với số kênh giảm dần lần lượt là 256, 128, 64, 32 và 16. Mỗi khối phóng to bản đồ đặc trưng lên gấp đôi, nối với đặc trưng skip cùng kích thước từ encoder rồi qua hai lớp tích chập $3 \times 3$ kèm BN và ReLU. Sau cùng là một lớp tích chập $3 \times 3$ đưa về bản đồ logit 1 kênh kích thước $512 \times 512$ (Hình 2.4). Toàn bộ mô hình có khoảng 24,44 triệu tham số.
-
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.72\textwidth]{images/chuong-2/hinh-2-4.png}
-  \docfigcaption{Hình 2.4. Kiến trúc U-Net với encoder ResNet34.}
+  \includegraphics[width=0.62\textwidth]{images/chuong-2/hinh-2-4.png}
+  \docfigcaption{Hình 2.5. Kiến trúc mạng ResNet-34 làm encoder (nguồn: [16]).}
 \end{figure}
+
+Phần decoder của smp gồm năm khối giải mã với số kênh giảm dần lần lượt là 256, 128, 64, 32 và 16. Mỗi khối phóng to bản đồ đặc trưng lên gấp đôi, nối với đặc trưng skip cùng kích thước từ encoder rồi qua hai lớp tích chập $3 \times 3$ kèm BN và ReLU. Sau cùng là một lớp tích chập $3 \times 3$ đưa về bản đồ logit 1 kênh kích thước $512 \times 512$. Toàn bộ mô hình có khoảng 24,44 triệu tham số.
 
 \subsubsection{Ưu và nhược điểm}
 \label{sec:c2-resnet-proscons}
@@ -193,39 +204,39 @@ Ngược lại, do phép tích chập chỉ xét vùng lân cận nhỏ và tr�
 \subsection{Mô hình Clay UNet Hybrid (ResNet34-UNet kết hợp Clay)}
 \label{sec:c2-hybrid}
 
-Từ những nhược điểm của ResNet34-UNet, đồ án đã phát triển thêm một mô hình lai Clay UNet Hybrid bằng cách bổ sung nhánh ngữ cảnh từ mô hình nền tảng địa không gian Clay [12], [33] và kết hợp cùng ResNet34-UNet đã có sẵn.
+Từ những nhược điểm của ResNet34-UNet, đồ án đã phát triển thêm một mô hình lai Clay UNet Hybrid bằng cách bổ sung nhánh ngữ cảnh từ mô hình nền tảng địa không gian Clay [12], [31] và kết hợp cùng ResNet34-UNet đã có sẵn.
 
 \subsubsection{Mô hình nền tảng địa không gian Clay}
 \label{sec:c2-clay}
 
-Mô hình Clay phiên bản v1.5 [12], [33] là mô hình nền tảng địa không gian mã nguồn mở (giấy phép Apache-2.0) xây dựng trên kiến trúc ViT-Large, được tiền huấn luyện tự giám sát trên hàng triệu ảnh chip vệ tinh. 
+Mô hình Clay phiên bản v1.5 [12], [31] là mô hình nền tảng địa không gian mã nguồn mở (giấy phép Apache-2.0) xây dựng trên kiến trúc ViT-Large, được tiền huấn luyện tự giám sát trên hàng triệu ảnh chip vệ tinh.
 Nhờ lợi thế học trực tiếp trên ảnh đa phổ thay vì ảnh RGB tự nhiên như ImageNet, Clay nắm sẵn cấu trúc phổ và ngữ cảnh không gian của bề mặt Trái Đất.
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.95\textwidth]{images/chuong-2/hinh-2-6a.png}
-  \docfigcaption{Hình 2.5. Kiến trúc của mô hình Clay v1.5 (nguồn: [33]).}
+  \docfigcaption{Hình 2.6. Kiến trúc của mô hình Clay v1.5 (nguồn: [31]).}
 \end{figure}
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.95\textwidth]{images/chuong-2/hinh-2-6b.png}
-  \docfigcaption{Hình 2.6. Luồng nhúng patch động của Clay v1.5 (nguồn: [12]).}
+  \docfigcaption{Hình 2.7. Luồng nhúng patch động của Clay v1.5 (nguồn: [12]).}
 \end{figure}
 
-Nhờ tự sinh nhân tích chập theo bước sóng và mã hóa vị trí theo GSD (Hình 2.5, 2.6), 
+Nhờ tự sinh nhân tích chập theo bước sóng và mã hóa vị trí theo GSD (Hình 2.6, 2.7),
 Clay xử lý trực tiếp ảnh đa cảm biến mà không cần sửa lớp đầu như CNN (mục~\ref{sec:c2-transfer}). 
 Đồ án chỉ giữ encoder đóng băng nhận từng ô PlanetScope 4 kênh ($256 \times 256$, bước sóng [0,490; 0,565; 0,665; 0,865]~$\mu$m, GSD = 3~m), sau khi bỏ token CLS cho ra lưới $32 \times 32 = 1024$ token 1024 chiều.
 
 \subsubsection{Kiến trúc tổng thể Clay UNet Hybrid}
 \label{sec:c2-hybrid-arch}
 
-Kiến trúc mô hình Clay UNet Hybrid giữ khung ResNet34-UNet làm backbone và hòa trộn bản đồ ngữ cảnh \texttt{ctx} từ Clay vào ba tầng sâu ($1/8$, $1/16$, $1/32$) của encoder (Hình 2.7), gồm bốn thành phần:
+Kiến trúc mô hình Clay UNet Hybrid giữ khung ResNet34-UNet làm backbone và hòa trộn bản đồ ngữ cảnh \texttt{ctx} từ Clay vào ba tầng sâu ($1/8$, $1/16$, $1/32$) của encoder (Hình 2.8), gồm bốn thành phần:
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{images/chuong-2/hinh-2-5.png}
-  \docfigcaption{Hình 2.7. Kiến trúc tổng thể Clay UNet Hybrid.}
+  \docfigcaption{Hình 2.8. Kiến trúc tổng thể Clay UNet Hybrid.}
 \end{figure}
 
 \begin{itemize}
@@ -250,7 +261,7 @@ Kiến trúc mô hình Clay UNet Hybrid giữ khung ResNet34-UNet làm backbone 
   f' = f + \mathrm{Conv}_{1\times 1}^{\mathrm{zero}}\!\left(\mathrm{ReLU}\!\left(\mathrm{BN}\!\left(\mathrm{Conv}_{3\times 3}\!\left([f;\, \tilde{c}]\right)\right)\right)\right)
   \label{eq:fuseblock}
   \end{equation}
-  trong đó $\mathrm{Conv}_{1\times 1}^{\mathrm{zero}}$ khởi tạo bằng 0 [23] để lúc đầu $f' = f$, tránh làm nhiễu trọng số ImageNet rồi tăng dần đóng góp của Clay.
+  trong đó $\mathrm{Conv}_{1\times 1}^{\mathrm{zero}}$ khởi tạo bằng 0 [22] để lúc đầu $f' = f$, tránh làm nhiễu trọng số ImageNet rồi tăng dần đóng góp của Clay.
 \end{itemize}
 
 \subsubsection{Ưu và nhược điểm}
@@ -264,7 +275,7 @@ Kiến trúc mô hình Clay UNet Hybrid giữ khung ResNet34-UNet làm backbone 
 
 \subsection{So sánh hai kiến trúc mô hình}
 
-Bảng 2.2 đối chiếu hai kiến trúc ResNet34-UNet và Clay UNet Hybrid.
+Bảng 2.2 đối chiếu các điểm khác biệt chính giữa ResNet34-UNet và Clay UNet Hybrid. Cả hai mô hình đều khai thác đồng thời 4 kênh phổ và cấu trúc không gian thay vì chỉ xét từng pixel như NDWI. Đồ án triển khai song song hai kiến trúc nhằm kiểm chứng trực tiếp một câu hỏi thực tế: với lượng dữ liệu PlanetScope có nhãn hiện có, việc ghép thêm mô hình nền tảng cỡ lớn như Clay có cải thiện rõ chất lượng phân đoạn so với một mạng CNN gọn nhẹ hay không.
 
 {
 \fontsize{11}{13.5}\selectfont
@@ -302,12 +313,12 @@ Toàn bộ ba nguồn ảnh PlanetScope được khảo sát rồi đưa qua chu
 \subsubsection{Các bộ dữ liệu PlanetScope}
 \label{sec:c3-datasets}
 
-Đồ án kết hợp ba bộ dữ liệu công khai trên ảnh PlanetScope 4 kênh [Blue, Green, Red, NIR] (\textasciitilde{}3~m) đại diện cho ba bối cảnh khác nhau (chi tiết ở Bảng 2.3):
+Đồ án kết hợp ba bộ dữ liệu công khai trên ảnh PlanetScope 4 kênh [Blue, Green, Red, NIR] (\textasciitilde{}3~m) đại diện cho ba bối cảnh mặt nước khác nhau, giúp bổ sung cho nhau và nâng cao khả năng tổng quát hóa (Bảng 2.3):
 
 \begin{itemize}
-  \item FloodPlanet [7]: ảnh lũ diện rộng đa quốc gia gán nhãn thủ công, dùng làm nguồn chính cho giai đoạn huấn luyện đầu.
-  \item RiverScope [13]: ảnh sông ngòi đã tách sẵn train/val/test theo vị trí địa lý, bổ sung mẫu sông nhỏ, kênh hẹp và đường bờ phức tạp.
-  \item UrbanFlood [14]: ảnh ngập đô thị --- nguồn khó nhất do vùng nước hẹp, phân mảnh xen lẫn nhà cửa, bóng đổ và mặt đường.
+  \item FloodPlanet [7]: gồm 366 ảnh $1024 \times 1024$ thuộc 19 sự kiện lũ ở nhiều quốc gia (2017--2020), gán nhãn thủ công trực tiếp trên ảnh 3~m. Ảnh lưu kiểu uint16 nhưng giá trị nằm trong miền 8-bit (0--255), dùng làm nguồn chính cho giai đoạn huấn luyện đầu.
+  \item RiverScope [13]: gồm 1145 ảnh thuộc 235 đoạn sông (\textit{reach\_id}), kích thước không đều từ $19 \times 166$ đến $500 \times 500$ pixel, lưu giá trị phản xạ float32 và đã có sẵn phân chia train/val/test tách biệt theo vị trí địa lý, bổ sung mẫu sông nhỏ, kênh hẹp và đường bờ phức tạp.
+  \item UrbanFlood [14]: công bố trên CyVerse Data Commons, gồm 231 ảnh $1024 \times 1024$ thuộc 14 sự kiện ngập đô thị theo mã SiteID, lưu phản xạ float32. Đây là nguồn khó nhất vì vùng nước hẹp, phân mảnh và nằm xen lẫn nhà cửa, bóng đổ và mặt đường nhựa.
 \end{itemize}
 
 {
@@ -364,20 +375,20 @@ Khảo sát toàn bộ 1742 cặp ảnh--nhãn gốc (11,43~GiB) cho thấy sự
 \end{longtable}
 }
 
-Số ảnh phân bố rất lệch giữa các nhóm (Hình 2.8): riêng sự kiện Bolivia chiếm 100/366 ảnh (27,3\%) của FloodPlanet trong khi US-Arkansas chỉ có 4 ảnh; đa số đoạn sông của RiverScope chỉ có 1--3 ảnh. Về không gian, 100\% cặp ảnh--nhãn trùng kích thước, riêng RiverScope có 16,6\% diện tích là viền NoData.
+Số ảnh phân bố rất lệch giữa các nhóm (Hình 2.9): riêng sự kiện Bolivia chiếm 100/366 ảnh (27,3\%) của FloodPlanet trong khi US-Arkansas chỉ có 4 ảnh; UrbanFlood dao động 2--41 ảnh mỗi sự kiện, còn đa số đoạn sông của RiverScope chỉ có 1--3 ảnh. Về không gian, 100\% cặp ảnh--nhãn trùng kích thước pixel; riêng FloodPlanet có 99,7\% cặp trùng hệ tọa độ và 317 ảnh lệch phép biến đổi affine không quá 1 pixel, còn RiverScope có 16,6\% diện tích là viền NoData.
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{images/chuong-2/hinh-2-7.png}
-  \docfigcaption{Hình 2.8. Phân bố ảnh thô theo nhóm trên ba nguồn.}
+  \docfigcaption{Hình 2.9. Phân bố ảnh thô theo nhóm trên ba nguồn.}
 \end{figure}
 
-Về phổ (Hình 2.9), lớp nước tách rõ nhất ở kênh NIR ($\Delta\mathrm{NIR}$ từ 0,17 đến 0,45), nhưng ngay cả chỉ số NDWI vẫn chồng lấn mạnh và có trung vị lớp nước ở miền âm ($-0{,}1068$ đến $-0{,}1386$) do nước lũ đục và bóng đổ đô thị --- cho thấy phân ngưỡng đơn thuần khó tách chính xác vùng ngập.
+Về phổ (Hình 2.10), lớp nước và không nước chồng lấn khá nhiều ở ba kênh nhìn thấy nhưng tách rõ nhất ở kênh NIR ($\Delta\mathrm{NIR}$ từ 0,17 đến 0,45). Tuy vậy, ngay cả chỉ số NDWI vẫn chồng lấn mạnh và có trung vị lớp nước ở miền âm ($-0{,}1068$ đến $-0{,}1386$) do nước lũ đục và bóng đổ đô thị --- cho thấy phân ngưỡng đơn thuần khó tách chính xác vùng ngập, đòi hỏi chuẩn hóa dữ liệu đa nguồn, lấy mẫu cân bằng và dùng hàm mất mát có mask ở các bước sau.
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{images/chuong-2/hinh-2-8.png}
-  \docfigcaption{Hình 2.9. Phân bố phổ bốn kênh và chỉ số NDWI.}
+  \docfigcaption{Hình 2.10. Phân bố phổ bốn kênh và chỉ số NDWI.}
 \end{figure}
 
 \subsubsection{Chuẩn hóa nhãn và chia tập theo nhóm}
@@ -407,7 +418,7 @@ Về phổ (Hình 2.9), lớp nước tách rõ nhất ở kênh NIR ($\Delta\ma
 \end{longtable}
 }
 
-Do các ảnh chụp cùng một sự kiện lũ hoặc đoạn sông có địa hình rất giống nhau, việc chia ngẫu nhiên sẽ gây rò rỉ dữ liệu giữa train và test. Vì vậy, đồ án chia tập theo từng nhóm độc lập (toàn bộ ảnh của một nhóm chỉ thuộc một tập train, validation hoặc test) theo kết quả ở Bảng 2.6.
+Do các ảnh chụp cùng một sự kiện lũ hoặc đoạn sông có địa hình và điều kiện chiếu sáng rất giống nhau, nếu chia ngẫu nhiên theo ảnh hay theo tile thì các vùng lân cận sẽ rơi vào cả tập train lẫn test, khiến mô hình học thuộc bối cảnh quen và làm kết quả kiểm thử cao hơn thực tế. Vì vậy, đồ án chia tập theo từng nhóm độc lập: toàn bộ ảnh của một sự kiện hoặc đoạn sông chỉ nằm trọn trong một tập train, validation hoặc test (Bảng 2.6). Với FloodPlanet và UrbanFlood, các nhóm được chia tỉ lệ 70/15/15 kèm số nhóm tối thiểu cho validation và test; với RiverScope, đồ án giữ nguyên cách chia tách địa lý của tác giả.
 
 {
 \fontsize{11}{13.5}\selectfont
@@ -434,7 +445,7 @@ Do các ảnh chụp cùng một sự kiện lũ hoặc đoạn sông có địa
 \label{sec:c3-tiling}
 \label{sec:c3-normalize}
 
-Ảnh và mask được cắt đồng bộ bằng thư viện geoai-py [29] về tile vuông $512 \times 512$ pixel (\textasciitilde{}1,5~km $\times$ 1,5~km ở 3~m/px) và lưu GeoTIFF. Ảnh nhỏ hơn $512 \times 512$ được đệm viền (nhãn 255) thay vì phóng to để giữ đúng độ phân giải; khi đánh giá, độ đo chỉ tính trên phần lõi mỗi tile nhằm tránh đếm trùng vùng chồng lấn (Bảng 2.7).
+Ảnh và mask được cắt đồng bộ bằng thư viện geoai-py [27] về tile vuông $512 \times 512$ pixel (\textasciitilde{}1,5~km $\times$ 1,5~km ở 3~m/px) và lưu GeoTIFF. Ảnh nhỏ hơn $512 \times 512$ được đệm viền (nhãn 255) thay vì phóng to để giữ đúng độ phân giải; khi đánh giá, độ đo chỉ tính trên phần lõi mỗi tile nhằm tránh đếm trùng vùng chồng lấn (Bảng 2.7).
 
 {
 \fontsize{11}{13.5}\selectfont
@@ -472,17 +483,19 @@ x_{\mathrm{unit}} = \begin{cases}
 \label{eq:scale-unit}
 \end{equation}
 
-Tiếp đó, từng kênh $c \in \{\mathrm{B}, \mathrm{G}, \mathrm{R}, \mathrm{NIR}\}$ được chuẩn hóa z-score theo trung bình $\mu_c$ và độ lệch chuẩn $\sigma_c$ ($\ge 10^{-4}$) tính riêng trên các pixel hợp lệ của tập train thuộc chính nguồn đó nhằm thu hẹp chênh lệch màu giữa các nguồn và tránh rò rỉ dữ liệu:
+Tiếp đó, trước khi đưa vào mô hình học sâu, từng kênh $c \in \{\mathrm{B}, \mathrm{G}, \mathrm{R}, \mathrm{NIR}\}$ được chuẩn hóa z-score theo trung bình $\mu_c$ và độ lệch chuẩn $\sigma_c$ (giữ $\sigma_c \ge 10^{-4}$ để tránh chia cho 0) tính riêng trên các pixel hợp lệ của tập train thuộc chính nguồn đó:
 
 \begin{equation}
 x'_c = \frac{x_{\mathrm{unit}, c} - \mu_c}{\sigma_c}
 \label{eq:zscore}
 \end{equation}
 
+Ví dụ, với FloodPlanet theo thứ tự [B, G, R, NIR], các tham số chuẩn hóa thu được là $\mu = (0{,}1623;\ 0{,}2124;\ 0{,}1948;\ 0{,}3390)$ và $\sigma = (0{,}1747;\ 0{,}2103;\ 0{,}2014;\ 0{,}1954)$. Tính $\mu_c, \sigma_c$ riêng theo từng nguồn giúp thu hẹp chênh lệch thang màu giữa ảnh 8-bit và ảnh phản xạ vật lý, đồng thời chỉ lấy số liệu từ tập train để không làm lộ thông tin tập validation và test.
+
 \subsubsection{Tăng cường dữ liệu}
 \label{sec:c3-augment}
 
-Để giảm quá khớp khi số sự kiện lũ còn ít, đồ án áp dụng tăng cường dữ liệu ngẫu nhiên trong huấn luyện (Bảng 2.8, Hình 2.10): phép hình học áp cho cả ảnh và mask (không phóng/cắt ngẫu nhiên để giữ tỉ lệ 3~m/px), còn biến đổi độ sáng và độ nét chỉ áp cho ảnh. Riêng ResNet34-UNet mở rộng biên độ độ sáng (toàn ảnh [0,80; 1,20], từng kênh [0,90; 1,10], độ lệch [$-$0,02; 0,02]) kèm resolution jitter.
+Để giảm quá khớp khi số sự kiện lũ còn ít, đồ án áp dụng tăng cường dữ liệu ngẫu nhiên trong huấn luyện (Bảng 2.8, Hình 2.11): phép hình học áp cho cả ảnh và mask (không phóng/cắt ngẫu nhiên để giữ tỉ lệ 3~m/px), còn biến đổi độ sáng và độ nét chỉ áp cho ảnh. Riêng ResNet34-UNet mở rộng biên độ độ sáng (toàn ảnh [0,80; 1,20], từng kênh [0,90; 1,10], độ lệch [$-$0,02; 0,02]) kèm resolution jitter.
 
 {
 \fontsize{11}{13.5}\selectfont
@@ -509,7 +522,7 @@ x'_c = \frac{x_{\mathrm{unit}, c} - \mu_c}{\sigma_c}
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{images/chuong-2/hinh-2-9.png}
-  \docfigcaption{Hình 2.10. Minh họa tăng cường dữ liệu FloodPlanet.}
+  \docfigcaption{Hình 2.11. Minh họa tăng cường dữ liệu FloodPlanet.}
 \end{figure}
 
 \subsubsection{Tổng hợp dữ liệu sau tiền xử lý}
@@ -579,19 +592,19 @@ Cả ResNet34-UNet và Clay UNet Hybrid đều được huấn luyện theo hai 
 \end{longtable}
 }
 
-Ở giai đoạn 2, để tránh FloodPlanet chi phối do chênh lệch số tile, đồ án dùng \texttt{WeightedRandomSampler} (4866 lượt rút/epoch có hoàn lại) với trọng số nghịch đảo theo số tile train $|D_{s(i)}|$ của nguồn chứa tile $i$:
+Ở giai đoạn 2, để tránh FloodPlanet chi phối do chênh lệch số tile, đồ án dùng bộ lấy mẫu có trọng số WeightedRandomSampler (4866 lượt rút/epoch có hoàn lại) với trọng số nghịch đảo theo số tile train $|D_{s(i)}|$ của nguồn chứa tile $i$:
 
 \begin{equation}
 w_i = \frac{1}{|D_{s(i)}|}
 \label{eq:sampler-weight}
 \end{equation}
 
-Nhờ~\eqref{eq:sampler-weight}, mỗi nguồn đóng góp xấp xỉ $1/3$ số mẫu mỗi epoch (RiverScope tăng từ 14,3\% lên \textasciitilde{}33,3\%, FloodPlanet giảm từ 49,6\% xuống \textasciitilde{}33,3\%, Hình 2.11). Với \textasciitilde{}1622 lượt rút mỗi nguồn, Bảng 2.11 thống kê số lượt rút trung bình $\lambda_s = 1622/|D_s|$ và tỉ lệ tile được chọn ít nhất một lần ($1 - e^{-\lambda_s}$); kết hợp tăng cường ngẫu nhiên (mục~\ref{sec:c3-augment}) và chọn checkpoint theo validation tách biệt giúp cân bằng ba nguồn mà không gây học thuộc.
+Nhờ~\eqref{eq:sampler-weight}, mỗi nguồn đóng góp xấp xỉ $1/3$ số mẫu mỗi epoch (RiverScope tăng từ 14,3\% lên \textasciitilde{}33,3\%, FloodPlanet giảm từ 49,6\% xuống \textasciitilde{}33,3\%, Hình 2.12). Với \textasciitilde{}1622 lượt rút mỗi nguồn, Bảng 2.11 thống kê số lượt rút trung bình $\lambda_s = 1622/|D_s|$ và tỉ lệ tile được chọn ít nhất một lần ($1 - e^{-\lambda_s}$); kết hợp tăng cường ngẫu nhiên (mục~\ref{sec:c3-augment}) và chọn checkpoint theo validation tách biệt giúp cân bằng ba nguồn mà không gây học thuộc.
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{images/chuong-2/hinh-2-11.png}
-  \docfigcaption{Hình 2.11. Tỉ lệ mẫu train trước và sau cân bằng.}
+  \docfigcaption{Hình 2.12. Tỉ lệ mẫu train trước và sau cân bằng.}
 \end{figure}
 
 {
@@ -618,14 +631,16 @@ Nhờ~\eqref{eq:sampler-weight}, mỗi nguồn đóng góp xấp xỉ $1/3$ số
 \subsubsection{Hàm mất mát kết hợp có mask}
 \label{sec:c2-masked-loss}
 
-Với pixel $i$ có nhãn thật $y_i \in \{0, 1\}$, logit $z_i$ và xác suất $p_i = \sigma(z_i)$, mất mát Binary Cross-Entropy (BCE, cài đặt trực tiếp từ logit trong PyTorch để ổn định số học) là:
+Với pixel $i$ có nhãn thật $y_i \in \{0, 1\}$, giá trị logit $z_i$ và xác suất dự đoán $p_i = \sigma(z_i)$, hàm mất mát Binary Cross-Entropy (BCE) trên từng pixel là:
 
 \begin{equation}
 \ell_{\mathrm{BCE}}(z_i, y_i) = -\left[ y_i \ln p_i + (1 - y_i)\ln(1 - p_i) \right], \qquad p_i = \sigma(z_i) = \frac{1}{1 + e^{-z_i}}
 \label{eq:pixel-bce}
 \end{equation}
 
-Để dung hòa gradient ổn định của BCE với khả năng xử lý lệch lớp của Dice [24], đồng thời bỏ qua hoàn toàn các pixel nhãn 255 bằng valid mask $v_i \in \{0, 1\}$, hai thành phần mất mát có mask được định nghĩa (với $\epsilon = 10^{-6}$, tổng tính trên toàn batch):
+Khi cài đặt bằng PyTorch, hàm mất mát được tính trực tiếp từ logit $z_i$ để tránh lỗi làm tròn số khi xác suất quá gần 0 hoặc 1. Trong bài toán phân đoạn ngập, BCE cho gradient ổn định ở từng pixel nhưng dễ nghiêng về lớp nền khi diện tích nước nhỏ. Ngược lại, hàm mất mát Dice [23] đo trực tiếp độ trùng khớp của vùng nước nên xử lý lệch lớp tốt hơn, nhưng gradient lại dễ dao động khi vùng nước trên tile quá ít.
+
+Để kết hợp ưu điểm của cả hai hàm và bỏ qua hoàn toàn các pixel có nhãn 255 (mây, NoData, viền đệm), ta dùng valid mask $v_i \in \{0, 1\}$ ($v_i = 1$ với pixel hợp lệ và $v_i = 0$ với pixel bỏ qua). Hai thành phần hàm mất mát có mask được tính trên toàn batch (với $\epsilon = 10^{-6}$ tránh chia cho 0):
 
 \begin{equation}
 L_{\mathrm{BCE}}^{\mathrm{mask}} = \frac{\sum_i v_i \cdot \ell_{\mathrm{BCE}}(z_i, y_i)}{\max\!\left(\sum_i v_i,\, 1\right)}
@@ -644,33 +659,44 @@ L = 0{,}5 \cdot L_{\mathrm{BCE}}^{\mathrm{mask}} + 0{,}5 \cdot L_{\mathrm{Dice}}
 \label{eq:combined-loss}
 \end{equation}
 
-\subsubsection{Thuật toán tối ưu AdamW và lịch learning rate}
+\subsubsection{Thuật toán tối ưu Adam, AdamW và lịch learning rate}
 \label{sec:c2-lr-schedule}
 
-Cả hai mô hình cập nhật trọng số $\theta$ bằng AdamW [26] --- biến thể của Adam [25] tách riêng phần suy giảm trọng số $\lambda \theta_{t-1}$ khỏi phép chia theo độ lớn gradient ($\beta_1 = 0{,}9$, $\beta_2 = 0{,}999$, $\epsilon = 10^{-8}$):
+Khi huấn luyện mạng học sâu bằng gradient descent thuần, quá trình tối ưu thường gặp hai hạn chế: bước cập nhật dễ dao động qua lại khi bề mặt hàm mất mát có dạng khe hẹp, và toàn bộ tham số dùng chung một learning rate cố định dù độ lớn gradient giữa các tầng khác nhau rất xa.
+
+Thuật toán Adam [24] khắc phục đồng thời hai hạn chế này. Gọi $g_t$ là gradient của hàm mất mát theo trọng số $\theta$ tại bước cập nhật $t$. Adam duy trì hai ước lượng trung bình trượt theo hàm mũ: mô-men bậc nhất $m_t$ (giống momentum, làm trơn hướng di chuyển và giảm dao động trong khe hẹp) và mô-men bậc hai $v_t$ của bình phương gradient theo từng phần tử $g_t^{\odot 2}$ (tương tự RMSProp, dùng để co giãn bước cập nhật sao cho mỗi tham số có learning rate hiệu dụng riêng). Hai thành phần này được hiệu chỉnh độ lệch trước khi cập nhật trọng số:
 
 \begin{equation}
 \begin{aligned}
   m_t &= \beta_1 m_{t-1} + (1 - \beta_1) g_t, \qquad v_t = \beta_2 v_{t-1} + (1 - \beta_2) g_t^{\odot 2}, \\
   \hat{m}_t &= \frac{m_t}{1 - \beta_1^t}, \qquad \hat{v}_t = \frac{v_t}{1 - \beta_2^t}, \qquad
-  \theta_t = \theta_{t-1} - \eta \left( \frac{\hat{m}_t}{\sqrt{\hat{v}_t} + \epsilon} + \lambda\, \theta_{t-1} \right)
+  \theta_t = \theta_{t-1} - \eta \frac{\hat{m}_t}{\sqrt{\hat{v}_t} + \epsilon}
 \end{aligned}
+\label{eq:adam}
+\end{equation}
+
+trong đó phép bình phương, căn bậc hai và phép chia đều thực hiện theo từng phần tử, với các hệ số mặc định được dùng trong đồ án là $\beta_1 = 0{,}9$, $\beta_2 = 0{,}999$ và $\epsilon = 10^{-8}$. Bước hiệu chỉnh độ lệch là cần thiết vì hai trung bình trượt được khởi tạo từ $m_0 = v_0 = 0$: ở các bước đầu, $m_t$ và $v_t$ bị kéo lệch về gần 0 nên phép chia cho $1 - \beta_1^t$ và $1 - \beta_2^t$ giúp đưa ước lượng về đúng thang giá trị.
+
+Tuy nhiên, cả hai mô hình trong đồ án đều dùng AdamW [25] thay vì Adam gốc. Điểm khác biệt nằm ở cách áp dụng weight decay --- kỹ thuật điều chuẩn kéo trọng số về gần 0 để hạn chế quá khớp. Trong Adam thông thường, weight decay được gộp thẳng vào gradient ($g_t \leftarrow g_t + \lambda \theta_{t-1}$). Khi đi qua phép chia thích nghi theo $\sqrt{\hat{v}_t}$, những tham số có gradient lớn lại chịu mức phạt nhỏ hơn, làm hiệu quả điều chuẩn không đồng đều giữa các lớp. AdamW tách riêng phần suy giảm trọng số khỏi nhánh tính gradient và áp dụng trực tiếp lên trọng số ở bước cập nhật:
+
+\begin{equation}
+\theta_t = \theta_{t-1} - \eta \left( \frac{\hat{m}_t}{\sqrt{\hat{v}_t} + \epsilon} + \lambda\, \theta_{t-1} \right)
 \label{eq:adamw}
 \end{equation}
 
-Hình 2.12 minh họa trình tự một bước cập nhật trọng số trên mini-batch trong quá trình huấn luyện.
+Với cách tách riêng ở~\eqref{eq:adamw}, hệ số weight decay $\lambda$ tác động đồng đều lên mọi tham số (khi $\lambda = 0$, AdamW quay về đúng công thức Adam~\eqref{eq:adam}). Đây là thuật toán tối ưu tiêu chuẩn cho các kiến trúc kết hợp mạng tích chập và Transformer, giúp kiểm soát độ lớn trọng số ổn định hơn trong quá trình tinh chỉnh cả ResNet34-UNet lẫn Clay UNet Hybrid. Hình 2.13 minh họa trình tự một bước cập nhật trọng số trên mini-batch trong quá trình huấn luyện.
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{images/chuong-2/hinh-2-12.png}
-  \docfigcaption{Hình 2.12. Một bước huấn luyện mô hình.}
+  \docfigcaption{Hình 2.13. Một bước huấn luyện mô hình.}
 \end{figure}
 
-Lịch điều chỉnh learning rate được chọn riêng cho từng kiến trúc:
+Bên cạnh thuật toán tối ưu, learning rate cũng không giữ cố định trong suốt quá trình học: nếu đặt quá lớn, hàm mất mát dễ dao động mạnh hoặc phân kỳ; ngược lại nếu đặt quá nhỏ, mô hình hội tụ rất chậm và dễ mắc kẹt ở cực tiểu kém. Do đó, đồ án thiết kế lịch điều chỉnh learning rate phù hợp với từng kiến trúc:
 
 \begin{itemize}
-  \item ResNet34-UNet dùng ReduceLROnPlateau: giảm một nửa learning rate khi điểm validation không cải thiện sau số epoch chờ.
-  \item Clay UNet Hybrid dùng warmup tuyến tính ($S_w$ bước đầu để ổn định các lớp mới khởi tạo) rồi giảm dần theo đường cosine [27] về tỉ lệ $\eta_{\min}/\eta_{\max} = 0{,}01$, với $\eta(s) = \eta_{\max}\, f(s)$ trên tổng $S$ bước:
+  \item ResNet34-UNet dùng ReduceLROnPlateau: giữ nguyên learning rate khi mô hình còn tiến bộ và tự động giảm một nửa nếu điểm đánh giá trên tập validation không cải thiện sau số epoch chờ.
+  \item Clay UNet Hybrid dùng lịch warmup tuyến tính kết hợp giảm theo đường cosine [26]: $\eta(s) = \eta_{\max}\, f(s)$, với $s$ là chỉ số bước cập nhật, $S_w$ là số bước warmup, $S > S_w$ là tổng số bước và tỉ lệ learning rate cuối $\eta_{\min}/\eta_{\max} = 0{,}01$:
 \end{itemize}
 
 \begin{equation}
@@ -680,6 +706,8 @@ f(s) = \begin{cases}
 \end{cases}
 \label{eq:cosine-lr}
 \end{equation}
+
+Ở giai đoạn warmup ban đầu, learning rate tăng dần từ giá trị nhỏ lên $\eta_{\max}$ vì các tầng mới khởi tạo ngẫu nhiên như decoder và khối ghép ngữ cảnh thường sinh ra gradient lớn và biến thiên mạnh; nếu dùng learning rate cao ngay từ bước đầu sẽ dễ làm lệch trọng số tiền huấn luyện của encoder. Sau pha warmup, learning rate giảm mượt dần theo nhánh cosine để mô hình tinh chỉnh tinh hơn và đi vào điểm hội tụ ổn định.
 
 \subsubsection{Kỹ thuật suy luận tăng cường và các độ đo đánh giá}
 \label{sec:c2-tta}
@@ -729,7 +757,7 @@ Bốn độ đo mức pixel được tính theo~\eqref{eq:prec-rec} và~\eqref{e
 \label{eq:f1-iou}
 \end{equation}
 
-Đồ án chọn IoU làm độ đo chính (liên hệ $\mathrm{IoU} = \mathrm{F1}/(2 - \mathrm{F1})$) vì phản ánh đồng thời lỗi báo nhầm (FP) và bỏ sót (FN), tránh thiên lệch của Accuracy trên ảnh ít nước. Ngoài ra, đồ án đánh giá thêm:
+Trong bài toán phát hiện ngập, Precision thấp đồng nghĩa mô hình báo nhầm nhiều, dễ làm ước tính thiệt hại nhà cửa và tuyến đường ngập cao hơn thực tế; ngược lại Recall thấp đồng nghĩa bỏ sót nhiều khu vực đang ngập cần hỗ trợ. Đồ án chọn IoU làm độ đo chính (liên hệ trực tiếp với F1 theo $\mathrm{IoU} = \mathrm{F1}/(2 - \mathrm{F1})$) vì phản ánh đồng thời cả hai lỗi báo nhầm (FP) và bỏ sót (FN). Accuracy không được dùng vì trên các ảnh có tỉ lệ nước nhỏ, một mô hình đoán toàn bộ là không nước vẫn đạt Accuracy rất cao. Ngoài ra, đồ án đánh giá thêm:
 
 \begin{itemize}
   \item Global IoU và Event-mean IoU: trên tập sự kiện/đoạn sông $E$ (với $E^{+} = \{e \in E : \mathrm{TP}_e + \mathrm{FP}_e + \mathrm{FN}_e > 0\}$), Global IoU cộng dồn toàn bộ pixel (chịu ảnh hưởng mạnh từ sự kiện diện tích lớn), còn Event-mean IoU lấy trung bình đều theo từng sự kiện để kiểm tra tính ổn định trên cảnh khó:
@@ -783,7 +811,7 @@ Hạ tầng, thư viện và cấu hình huấn luyện chính (Bảng 2.13) g�
 
 \subsubsection{Kết quả huấn luyện giai đoạn 1}
 
-Giai đoạn 1 huấn luyện hai mô hình trên FloodPlanet (2415 tile train, 450 tile validation), kết quả tóm tắt ở Bảng 2.14, Hình 2.13 và Hình 2.14.
+Giai đoạn 1 huấn luyện hai mô hình trên FloodPlanet (2415 tile train, 450 tile validation), kết quả tóm tắt ở Bảng 2.14, Hình 2.14 và Hình 2.15.
 
 {
 \fontsize{11}{13.5}\selectfont
@@ -808,16 +836,16 @@ Giai đoạn 1 huấn luyện hai mô hình trên FloodPlanet (2415 tile train, 
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{images/chuong-2/hinh-2-14.png}
-  \docfigcaption{Hình 2.13. Huấn luyện ResNet34-UNet giai đoạn 1.}
+  \docfigcaption{Hình 2.14. Huấn luyện ResNet34-UNet giai đoạn 1.}
 \end{figure}
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{images/chuong-2/hinh-2-15.png}
-  \docfigcaption{Hình 2.14. Huấn luyện Clay UNet Hybrid giai đoạn 1.}
+  \docfigcaption{Hình 2.15. Huấn luyện Clay UNet Hybrid giai đoạn 1.}
 \end{figure}
 
-Đường cong giai đoạn 1 (Hình 2.13, 2.14) cho thấy cả hai mô hình đều quá khớp sớm do FloodPlanet chỉ có 13 sự kiện train (train loss giảm đều nhưng val loss tăng và dao động):
+Đường cong giai đoạn 1 (Hình 2.14, 2.15) cho thấy cả hai mô hình đều quá khớp sớm do FloodPlanet chỉ có 13 sự kiện train (train loss giảm đều nhưng val loss tăng và dao động):
 
 \begin{itemize}
   \item ResNet34-UNet đạt đỉnh ở epoch 4 (val event IoU 0,6620; global IoU 0,6737), giảm nửa learning rate từ epoch 7 nhưng không cải thiện thêm nên dừng sớm ở epoch 9.
@@ -826,7 +854,7 @@ Giai đoạn 1 huấn luyện hai mô hình trên FloodPlanet (2415 tile train, 
 
 \subsubsection{Kết quả huấn luyện giai đoạn 2 với đa dạng dữ liệu}
 
-Giai đoạn 2 nạp checkpoint tốt nhất từ giai đoạn 1 và tinh chỉnh trên cả ba nguồn (4866 tile train cân bằng, 708 tile validation), kết quả tổng hợp ở Bảng 2.15, Hình 2.15 và Hình 2.16.
+Giai đoạn 2 nạp checkpoint tốt nhất từ giai đoạn 1 và tinh chỉnh trên cả ba nguồn (4866 tile train cân bằng, 708 tile validation), kết quả tổng hợp ở Bảng 2.15, Hình 2.16 và Hình 2.17.
 
 {
 \fontsize{11}{13.5}\selectfont
@@ -851,16 +879,16 @@ Giai đoạn 2 nạp checkpoint tốt nhất từ giai đoạn 1 và tinh chỉn
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{images/chuong-2/hinh-2-16.png}
-  \docfigcaption{Hình 2.15. Huấn luyện ResNet34-UNet giai đoạn 2.}
+  \docfigcaption{Hình 2.16. Huấn luyện ResNet34-UNet giai đoạn 2.}
 \end{figure}
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{images/chuong-2/hinh-2-17.png}
-  \docfigcaption{Hình 2.16. Huấn luyện Clay UNet Hybrid giai đoạn 2.}
+  \docfigcaption{Hình 2.17. Huấn luyện Clay UNet Hybrid giai đoạn 2.}
 \end{figure}
 
-Khi bổ sung RiverScope và UrbanFlood, cả hai mô hình học ổn định hơn hẳn và không còn quá khớp sớm (Hình 2.15, 2.16):
+Khi bổ sung RiverScope và UrbanFlood, cả hai mô hình học ổn định hơn hẳn và không còn quá khớp sớm (Hình 2.16, 2.17):
 
 \begin{itemize}
   \item ResNet34-UNet tăng rõ sau khi giảm nửa learning rate ở epoch 9 và đạt đỉnh ở epoch 15 (val source-event IoU 0,7105; global IoU 0,7377), dù val loss còn dao động quanh 0,34--0,37.
@@ -880,14 +908,18 @@ OpenStreetMap (OSM) [15] là nền tảng bản đồ mã nguồn mở cung cấ
   \item Đồ thị giao thông: cung cấp mạng lưới đường bộ kèm tên đường, loại đường, cầu và hầm để làm dữ liệu đầu vào cho tính năng dẫn đường.
 \end{itemize}
 
+\subsubsection{Lưới lục giác H3}
+
+H3 là hệ thống chia lưới bề mặt Trái Đất thành các ô lục giác đều ở nhiều cấp độ phân giải. So với lưới ô vuông truyền thống, mỗi ô lục giác có khoảng cách từ tâm đến sáu ô kề nhau bằng nhau và ít bị méo diện tích khi tổng hợp trên vùng rộng. Trong ứng dụng web, lưới H3 dùng để gom và hiển thị tỉ lệ diện tích ngập mới cũng như số công trình bị ảnh hưởng trong từng ô theo từng ngày, giúp người xem nhận diện nhanh các khu vực ngập nặng cần ưu tiên hỗ trợ.
+
 \subsubsection{GraphHopper}
 
-GraphHopper [30] là công cụ tìm đường mã nguồn mở có thể dựng đồ thị giao thông từ dữ liệu OpenStreetMap [15] và tính lộ trình nhanh. Trong đồ án, GraphHopper đảm nhiệm việc dẫn đường tại khu vực ngập lụt. Hệ thống nạp trực tiếp vùng ngập từ mô hình phân đoạn vào đồ thị để phục vụ tìm đường. Nếu điểm đích bị nước lũ bao vây hoàn toàn, hệ thống kết hợp tuyến đường bộ với chặng di chuyển bằng thuyền để tiếp cận.
+GraphHopper [28] là công cụ tìm đường mã nguồn mở có thể dựng đồ thị giao thông từ dữ liệu OpenStreetMap [15] và tính lộ trình nhanh. Trong đồ án, GraphHopper đảm nhiệm việc dẫn đường tại khu vực ngập lụt. Hệ thống nạp trực tiếp vùng ngập từ mô hình phân đoạn vào đồ thị để phục vụ tìm đường. Nếu điểm đích bị nước lũ bao vây hoàn toàn, hệ thống kết hợp tuyến đường bộ với chặng di chuyển bằng thuyền để tiếp cận.
 
 \subsection{Kết luận chương 2}
 
 Chương 2 đã trình bày cơ sở lý thuyết, dữ liệu và quá trình huấn luyện mô hình cho bài toán xác định vùng ngập từ ảnh vệ tinh PlanetScope 4 kênh. 
 Trên nền bài toán phân đoạn ngữ nghĩa, chương giới thiệu lần lượt ba cách tiếp cận gồm phân ngưỡng NDWI, ResNet34-UNet và Clay UNet Hybrid. 
 Tiếp đó, chương mô tả ba bộ dữ liệu FloodPlanet, RiverScope và UrbanFlood, kết quả khảo sát và tiền xử lý. 
-Chương cũng trình bày đầy đủ chiến lược huấn luyện hai giai đoạn, hàm mất mát có mask, thuật toán tối ưu, độ đo đánh giá, diễn biến huấn luyện của hai mô hình và các công nghệ như OpenStreetMap, GraphHopper. 
+Chương cũng trình bày đầy đủ chiến lược huấn luyện hai giai đoạn, hàm mất mát có mask, thuật toán tối ưu, độ đo đánh giá, diễn biến huấn luyện của hai mô hình và các công nghệ như OpenStreetMap, lưới lục giác H3, GraphHopper.
 Chương 3 sẽ trình bày kết quả đánh giá trên tập kiểm tra, so sánh các mô hình và ứng dụng thực tế.

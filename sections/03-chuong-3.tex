@@ -130,7 +130,7 @@ Số liệu ở Bảng 3.3, Bảng 3.4 và Hình 3.2 cho thấy một số đi�
   \item Điểm mạnh của Clay UNet Hybrid nằm rõ nhất ở UrbanFlood (+1,48 điểm phần trăm global IoU: 0,7147 so với 0,6999) nhờ precision tăng 2,43 điểm phần trăm lên 0,7896, giảm báo nhầm ở bóng nhà, mái tối và mặt đường. Trên RiverScope, mô hình lai cũng nhỉnh hơn nhẹ về global IoU (0,8997 so với 0,8949).
   \item Khi bật TTA với 4 phép lật (mục~\ref{sec:c2-tta}), Clay UNet Hybrid tăng đồng đều trên cả ba nguồn: IoU TB lên 0,7632 (+0,57 điểm phần trăm), F1 TB lên 0,8622 (+0,40 điểm phần trăm) và Event IoU TB lên 0,6471 (+0,74 điểm phần trăm). Trong đó FloodPlanet tăng 1,00 điểm phần trăm lên 0,6680, RiverScope đạt 0,9011 và UrbanFlood đạt 0,7206 (precision 0,7960). Đổi lại, thời gian chạy suy luận tăng gấp 4 lần.
   \item Ngược lại, ResNet34-UNet vượt rõ trên FloodPlanet (+1,92 điểm phần trăm global IoU so với Clay không TTA: 0,6772 so với 0,6580, tăng mạnh từ mức 0,5979 ở giai đoạn 1) và đạt Event IoU cao hơn trên các đoạn sông hẹp của RiverScope (0,8018 so với 0,7749).
-  \item UrbanFlood có Event IoU thấp nhất ở cả hai mô hình (dưới 0,50) và tập test chỉ có 2 sự kiện nên mức chênh lệch theo nhóm cần xem xét dè dặt.
+  \item UrbanFlood có Event IoU thấp nhất ở cả hai mô hình (dưới 0,50, thấp hơn nhiều so với Global IoU quanh 0,70--0,72) do tập test chỉ gồm 2 sự kiện, trong đó một sự kiện có diện tích nước nhỏ và bị nhiều tán cây, bóng đổ che khuất nên kéo trung bình theo sự kiện xuống mạnh; vì vậy mức chênh lệch theo nhóm trên nguồn này cần xem xét dè dặt.
 \end{itemize}
 
 Ngoài các độ đo trong bảng, ResNet34-UNet còn được đo thêm Boundary F1 trên tập test, lần lượt đạt 0,5612 (FloodPlanet), 0,6852 (RiverScope) và 0,5434 (UrbanFlood). Vì ResNet34-UNet chưa chạy đánh giá kèm TTA, mọi so sánh ngang hàng chính trong chương vẫn dựa trên cấu hình không TTA.
@@ -314,7 +314,7 @@ Sau khi có kết quả phân đoạn, vùng quan tâm được chia thành các
 Các ô được tô màu theo tỉ lệ ngập từ 0\% đến trên 80\%: ô càng đậm thể hiện mức ngập càng nặng để ưu tiên cứu hộ. 
 Người điều phối có thể xem diễn biến theo ngày, chọn nhanh các khu vực trọng điểm để điều phối lực lượng và phát cảnh báo.
 
-Gắn liền trên cùng bản đồ, mask ngập của mỗi lượt phân tích được nạp vào dịch vụ tìm đường dựng trên GraphHopper [30] cùng mạng lưới đường bộ từ OpenStreetMap [15]. Khi lập lộ trình từ vị trí đội cứu hộ tới điểm cần tiếp cận (Hình 3.12):
+Gắn liền trên cùng bản đồ, mask ngập của mỗi lượt phân tích được nạp vào dịch vụ tìm đường dựng trên GraphHopper [28] cùng mạng lưới đường bộ từ OpenStreetMap [15]. Khi lập lộ trình từ vị trí đội cứu hộ tới điểm cần tiếp cận (Hình 3.12):
 
 \begin{itemize}
   \item Tuyến đường tự tránh các đoạn đường đang ngập.
