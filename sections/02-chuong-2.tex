@@ -924,7 +924,7 @@ Khi bổ sung RiverScope và UrbanFlood, cả hai mô hình học ổn định h
 
 Mask nước do mô hình học sâu tạo ra mới chỉ là ảnh nhị phân theo từng pixel. Để đưa kết quả đó lên bản đồ, thống kê mức độ ảnh hưởng và tìm đường cứu hộ trong ứng dụng web, đồ án kết hợp ba công nghệ địa không gian mã nguồn mở.
 
-\subsubsection{OpenStreetMap}
+\subsubsection{OpenStreetMap và lưới lục giác H3}
 
 OpenStreetMap (OSM) [15] là nền tảng bản đồ mã nguồn mở cung cấp dữ liệu địa lý dạng vector do cộng đồng đóng góp và cập nhật thường xuyên. Trong đồ án, dữ liệu OSM được dùng cho hai mục đích:
 
@@ -933,9 +933,7 @@ OpenStreetMap (OSM) [15] là nền tảng bản đồ mã nguồn mở cung cấ
   \item Đồ thị giao thông: cung cấp mạng lưới đường bộ kèm tên đường, loại đường, cầu và hầm để làm dữ liệu đầu vào cho tính năng dẫn đường.
 \end{itemize}
 
-\subsubsection{Lưới lục giác H3}
-
-H3 là hệ thống chia lưới bề mặt Trái Đất thành các ô lục giác đều ở nhiều cấp độ phân giải. So với lưới ô vuông truyền thống, mỗi ô lục giác có khoảng cách từ tâm đến sáu ô kề nhau bằng nhau và ít bị méo diện tích khi tổng hợp trên vùng rộng. Trong ứng dụng web, lưới H3 dùng để gom và hiển thị tỉ lệ diện tích ngập mới cũng như số công trình bị ảnh hưởng trong từng ô theo từng ngày, giúp người xem nhận diện nhanh các khu vực ngập nặng cần ưu tiên hỗ trợ.
+Bên cạnh dữ liệu nền từ OSM, hệ thống sử dụng lưới lục giác H3 để chia bề mặt Trái Đất thành các ô lục giác đều ở nhiều cấp độ phân giải. So với lưới ô vuông truyền thống, mỗi ô lục giác có khoảng cách từ tâm đến sáu ô kề nhau bằng nhau và ít bị méo diện tích khi tổng hợp trên vùng rộng. Trong ứng dụng web, lưới H3 dùng để gom và hiển thị tỉ lệ diện tích ngập mới cũng như số công trình bị ảnh hưởng trong từng ô theo từng ngày, giúp người xem nhận diện nhanh các khu vực ngập nặng cần ưu tiên hỗ trợ.
 
 \subsubsection{GraphHopper}
 
