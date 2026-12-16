@@ -168,9 +168,9 @@ So với NDWI + Otsu (0,4842), ResNet34-UNet cao hơn 27,31 điểm phần trăm
 
 \subsection{Kết quả phân đoạn trực quan}
 
-Để kiểm chứng chất lượng dự đoán trực tiếp trên ảnh vệ tinh thực tế thay vì chỉ nhìn số liệu tổng hợp, mục này trình bày kết quả kiểm thử trực quan trên ba bối cảnh khác nhau của tập kiểm tra: ngập lụt diện rộng (FloodPlanet), mạng lưới sông ngòi (RiverScope) và ngập khu đô thị (UrbanFlood), tất cả đánh giá tại ngưỡng 0,50.
+Để kiểm chứng chất lượng dự đoán trực tiếp trên ảnh vệ tinh thực tế thay vì chỉ nhìn số liệu tổng hợp, mục này trình bày kết quả kiểm thử trực quan trên ba bối cảnh khác nhau của tập kiểm tra: ngập lụt diện rộng (FloodPlanet), mạng lưới sông ngòi (RiverScope) và ngập khu đô thị (UrbanFlood), đánh giá tại ngưỡng 0,50 đối với ResNet34-UNet và ngưỡng 0,45 đối với Clay UNet Hybrid.
 
-Với mỗi tile kiểm thử, hình gồm bốn khung từ trái sang phải: (a) ảnh vệ tinh đầu vào hiển thị ở kênh màu RGB, (b) nhãn thực tế (Ground Truth), (c) bản đồ xác suất nước $P(\text{nước}) \in [0, 1]$ kèm thanh màu độ tin cậy và (d) bản đồ đối chiếu lỗi giữa dự đoán và nhãn thực tế. Trên bản đồ lỗi, màu đen là pixel dự đoán đúng, màu đỏ là báo nhầm nước (FP), màu xanh dương là bỏ sót nước (FN) và màu xám là vùng bỏ qua (mây hoặc NoData). Khung vàng nét đứt khoanh vùng lõi dùng để tính độ đo, tránh đếm lặp phần chồng lấn giữa các tile kề nhau.
+Với mỗi tile kiểm thử, hình gồm bốn khung từ trái sang phải: (a) ảnh vệ tinh đầu vào hiển thị ở kênh màu RGB, (b) nhãn thực tế (Ground Truth), (c) bản đồ xác suất nước $P(\text{nước}) \in [0, 1]$ biểu diễn mức độ tin cậy theo thang màu và (d) bản đồ đối chiếu lỗi giữa dự đoán và nhãn thực tế. Trên bản đồ lỗi, màu đen là pixel dự đoán đúng, màu đỏ là báo nhầm nước (FP), màu xanh dương là bỏ sót nước (FN) và màu xám là vùng bỏ qua (mây hoặc NoData). Khung vàng nét đứt khoanh vùng lõi dùng để tính độ đo, tránh đếm lặp phần chồng lấn giữa các tile kề nhau.
 
 Hình 3.3 minh họa kết quả kiểm thử ResNet34-UNet trên một tile đại diện của tập FloodPlanet (sự kiện lũ Somalia), kiểm tra khả năng tách vùng ngập rộng có nước đục và mây mỏng ở cạnh dưới. Trong vùng lõi, mô hình đạt IoU 0,833 (F1 0,909): phần lớn mặt nước và khúc sông uốn lượn được nhận diện đúng, sai sót chủ yếu là bỏ sót một phần vùng nước bị mây che và báo nhầm ngoài mép phải.
 
@@ -196,7 +196,7 @@ Hình 3.5 kiểm thử ResNet34-UNet trên một tile tập UrbanFlood (sự ki�
   \docfigcaption{Hình 3.5. Dự đoán ResNet34-UNet trên tile UrbanFlood.}
 \end{figure}
 
-Tương tự, các Hình 3.6 đến 3.8 trình bày kết quả kiểm thử trực quan của mô hình Clay UNet Hybrid trên ba nguồn dữ liệu FloodPlanet, RiverScope và UrbanFlood để đối chiếu trực tiếp với ResNet34-UNet.
+Tương tự, các Hình 3.6 đến 3.8 trình bày kết quả kiểm thử trực quan của mô hình Clay UNet Hybrid trên cùng ba tile đại diện của FloodPlanet, RiverScope và UrbanFlood để đối chiếu trực tiếp với ResNet34-UNet.
 
 \begin{figure}[H]
   \centering
@@ -215,6 +215,8 @@ Tương tự, các Hình 3.6 đến 3.8 trình bày kết quả kiểm thử tr�
   \includegraphics[width=\textwidth]{images/chuong-3/hinh-3-8.png}
   \docfigcaption{Hình 3.8. Dự đoán Clay UNet Hybrid trên tile UrbanFlood.}
 \end{figure}
+
+Đối chiếu trực tiếp trên cùng ba tile cho thấy sự khác biệt đặc trưng giữa hai kiến trúc: ở FloodPlanet (Hình 3.6), Clay UNet Hybrid đạt F1 vùng lõi 0,969 (so với 0,909 ở Hình 3.3), giữ vùng ngập liền mạch hơn dưới lớp mây mỏng; ở UrbanFlood (Hình 3.8), F1 vùng lõi tăng lên 0,940 (so với 0,909 ở Hình 3.5) nhờ giảm rõ lỗi báo nhầm dọc các dải đất tối và ranh giới đường giao thông; ngược lại ở RiverScope (Hình 3.7), dù F1 vùng lõi vẫn rất cao (0,989 so với 0,991 ở Hình 3.4), mô hình lai lại phủ nhầm phần cồn đất nhỏ giữa dòng thành nước do đặc trưng toàn cục từ nhánh ViT kém sắc nét hơn ở các chi tiết hẹp.
 
 \subsection{Tổng hợp đánh giá, lựa chọn mô hình và hạn chế}
 
@@ -308,7 +310,7 @@ Hình 3.11 minh họa mask nước sau khi đối chiếu với mask nước c�
   \docfigcaption{Hình 3.11. Phân đoạn vùng ngập so với ngày trước lũ.}
 \end{figure}
 
-\subsubsection{Bản đồ thống kê ngập theo ô H3 và dẫn đường cứu hộ tránh ngập}
+\subsubsection{Bản đồ thống kê ngập theo ô H3 và tìm đường trong vùng ngập}
 
 Sau khi có kết quả phân đoạn, vùng quan tâm được chia thành các ô lục giác để gom số liệu mức độ ảnh hưởng theo từng ô và từng ngày (tỉ lệ diện tích ngập mới, khu dân cư và công trình bị ngập). 
 Các ô được tô màu theo tỉ lệ ngập từ 0\% đến trên 80\%: ô càng đậm thể hiện mức ngập càng nặng để ưu tiên cứu hộ. 
@@ -319,7 +321,6 @@ Gắn liền trên cùng bản đồ, mask ngập của mỗi lượt phân tíc
 \begin{itemize}
   \item Tuyến đường tự tránh các đoạn đường đang ngập.
   \item Nếu điểm đích nằm sâu trong vùng ngập bị cô lập, lộ trình tự ghép chặng xe đường bộ (nét liền màu cam) tới điểm tiếp giáp mép nước với chặng di chuyển bằng thuyền, xuồng (nét đứt màu xanh trắng).
-  \item Vùng ngập dùng để tránh và thay đổi tuyến đường.
 \end{itemize}
 
 \begin{figure}[H]
@@ -330,4 +331,4 @@ Gắn liền trên cùng bản đồ, mask ngập của mỗi lượt phân tíc
 
 \subsection{Kết luận chương 3}
 
-Chương 3 đã đánh giá hai mô hình ResNet34-UNet và Clay UNet Hybrid trên tập kiểm tra đa nguồn gồm 847 tile tách biệt theo sự kiện và đoạn sông. Hai mô hình đạt IoU trung bình ba nguồn gần bằng nhau (0,7575 và 0,7573) và bỏ xa phương pháp phân ngưỡng NDWI + Otsu (0,4842). Clay UNet Hybrid nổi trội hơn ở precision đô thị (UrbanFlood) và RiverScope, còn ResNet34-UNet gọn nhẹ hơn và dẫn đầu ở FloodPlanet cùng Event IoU TB. Từ kết quả này, hệ thống dùng Clay UNet Hybrid làm mô hình chính và ResNet34-UNet làm mô hình dự phòng trong ứng dụng web phân tích ngập chuỗi ngày, thống kê theo ô H3 và dẫn đường cứu hộ tránh ngập.
+Chương 3 đã đánh giá hai mô hình ResNet34-UNet và Clay UNet Hybrid trên tập kiểm tra đa nguồn gồm 847 tile tách biệt theo sự kiện và đoạn sông. Hai mô hình đạt IoU trung bình ba nguồn gần bằng nhau (0,7575 và 0,7573) và bỏ xa phương pháp phân ngưỡng NDWI + Otsu (0,4842). Clay UNet Hybrid nổi trội hơn ở precision đô thị (UrbanFlood) và RiverScope, còn ResNet34-UNet gọn nhẹ hơn và dẫn đầu ở FloodPlanet cùng Event IoU TB. Từ kết quả này, hệ thống dùng Clay UNet Hybrid làm mô hình chính và ResNet34-UNet làm mô hình dự phòng trong ứng dụng web phân tích ngập chuỗi ngày, thống kê theo ô H3 và cung cấp tính năng tìm đường trong vùng ngập.
