@@ -520,13 +520,13 @@ Ví dụ, với FloodPlanet theo thứ tự [B, G, R, NIR], các tham số chu�
 \subsubsection{Tăng cường dữ liệu}
 \label{sec:c3-augment}
 
-Để giảm quá khớp khi số sự kiện lũ còn ít, đồ án áp dụng tăng cường dữ liệu ngẫu nhiên trong huấn luyện (Bảng 2.8, Hình 2.11): phép hình học áp cho cả ảnh và mask (không phóng/cắt ngẫu nhiên để giữ tỉ lệ 3~m/px), còn biến đổi độ sáng và độ nét chỉ áp cho ảnh. Riêng ResNet34-UNet mở rộng biên độ độ sáng (toàn ảnh [0,80; 1,20], từng kênh [0,90; 1,10], độ lệch [$-$0,02; 0,02]) kèm resolution jitter.
+Để giảm quá khớp khi số sự kiện lũ còn ít, đồ án áp dụng tăng cường dữ liệu ngẫu nhiên trong huấn luyện (Bảng 2.8, Hình 2.11): phép hình học áp cho cả ảnh và mask (không phóng/cắt ngẫu nhiên để giữ tỉ lệ 3~m/px), còn biến đổi độ sáng, độ nét và nhiễu chỉ áp cho ảnh.
 
 {
-\fontsize{11}{13.5}\selectfont
-\setlength{\tabcolsep}{5.0pt}
+\fontsize{10.5}{13}\selectfont
+\setlength{\tabcolsep}{4.5pt}
 \phantomsection\addcontentsline{lot}{table}{Bảng 2.8. Các phép tăng cường dữ liệu huấn luyện.}
-\begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.2500\textwidth - 2\tabcolsep - 1.300\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.1500\textwidth - 2\tabcolsep - 1.300\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.3000\textwidth - 2\tabcolsep - 1.300\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.3000\textwidth - 2\tabcolsep - 1.300\arrayrulewidth\relax}|}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.2400\textwidth - 2\tabcolsep - 1.300\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.1400\textwidth - 2\tabcolsep - 1.300\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.3500\textwidth - 2\tabcolsep - 1.300\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.2700\textwidth - 2\tabcolsep - 1.300\arrayrulewidth\relax}|}
   \multicolumn{4}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 2.8. Các phép tăng cường dữ liệu huấn luyện.}} \\[4pt]
   \hline
   \headrow \textbf{Phép biến đổi} & \textbf{Xác suất} & \textbf{Tham số} & \textbf{Ý nghĩa} \\ \hline
@@ -539,8 +539,8 @@ Ví dụ, với FloodPlanet theo thứ tự [B, G, R, NIR], các tham số chu�
   \endlastfoot
   Lật ngang, lật dọc & 0,5 & --- & Ảnh chụp thẳng đứng bất biến theo hai trục \\ \hline
   Xoay 90$^\circ$ & 1,0 & $k \in \{0, 1, 2, 3\}$ lần & Sông, đường có thể chạy theo hướng bất kỳ \\ \hline
-  Biến đổi độ sáng & 0,7 & Hệ số toàn ảnh [0,92; 1,08], từng kênh [0,98; 1,02], độ lệch [$-$0,01; 0,01] & Mô phỏng khác biệt ánh sáng, hiệu chuẩn cảm biến và khí quyển \\ \hline
-  Resolution jitter (chỉ ResNet34-UNet) & 0,22 & Hạ rồi phóng lại tỉ lệ [0,35; 0,75] & Mô phỏng ảnh kém nét giữa các cảm biến \\ \hline
+  Biến đổi độ sáng & 0,7 & ResNet34-UNet: toàn ảnh [0,80; 1,20], từng kênh [0,90; 1,10], lệch [$-$0,02; 0,02]. \newline Clay Hybrid: [0,85; 1,15], [0,95; 1,05], [$-$0,02; 0,02] & Mô phỏng khác biệt ánh sáng, cảm biến và khí quyển \\ \hline
+  Resolution jitter & 0,22 / 0,15 & Hạ rồi phóng lại tỉ lệ [0,35; 0,75] (ResNet34-UNet) và [0,50; 0,90] (Clay Hybrid) & Mô phỏng ảnh kém nét giữa các cảm biến \\ \hline
 \end{longtable}
 }
 
@@ -874,7 +874,7 @@ Giai đoạn 1 huấn luyện hai mô hình trên FloodPlanet (2415 tile train, 
 
 \begin{itemize}
   \item ResNet34-UNet đạt đỉnh ở epoch 4 (val event IoU 0,6620; global IoU 0,6737), giảm nửa learning rate từ epoch 7 nhưng không cải thiện thêm nên dừng sớm ở epoch 9.
-  \item Clay UNet Hybrid đạt đỉnh ngay epoch 1 (val\_score 0,6929; global IoU 0,7002) khi encoder CNN còn đóng băng; sau khi mở băng từ epoch 2, train IoU tăng lên 0,7400 nhưng validation không vượt lại mốc đầu.
+  \item Clay UNet Hybrid đạt đỉnh ngay epoch 1 (val\_score 0,6929; global IoU 0,7002; train IoU trên checkpoint này đạt 0,7400) khi encoder CNN còn đóng băng; sau khi mở băng từ epoch 2, train loss tiếp tục giảm sâu (từ 0,4259 xuống 0,2001) nhưng validation không vượt lại mốc đầu.
 \end{itemize}
 
 \subsubsection{Kết quả huấn luyện giai đoạn 2 với đa dạng dữ liệu}

@@ -133,7 +133,7 @@ Số liệu ở Bảng 3.3, Bảng 3.4 và Hình 3.2 cho thấy một số đi�
   \item UrbanFlood có Event IoU thấp nhất ở cả hai mô hình (dưới 0,50, thấp hơn nhiều so với Global IoU quanh 0,70--0,72) do tập test chỉ gồm 2 sự kiện, trong đó một sự kiện có diện tích nước nhỏ và bị nhiều tán cây, bóng đổ che khuất nên kéo trung bình theo sự kiện xuống mạnh; vì vậy mức chênh lệch theo nhóm trên nguồn này cần xem xét dè dặt.
 \end{itemize}
 
-Ngoài các độ đo trong bảng, ResNet34-UNet còn được đo thêm Boundary F1 trên tập test, lần lượt đạt 0,5612 (FloodPlanet), 0,6852 (RiverScope) và 0,5434 (UrbanFlood). Vì ResNet34-UNet chưa chạy đánh giá kèm TTA, mọi so sánh ngang hàng chính trong chương vẫn dựa trên cấu hình không TTA.
+Ngoài các độ đo trong bảng, Boundary F1 trên tập test (ngưỡng 0,50, không TTA) của ResNet34-UNet lần lượt đạt 0,5612 (FloodPlanet), 0,6852 (RiverScope) và 0,5434 (UrbanFlood), trung bình 0,5966; còn Clay UNet Hybrid đạt 0,5379 (FloodPlanet), 0,6836 (RiverScope) và 0,5483 (UrbanFlood), trung bình 0,5899 --- phản ánh ResNet34-UNet bám đường bờ sắc hơn trên FloodPlanet, trong khi Clay UNet Hybrid nhỉnh hơn nhẹ ở vùng đô thị.
 
 \subsection{So sánh với phương pháp ngưỡng NDWI}
 
@@ -196,7 +196,7 @@ Hình 3.5 kiểm thử ResNet34-UNet trên một tile tập UrbanFlood (sự ki�
   \docfigcaption{Hình 3.5. Dự đoán ResNet34-UNet trên tile UrbanFlood.}
 \end{figure}
 
-Tương tự, các Hình 3.6 đến 3.8 trình bày kết quả kiểm thử trực quan của mô hình Clay UNet Hybrid trên cùng ba tile đại diện của FloodPlanet, RiverScope và UrbanFlood để đối chiếu trực tiếp với ResNet34-UNet.
+Tương tự, các Hình 3.6 đến 3.8 trình bày kết quả kiểm thử trực quan của mô hình Clay UNet Hybrid trên ba bối cảnh FloodPlanet, RiverScope và UrbanFlood.
 
 \begin{figure}[H]
   \centering
@@ -216,7 +216,7 @@ Tương tự, các Hình 3.6 đến 3.8 trình bày kết quả kiểm thử tr�
   \docfigcaption{Hình 3.8. Dự đoán Clay UNet Hybrid trên tile UrbanFlood.}
 \end{figure}
 
-Đối chiếu trực tiếp trên cùng ba tile cho thấy sự khác biệt đặc trưng giữa hai kiến trúc: ở FloodPlanet (Hình 3.6), Clay UNet Hybrid đạt F1 vùng lõi 0,969 (so với 0,909 ở Hình 3.3), giữ vùng ngập liền mạch hơn dưới lớp mây mỏng; ở UrbanFlood (Hình 3.8), F1 vùng lõi tăng lên 0,940 (so với 0,909 ở Hình 3.5) nhờ giảm rõ lỗi báo nhầm dọc các dải đất tối và ranh giới đường giao thông; ngược lại ở RiverScope (Hình 3.7), dù F1 vùng lõi vẫn rất cao (0,989 so với 0,991 ở Hình 3.4), mô hình lai lại phủ nhầm phần cồn đất nhỏ giữa dòng thành nước do đặc trưng toàn cục từ nhánh ViT kém sắc nét hơn ở các chi tiết hẹp.
+Trên FloodPlanet (Hình 3.6), Clay UNet Hybrid đạt F1 vùng lõi 0,969, tách tốt dòng sông uốn lượn cùng vùng ngập rộng. Khi đối chiếu trực tiếp trên cùng hai tile còn lại, sự khác biệt đặc trưng giữa hai kiến trúc thể hiện rõ: ở UrbanFlood (Hình 3.8), F1 vùng lõi tăng lên 0,940 (so với 0,909 ở Hình 3.5) nhờ giảm đáng kể lỗi báo nhầm dọc các dải đất tối và ranh giới đường giao thông; ngược lại ở RiverScope (Hình 3.7), dù F1 vùng lõi vẫn rất cao (0,989 so với 0,991 ở Hình 3.4), mô hình lai lại phủ nhầm phần cồn đất nhỏ giữa dòng thành nước do đặc trưng toàn cục từ nhánh ViT kém sắc nét hơn ở các chi tiết hẹp.
 
 \subsection{Tổng hợp đánh giá, lựa chọn mô hình và hạn chế}
 
@@ -272,7 +272,6 @@ Tổng quy mô hai mô hình khoảng 367 triệu tham số; khi chạy suy lu�
   \item Tập test có ít nhóm ở FloodPlanet (3 sự kiện) và UrbanFlood (2 sự kiện), đồng thời mỗi mô hình mới huấn luyện một lần nên chênh lệch nhỏ như 0,02 điểm phần trăm IoU TB chưa đủ cơ sở kiểm định thống kê.
   \item Điều kiện huấn luyện giữa hai mô hình chưa đồng nhất hoàn toàn về phần cứng (GPU T4 và L4), kiểu số (float16 và bfloat16), lịch learning rate và tiêu chí chọn checkpoint.
   \item Clay UNet Hybrid giữ đóng băng toàn bộ nhánh Clay trong lịch chạy ngắn (8 và 6 epoch), chưa thử mở băng một phần hoặc kéo dài số epoch.
-  \item Thực nghiệm chưa đo Boundary F1 trên tập test cho Clay UNet Hybrid, chưa đánh giá TTA cho ResNet34-UNet và chưa đo trực tiếp thời gian suy luận, lượng VRAM của hai mô hình trên cùng một GPU.
 \end{itemize}
 
 \subsection{Ứng dụng của mô hình trong bản đồ và đường đi}
