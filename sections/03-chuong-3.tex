@@ -281,7 +281,7 @@ Tổng quy mô hai mô hình khoảng 367 triệu tham số (ước tính lý th
 
 \subsubsection{Yêu cầu của hệ thống}
 
-Khi một khu vực xảy ra lũ lụt, lực lượng ứng phó cần nắm ba thông tin cốt lõi: phạm vi nước đang ngập cùng xu hướng lan rộng hay rút bớt qua từng ngày; danh sách nhà cửa, tuyến đường và công trình thiết yếu bị ảnh hưởng theo từng phường, xã; và các khu vực ngập nặng nhất cần ưu tiên cứu hộ cùng tuyến đường tiếp cận an toàn. Từ bài toán thực tế đó, các yêu cầu chức năng và phi chức năng của hệ thống được tổng hợp ở Bảng 3.7 và Bảng 3.8.
+Khi một khu vực xảy ra lũ lụt, người dùng cần nắm ba thông tin cốt lõi: phạm vi nước đang ngập cùng xu hướng lan rộng hay rút bớt qua từng ngày; danh sách nhà cửa, tuyến đường và công trình thiết yếu bị ảnh hưởng theo từng phường, xã; và các khu vực ngập nặng nhất cùng tuyến đường di chuyển an toàn trong vùng ngập. Từ bài toán thực tế đó, các yêu cầu chức năng và phi chức năng của hệ thống được tổng hợp ở Bảng 3.7 và Bảng 3.8.
 
 {
 \fontsize{10.5}{13}\selectfont
@@ -305,7 +305,7 @@ Khi một khu vực xảy ra lũ lụt, lực lượng ứng phó cần nắm ba
   FR5  & Chạy mô hình phân đoạn nước trên máy GPU từ xa, xem trước kết quả khi đang chạy \\ \hline
   FR6  & Hậu xử lý: vùng ngập, nước lan/rút, nhà/đường/điểm quan trọng bị ngập, thống kê theo phường/xã \\ \hline
   FR7  & Bản đồ ô lưới H3 tô màu theo mức ngập và số nhà ngập \\ \hline
-  FR8  & Giao nhiệm vụ cho đội cứu hộ, gửi cảnh báo, tìm đường trong vùng ngập (xe, xuồng, đi bộ) \\ \hline
+  FR8  & Gửi cảnh báo vùng ngập và tìm đường trong vùng ngập (xe, xuồng, đi bộ) \\ \hline
   FR9  & Tải tệp kết quả (GeoTIFF, GeoPackage, PNG) \\ \hline
   FR10 & Quản trị: tài khoản, máy GPU, hàng đợi, dữ liệu \\ \hline
 \end{longtable}
@@ -410,7 +410,7 @@ Khối ứng dụng \texttt{geoai-flood-app} chạy bốn container Docker trên
   \endhead
   \endfoot
   \endlastfoot
-  Frontend       & Angular 18 [34], MapLibre [35] & Giao diện bản đồ lũ, vùng AOI, phân tích, dự báo, bản đồ H3, đội cứu hộ, cảnh báo và quản trị \\ \hline
+  Frontend       & Angular 18 [34], MapLibre [35] & Giao diện bản đồ lũ, vùng AOI, phân tích, dự báo, bản đồ H3, cảnh báo và quản trị \\ \hline
   API Gateway    & Go                             & Cổng vào duy nhất từ trình duyệt: đăng nhập, phân quyền, tạo job, phục vụ tile, gửi AOI sang flood-map-tile và gọi Routing Service \\ \hline
   Render Service & C++20, GDAL [36], Arrow        & Dựng tile ảnh màu từ tile đã cắt; trả lớp nhà và đường của vùng \\ \hline
   Worker         & Go, C++                        & Nhận job, chia việc GPU, vẽ lớp xem trước, hậu xử lý mask thành kết quả, tính ô H3 \\ \hline
@@ -437,7 +437,7 @@ Khối ứng dụng \texttt{geoai-flood-app} chạy bốn container Docker trên
   Cloudflare R2 + CDN Worker [37] & Lưu tile 4 kênh cho GPU tự tải, tile RGB, ảnh nền và PMTiles cho bản đồ \\ \hline
   Cloudflare (DNS, Tunnel) [37] & Cung cấp HTTPS, che IP máy ảo; Tunnel giúp máy GPU có địa chỉ HTTPS mà không cần IP công khai \\ \hline
   Block Storage (OCFS2) & Ổ lưu trữ dùng chung giữa hai VM: ảnh thô, tile, đồ thị dẫn đường, tệp kết quả \\ \hline
-  MySQL HeatWave & Lưu tài khoản, danh sách ảnh, hàng đợi job/task, kết quả tóm tắt, ô H3 và nhiệm vụ cứu hộ \\ \hline
+  MySQL HeatWave & Lưu tài khoản, danh sách ảnh, hàng đợi job/task, kết quả tóm tắt, ô H3 và cảnh báo \\ \hline
   MongoDB Atlas & Lưu siêu dữ liệu ảnh thô của Ingestion Service \\ \hline
   Planet, Geofabrik & Nguồn ảnh vệ tinh PlanetScope và dữ liệu bản đồ OSM [15] \\ \hline
   Vercel & Lưu trữ và phục vụ bản build frontend \\ \hline
@@ -489,7 +489,7 @@ Khối ứng dụng \texttt{geoai-flood-app} chạy bốn container Docker trên
 
 \subsubsection{Các luồng tính năng chính}
 
-Hệ thống xoay quanh bốn luồng nghiệp vụ chính gồm: tạo và giám sát vùng AOI, phân tích ngập theo ngày hoặc chuỗi ngày, tải ảnh GeoTIFF riêng lên phân tích, và thống kê H3 kết hợp điều phối cứu hộ dẫn đường.
+Hệ thống xoay quanh bốn luồng nghiệp vụ chính gồm: tạo và giám sát vùng AOI, phân tích ngập theo ngày hoặc chuỗi ngày, tải ảnh GeoTIFF riêng lên phân tích, và thống kê H3 kết hợp tìm đường, cảnh báo vùng ngập.
 
 \paragraph{Tạo, sửa vùng AOI và giám sát lâu dài}
 
@@ -635,48 +635,32 @@ Ngoài kho ảnh tải tự động, người dùng có sẵn ảnh GeoTIFF (Pla
 \docfigcaption{Hình 3.14. Luồng tải ảnh GeoTIFF lên hệ thống.}
 \end{figure}
 
-\paragraph{Bản đồ H3, điều phối cứu hộ và tìm đường trong vùng ngập}
+\paragraph{Bản đồ H3, tìm đường và cảnh báo vùng ngập}
 
-Sau khi phân tích hoàn tất, Worker chia vùng ngập thành các ô lục giác H3 [33] ở ba cấp độ phân giải 7, 8 và 9, tính tỉ lệ diện tích ngập mới và số nhà ngập trong từng ô theo từng ngày. Trên bản đồ H3, các ô được tô màu theo tỉ lệ ngập từ 0\% đến trên 80\% (ô càng đậm thể hiện mức ngập càng nặng) để điều phối viên khoanh vùng ưu tiên, giao đội cứu hộ và gửi cảnh báo Web Push (Hình 3.15).
+Sau khi phân tích hoàn tất, Worker chia vùng ngập thành các ô lục giác H3 [33] ở ba cấp độ phân giải 7, 8 và 9, tính tỉ lệ diện tích ngập mới và số nhà ngập trong từng ô theo từng ngày. Trên bản đồ H3, các ô được tô màu theo tỉ lệ ngập từ 0\% đến trên 80\% (ô càng đậm thể hiện mức ngập càng nặng) để người dùng nhận diện nhanh khu vực ngập nặng, tìm đường di chuyển an toàn và nhận cảnh báo Web Push (Hình 3.15).
 
 \begin{figure}[H]
-\centering
-\resizebox{0.96\textwidth}{!}{%
-\begin{tikzpicture}[
-  node distance=0.45cm,
-  flowstep/.style={draw=tableborder, rounded corners=2pt, fill=codebg, align=left,
-               text width=12.6cm, inner sep=5pt, font=\small},
-  arr/.style={-{Stealth[length=2.2mm]}, thick, draw=black!75}
-]
-  \node[flowstep] (s1) {1. Worker $\rightarrow$ MySQL \& Routing Service: Ghi \texttt{h3\_flood} (\% ngập, nhà ngập theo ô/ngày) và nạp mask ngập (\texttt{mask\_id = geoai-<job>}).};
-  \node[flowstep, below=of s1] (s2) {2. Điều phối viên $\rightarrow$ API Gateway $\rightarrow$ Routing Service: Mở \texttt{/h3}, chọn ô nặng và giao đội (\texttt{POST /api/missions}); tính tuyến xe + xuồng từ vị trí đội tới ô.};
-  \node[flowstep, below=of s2] (s3) {3. API Gateway $\rightarrow$ MySQL \& Đội cứu hộ: Lưu nhiệm vụ + tuyến, gửi Web Push cho đội; đội gửi GPS để tính lại tuyến theo thời gian thực.};
-  \node[flowstep, below=of s3] (s4) {4. Gửi cảnh báo: Điều phối viên gửi cảnh báo cho các ô (\texttt{POST /api/alerts}) $\rightarrow$ đẩy Web Push tới người dùng có vị trí trong ô.};
-
-  \draw[arr] (s1) -- (s2);
-  \draw[arr] (s2) -- (s3);
-  \draw[arr] (s3) -- (s4);
-\end{tikzpicture}%
-}
-\docfigcaption{Hình 3.15. Luồng bản đồ H3, giao đội và dẫn đường.}
+  \centering
+  \includegraphics[width=\textwidth]{images/chuong-3/hinh-3-15.png}
+  \docfigcaption{Hình 3.15. Luồng bản đồ H3, tìm đường và cảnh báo.}
 \end{figure}
 
 Dịch vụ tìm đường (Routing Service dựng trên GraphHopper [28] và dữ liệu OpenStreetMap [15]) xử lý mask ngập theo các nguyên tắc:
 \begin{itemize}
   \item Dùng chung đồ thị giao thông toàn Việt Nam theo năm và nạp động mask ngập của từng job (lọc giữ phần ngập bám theo mạng đường bộ).
   \item Tuyến đường tự động né các đoạn đường bị ngập, giữ lại các cây cầu bắc qua vùng ngập và chặn các hầm chui bị ngập.
-  \item Khi điểm đầu hoặc điểm đích bị nước cô lập, chế độ đa phương thức (\texttt{rescue\_\allowbreak multimodal}) tự tách thành chặng xe đường bộ tới điểm hạ xuồng sát mép nước và chặng xuồng di chuyển qua mặt nước.
+  \item Khi điểm đầu hoặc điểm đích bị nước cô lập, chế độ đa phương thức tự tách thành chặng xe đường bộ tới điểm hạ xuồng sát mép nước và chặng xuồng di chuyển qua mặt nước.
   \item Hỗ trợ né ngập theo ảnh ngày đang xem hoặc theo vùng dự báo lan ngập (+12h, +24h, +48h), đồng thời chặn hẳn các điểm cầu gãy, sạt lở đã được duyệt.
 \end{itemize}
 
-Các trang giao diện phục vụ điều phối và cứu hộ được tổng hợp trong Bảng 3.13.
+Các trang giao diện phục vụ xem bản đồ H3, tìm đường và cảnh báo được tổng hợp trong Bảng 3.13.
 
 {
 \fontsize{10.5}{13}\selectfont
 \setlength{\tabcolsep}{4.5pt}
-\phantomsection\addcontentsline{lot}{table}{Bảng 3.13. Các trang giao diện phục vụ cứu hộ.}
+\phantomsection\addcontentsline{lot}{table}{Bảng 3.13. Các trang giao diện bản đồ H3, tìm đường và cảnh báo.}
 \begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.14\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.30\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.56\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|}
-  \multicolumn{3}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 3.13. Các trang giao diện phục vụ cứu hộ.}} \\[4pt]
+  \multicolumn{3}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 3.13. Các trang giao diện bản đồ H3, tìm đường và cảnh báo.}} \\[4pt]
   \hline
   \headrow \textbf{Trang} & \textbf{Đối tượng sử dụng} & \textbf{Chức năng chính} \\ \hline
   \endfirsthead
@@ -686,8 +670,7 @@ Các trang giao diện phục vụ điều phối và cứu hộ được tổng
   \endhead
   \endfoot
   \endlastfoot
-  \texttt{/h3}     & Mọi vai trò (giao đội, cảnh báo: coordinator, admin) & Xem ô H3 theo từng ngày, tìm đường A $\rightarrow$ B trong vùng ngập, giao đội và gửi cảnh báo \\ \hline
-  \texttt{/team}   & Đội cứu hộ & Theo dõi nhiệm vụ, lộ trình xe kết hợp xuồng, cập nhật vị trí GPS và báo hoàn thành \\ \hline
+  \texttt{/h3}     & Mọi vai trò (gửi cảnh báo: admin) & Xem ô H3 theo từng ngày, tìm đường A $\rightarrow$ B trong vùng ngập và gửi cảnh báo \\ \hline
   \texttt{/alerts} & Mọi tài khoản & Bật thông báo, xem cảnh báo và tìm đường đi bộ di tản tới ô khô gần nhất \\ \hline
 \end{longtable}
 }
@@ -710,9 +693,7 @@ Cơ sở dữ liệu MySQL chỉ lưu trạng thái xử lý, danh mục ảnh v
   \node[ent, right=1.8cm of jobs] (tasks) {gpu\_tasks};
   \node[ent, below=0.9cm of jobs] (h3f) {h3\_flood};
   \node[ent, right=1.8cm of h3f] (h3c) {h3\_cells};
-  \node[ent, below=0.9cm of h3f] (mis) {missions};
-  \node[ent, left=1.8cm of mis] (rt) {rescue\_teams};
-  \node[ent, right=1.8cm of mis] (al) {alerts};
+  \node[ent, below=0.9cm of h3c] (al) {alerts};
   \node[ent, above=0.9cm of tasks] (sc) {scenes};
   \node[ent, left=1.8cm of sc] (sci) {scene\_items};
 
@@ -721,8 +702,6 @@ Cơ sở dữ liệu MySQL chỉ lưu trạng thái xử lý, danh mục ảnh v
   \draw[rel] (jobs) -- node[above, font=\scriptsize] {1--n chia thành} (tasks);
   \draw[rel] (jobs) -- node[right, font=\scriptsize] {1--n số liệu ô} (h3f);
   \draw[rel] (h3c) -- node[above, font=\scriptsize] {1--n ô} (h3f);
-  \draw[rel] (rt) -- node[above, font=\scriptsize] {1--n nhận} (mis);
-  \draw[rel] (jobs.south east) -- ++(0.3,-0.4) |- node[pos=0.75, above, font=\scriptsize] {0/1--n theo} (mis.east);
   \draw[rel] (jobs.east) -- ++(0.6,0) |- node[pos=0.8, above, font=\scriptsize] {0/1--n theo} (al.east);
   \draw[rel] (sc) -- node[above, font=\scriptsize] {1--n gồm} (sci);
 \end{tikzpicture}%
@@ -751,7 +730,6 @@ Cơ sở dữ liệu MySQL chỉ lưu trạng thái xử lý, danh mục ảnh v
   \texttt{gpu\_tasks} & Từng cụm tile gửi GPU, máy đang xử lý và thời hạn giữ task \\ \hline
   \texttt{gpu\_nodes} & Danh sách và trạng thái sức khỏe của các máy GPU \\ \hline
   \texttt{h3\_cells}, \texttt{h3\_flood} & Lưới ô H3; tỉ lệ ngập và số nhà ngập theo job, ngày và ô \\ \hline
-  \texttt{rescue\_teams}, \texttt{missions} & Đội cứu hộ, nhiệm vụ kèm tuyến đường di chuyển \\ \hline
   \texttt{alerts}, \texttt{push\_subscriptions} & Cảnh báo đã phát, vị trí và đăng ký Web Push của người dùng \\ \hline
 \end{longtable}
 }
@@ -804,7 +782,6 @@ Các giao diện lập trình chính giữa trình duyệt với \texttt{geoai-f
   GET                & \texttt{/api/jobs/\{id\}}            & Xem chi tiết, kết quả và đường dẫn tải \\ \hline
   GET                & \texttt{/api/jobs/stream}            & Đẩy trạng thái job theo thời gian thực \\ \hline
   GET                & \texttt{/api/h3/cells}               & Lấy ô H3 kèm tỉ lệ ngập và số nhà ngập \\ \hline
-  POST               & \texttt{/api/missions}               & Giao nhiệm vụ và tính tuyến cho đội cứu hộ \\ \hline
   POST               & \texttt{/api/alerts}                 & Gửi cảnh báo tới các ô ngập \\ \hline
   GET                & \texttt{/api/evacuate}               & Tìm đường di tản đi bộ \\ \hline
   POST               & \texttt{/api/route}                  & Tìm đường A $\rightarrow$ B trong vùng ngập \\ \hline
@@ -842,7 +819,7 @@ Về bảo mật, hệ thống áp dụng bảy lớp kiểm soát cơ bản:
   \item Lưu lượng từ Internet chỉ đi qua Cloudflare tới Nginx cổng 443; tường lửa VM chỉ chấp nhận dải IP của Cloudflare.
   \item Máy GPU không mở cổng công khai mà chỉ mở kết nối ra ngoài qua Cloudflare Tunnel và xác thực bằng khóa \texttt{X-API-Key}.
   \item Mật khẩu người dùng băm bằng Argon2id; access token có thời hạn 15 phút, refresh token có thời hạn 7 ngày và được cấp mới theo mỗi lượt làm mới.
-  \item Phân quyền theo năm vai trò: \texttt{viewer}, \texttt{analyst}, \texttt{coordinator}, \texttt{rescue\_team} và \texttt{admin}.
+  \item Phân quyền theo ba vai trò: \texttt{viewer}, \texttt{analyst} và \texttt{admin}.
   \item Giao tiếp nội bộ giữa các container kiểm tra \texttt{X-Internal-Key}; giao tiếp giữa hai khối dùng \texttt{X-AOI-Token}, vé tải lên JWT và mã xác thực riêng cho Routing Service.
   \item Các tệp kết quả và tile trên R2 được cấp quyền tải qua đường dẫn có chữ ký và thời hạn ngắn.
   \item MySQL đặt trong mạng riêng Oracle Cloud; toàn bộ khóa bí mật lưu trong tệp cấu hình riêng ngoài kho mã nguồn Git.
@@ -876,7 +853,7 @@ Hệ thống được triển khai thử nghiệm trên hạ tầng miễn phí 
 \end{longtable}
 }
 
-Trên giao diện web, người dùng có thể chuyển đổi qua lại giữa bản đồ nền đồ họa (Hình 3.17) và bản đồ nền vệ tinh (Hình 3.18) kết hợp các lớp dữ liệu OpenStreetMap [15] gồm ranh giới hành chính, đường giao thông, khuôn viên và khu dân cư. Hình 3.19 minh họa kết quả phân đoạn vùng ngập sau khi đối chiếu với ảnh ngày trước lũ: màu xanh đậm là phần nước lũ mới ngập thêm, màu xanh nhạt là mặt nước có sẵn trước lũ, đi kèm bảng thống kê diện tích ngập lớn nhất, tuyến đường bị ngập và hướng nước lan -- rút. Hình 3.20 minh họa bản đồ ô lục giác H3 tô màu theo tỉ lệ ngập cùng lộ trình cứu hộ đa phương thức (chặng xe đường bộ màu cam nối tiếp chặng xuồng nét đứt màu xanh trắng tới điểm đích nằm sâu trong vùng ngập).
+Trên giao diện web, người dùng có thể chuyển đổi qua lại giữa bản đồ nền đồ họa (Hình 3.17) và bản đồ nền vệ tinh (Hình 3.18) kết hợp các lớp dữ liệu OpenStreetMap [15] gồm ranh giới hành chính, đường giao thông, khuôn viên và khu dân cư. Hình 3.19 minh họa kết quả phân đoạn vùng ngập sau khi đối chiếu với ảnh ngày trước lũ: màu xanh đậm là phần nước lũ mới ngập thêm, màu xanh nhạt là mặt nước có sẵn trước lũ, đi kèm bảng thống kê diện tích ngập lớn nhất, tuyến đường bị ngập và hướng nước lan -- rút. Hình 3.20 minh họa bản đồ ô lục giác H3 tô màu theo tỉ lệ ngập cùng lộ trình đa phương thức trong vùng ngập (chặng xe đường bộ màu cam nối tiếp chặng xuồng nét đứt màu xanh trắng tới điểm đích nằm sâu trong vùng ngập).
 
 \begin{figure}[H]
   \centering
@@ -899,7 +876,7 @@ Trên giao diện web, người dùng có thể chuyển đổi qua lại giữa
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{images/chuong-3/hinh-3-12.png}
-  \docfigcaption{Hình 3.20. Bản đồ thống kê ngập H3 và dẫn đường cứu hộ.}
+  \docfigcaption{Hình 3.20. Bản đồ thống kê ngập H3 và tìm đường trong vùng ngập.}
 \end{figure}
 
 Quá trình vận hành thử nghiệm cũng cho thấy một số hạn chế thực tế của ứng dụng:
