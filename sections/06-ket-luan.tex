@@ -20,13 +20,13 @@
 
 \end{itemize}
 
-Kết quả thực nghiệm còn một số hạn chế: dữ liệu quang học phụ thuộc điều kiện không mây, số sự kiện lũ trong tập kiểm tra còn ít, mỗi mô hình mới được huấn luyện một lần, và mô hình Clay UNet Hybrid có chi phí tính toán lớn.
+Kết quả thực nghiệm vẫn còn một số hạn chế. Dữ liệu quang học phụ thuộc vào điều kiện ít mây, số sự kiện lũ trong tập kiểm tra còn ít, mỗi mô hình mới chạy huấn luyện một lần và Clay UNet Hybrid đòi hỏi chi phí tính toán lớn.
 
-Từ các hạn chế trên, hướng phát triển tiếp theo của đồ án tập trung vào bốn nội dung chính:
+Từ các hạn chế đó, hướng phát triển tiếp theo của đồ án gồm bốn nội dung chính:
 
 \begin{itemize}
-  \item Kết hợp dữ liệu ảnh radar khẩu độ tổng hợp (SAR) như Sentinel-1 với ảnh quang học PlanetScope để duy trì khả năng phát hiện ngập khi trời nhiều mây hoặc có bão.
-  \item Nâng cao độ chính xác mô hình bằng cách thử nghiệm mở băng một phần các khối cuối của encoder Clay (hoặc tinh chỉnh nhẹ kiểu LoRA) với lịch huấn luyện dài hơn, đồng thời bổ sung bước lọc mây, bóng mây tự động và đầu vào cặp ảnh trước -- trong lũ để giảm báo nhầm trong khu đô thị.
-  \item Cải thiện tốc độ suy luận và giảm nhu cầu bộ nhớ của nhánh Clay thông qua các kỹ thuật nén mô hình như chưng cất tri thức sang mạng gọn nhẹ hoặc lượng tử hóa, hướng tới xử lý nhanh mà vẫn giữ độ chính xác cao.
-  \item Mở rộng dữ liệu huấn luyện và kiểm thử thêm nhiều sự kiện lũ thực tế tại Việt Nam, đánh giá lặp lại với nhiều lần khởi tạo, đo trực tiếp thời gian suy luận và bộ nhớ trên cùng một GPU, đồng thời hoàn thiện quy trình tự động thu thập ảnh mới phục vụ cảnh báo trên ứng dụng web.
+  \item Kết hợp ảnh radar khẩu độ tổng hợp (SAR) như Sentinel-1 với ảnh quang học PlanetScope để vẫn phát hiện được vùng ngập khi trời nhiều mây hoặc có bão.
+  \item Cải thiện độ chính xác mô hình bằng cách mở băng một phần các khối cuối của encoder Clay (hoặc tinh chỉnh nhẹ kiểu LoRA) với lịch huấn luyện dài hơn. Bên cạnh đó, bổ sung bước lọc mây, bóng mây tự động và đầu vào cặp ảnh trước -- trong lũ để giảm báo nhầm trong khu đô thị.
+  \item Tăng tốc độ suy luận và giảm mức tiêu thụ bộ nhớ của nhánh Clay bằng các kỹ thuật nén mô hình như chưng cất tri thức sang mạng nhỏ hơn hoặc lượng tử hóa.
+  \item Bổ sung dữ liệu huấn luyện và kiểm thử từ nhiều đợt lũ thực tế tại Việt Nam, đánh giá lặp lại với nhiều lần khởi tạo và đo trực tiếp thời gian chạy, lượng VRAM trên cùng một GPU. Đồng thời, hoàn thiện quy trình tự động thu thập ảnh mới để hỗ trợ cảnh báo trên ứng dụng web.
 \end{itemize}

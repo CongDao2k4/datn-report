@@ -1,71 +1,66 @@
 \section{TỔNG QUAN VỀ BÀI TOÁN XÁC ĐỊNH VÙNG NƯỚC NGẬP TỪ ẢNH VỆ TINH}
 
-\textit{Chương này trình bày bối cảnh thực tiễn của bài toán lập bản đồ vùng nước ngập tại Việt Nam, khái quát bài toán cùng các thách thức đặt ra trên ảnh vệ tinh quang học độ phân giải cao, tổng quan các hướng tiếp cận hiện nay và khoảng trống nghiên cứu để làm rõ động lực thực hiện đồ án, đồng thời xác định mục tiêu, phạm vi và đóng góp chính.}
+\textit{Chương này trình bày bối cảnh bài toán lập bản đồ vùng nước ngập tại Việt Nam, các thách thức khi xử lý ảnh vệ tinh quang học độ phân giải cao, tổng quan những hướng tiếp cận hiện có cùng hạn chế của từng hướng, từ đó nêu mục tiêu, phạm vi và đóng góp của đồ án.}
 
 \subsection{Đặt vấn đề}
 
-Lũ lụt là thiên tai xảy ra thường xuyên tại Việt Nam do địa hình dốc, mạng lưới sông dày đặc và tác động mạnh của bão, gây chia cắt giao thông và thiệt hại nặng cho khu dân cư, hạ tầng. 
-Trong ứng phó khẩn cấp, bản đồ phạm vi ngập kịp thời giúp ước tính thiệt hại, xác định khu vực bị cô lập, tuyến đường còn lưu thông và ưu tiên cứu hộ. Nhờ bao quát diện rộng tại cùng thời điểm, ảnh vệ tinh trở thành nguồn dữ liệu chủ đạo cho bài toán này.
+Do địa hình dốc, mạng lưới sông ngòi dày đặc và thường xuyên chịu ảnh hưởng của bão, lũ lụt là thiên tai xảy ra hằng năm tại Việt Nam. Mưa lũ lớn làm chia cắt giao thông và gây thiệt hại nặng cho khu dân cư cùng hạ tầng thiết yếu. Khi ứng phó khẩn cấp, việc có sớm bản đồ phạm vi ngập giúp ước tính thiệt hại, khoanh vùng khu vực bị cô lập, xác định các tuyến đường còn đi được và ưu tiên cứu hộ. Vì có thể chụp bao quát một vùng rộng lớn trong cùng thời điểm, ảnh vệ tinh thường được chọn làm nguồn dữ liệu chính cho bài toán này.
 
-Tại Việt Nam, nhiều nghiên cứu giám sát ngập dựa trên ảnh radar Sentinel-1 (\textasciitilde{}10~m) kết hợp phân ngưỡng như tại TP. Cần Thơ [1], bão Talas [2], hoặc áp dụng học sâu trên ảnh radar Sentinel-1 tại đồng bằng sông Cửu Long [3] và ASNARO-2 tại Quảng Nam [4]. 
-Tuy vậy, trong siêu bão Yagi tháng 9/2024, bản đồ ngập khẩn cấp vẫn chủ yếu dựa vào sản phẩm từ tổ chức quốc tế như Copernicus EMS [5]. 
-Thực tế này cho thấy hai khoảng trống lớn: ảnh giám sát diện rộng phổ thông (\textasciitilde{}10~m) chưa đủ chi tiết cho khu dân cư và đường xá, trong khi quy trình xử lý còn thiếu tự động và chưa gắn kết với phân tích tác động hạ tầng phục vụ cứu hộ. 
-Mục tiếp theo trình bày cụ thể bài toán phân đoạn vùng nước ngập trên ảnh quang học độ phân giải cao cùng các thách thức thực tế đặt ra.
+Tại Việt Nam, nhiều nghiên cứu lập bản đồ ngập đã sử dụng ảnh radar Sentinel-1 (độ phân giải khoảng 10~m) kết hợp phân ngưỡng tại TP. Cần Thơ [1] hay trong bão Talas [2]. Một số nhóm khác áp dụng học sâu trên ảnh Sentinel-1 tại đồng bằng sông Cửu Long [3] hoặc ảnh ASNARO-2 tại Quảng Nam [4]. Tuy vậy, trong đợt siêu bão Yagi tháng 9/2024, bản đồ ngập phục vụ ứng phó vẫn chủ yếu dựa vào sản phẩm do tổ chức quốc tế công bố như Copernicus EMS [5]. Thực tế đó cho thấy hai hạn chế còn bỏ ngỏ. Thứ nhất, ảnh độ phân giải khoảng 10~m chưa đủ rõ để quan sát từng tuyến đường và cụm nhà trong khu dân cư. Thứ hai, quy trình xử lý còn thiếu tự động và ít gắn với việc thống kê hạ tầng hay dẫn đường cứu hộ.
 
 \subsection{Bài toán xác định vùng nước ngập và các thách thức thực tế}
 
-Dưới góc nhìn thị giác máy tính, xác định vùng nước ngập từ ảnh vệ tinh là bài toán phân đoạn ngữ nghĩa nhị phân ở mức pixel, nhằm tách biệt vùng có nước bề mặt khỏi các đối tượng không phải nước. 
-Thay vì sử dụng ảnh radar độ phân giải trung bình, đồ án hướng tới nguồn ảnh vệ tinh quang học độ phân giải cao PlanetScope (\textasciitilde{}3~m, gồm bốn kênh phổ Blue, Green, Red và cận hồng ngoại NIR) vì đáp ứng được yêu cầu chi tiết ở cấp độ công trình, có tần suất chụp lặp nhanh (2--3 ngày) và trực quan để đối chiếu kiểm chứng. Phát biểu hình thức của bài toán và cơ sở kỹ thuật về ảnh viễn thám sẽ được trình bày chi tiết ở Chương 2.
+Theo hướng thị giác máy tính, xác định vùng nước ngập từ ảnh vệ tinh là bài toán phân đoạn ngữ nghĩa nhị phân ở mức pixel, nhằm tách các điểm ảnh có nước bề mặt khỏi phần còn lại. Đồ án sử dụng ảnh vệ tinh quang học PlanetScope với độ phân giải khoảng 3~m và bốn kênh phổ Blue, Green, Red, cận hồng ngoại NIR. Nguồn ảnh này đủ chi tiết để nhìn thấy nhà cửa, đường giao thông, có tần suất chụp lặp nhanh (2--3 ngày) và dễ quan sát bằng mắt thường khi kiểm tra kết quả. Cách phát biểu bài toán và cơ sở kỹ thuật về ảnh viễn thám được trình bày cụ thể ở Chương 2.
 
-Trong phạm vi bài toán phân đoạn trên từng ảnh đơn lẻ, mô hình nhận diện toàn bộ nước bề mặt hiện diện tại thời điểm chụp, bao gồm cả mặt nước thường xuyên (sông, hồ) và nước lũ, do hai nhóm này không khác biệt về đặc trưng phổ trên một ảnh đơn. Việc tách riêng phạm vi ngập mới phát sinh được thực hiện ở bước phân tích hậu kỳ bằng cách đối chiếu với ảnh trước lũ hoặc bản đồ mặt nước nền.
+Cần lưu ý rằng trên một ảnh chụp đơn lẻ, mặt nước thường xuyên (sông, hồ) và nước lũ có đặc trưng phổ giống nhau nên mô hình sẽ nhận diện chung toàn bộ nước bề mặt. Phần nước ngập mới phát sinh được tách riêng ở bước hậu xử lý bằng cách so sánh với ảnh chụp trước lũ hoặc lớp mặt nước nền trên bản đồ.
 
-Mặc dù mặt nước có tính chất hấp thụ mạnh ở dải cận hồng ngoại NIR, việc phân đoạn chính xác trên ảnh quang học thực tế vẫn đối mặt với nhiều thách thức:
+Mặc dù nước hấp thụ mạnh ánh sáng cận hồng ngoại NIR, việc phân đoạn chính xác trên ảnh quang học thực tế vẫn gặp nhiều khó khăn:
 
 \begin{itemize}
-  \item Mây và bóng mây: mây che khuất hoàn toàn bề mặt đất, trong khi bóng mây có cường độ phản xạ thấp tương tự mặt nước nên rất dễ gây báo nhầm.
-  \item Nước đục nhiều phù sa: nước lũ thường mang hàm lượng bùn cát cao, làm tăng phản xạ ở cả kênh đỏ và cận hồng ngoại, khiến đặc trưng phổ của nước tiệm cận với đất ẩm.
-  \item Ngập khu dân cư và đô thị: vùng nước thường hẹp, phân mảnh và xen kẽ với mái nhà, bóng công trình, mặt đường nhựa. Đây là kịch bản khó nhất nhưng lại có giá trị lớn nhất trong đánh giá thiệt hại.
-  \item Biến thiên tỉ lệ lớp nước giữa các cảnh chụp: tỉ lệ diện tích nước thay đổi mạnh giữa các sự kiện (từ rất nhỏ ở cảnh sông hẹp hay ngập cục bộ đến rất lớn ở lũ diện rộng), đòi hỏi hàm mất mát và độ đo đánh giá phải tránh thiên lệch theo độ chính xác tổng thể.
-  \item Khan hiếm dữ liệu gán nhãn chuẩn: gán nhãn ở mức pixel cho ảnh vệ tinh độ phân giải cao tốn nhiều công sức và đòi hỏi kiến thức chuyên môn, nên các bộ dữ liệu công khai có quy mô hạn chế và không đồng nhất về định dạng giữa các nguồn.
+  \item Mây và bóng mây: lớp mây dày che khuất hoàn toàn mặt đất, còn bóng mây tối màu có mức phản xạ thấp gần giống nước nên dễ bị nhận nhầm.
+  \item Nước đục nhiều phù sa: nước lũ thường chứa nhiều bùn cát, làm tăng độ phản xạ ở kênh đỏ và cận hồng ngoại khiến vùng nước dễ lẫn với đất ẩm.
+  \item Ngập trong khu dân cư và đô thị: các mảng nước thường nhỏ, nằm xen kẽ mái nhà, bóng công trình và mặt đường nhựa. Đây là bối cảnh khó tách nhất nhưng lại quan trọng nhất khi đánh giá thiệt hại.
+  \item Tỉ lệ nước thay đổi mạnh giữa các cảnh: có cảnh ngập phủ gần kín ảnh, nhưng cũng có cảnh sông hẹp hay ngập cục bộ chỉ chiếm tỉ lệ nhỏ. Vì vậy, hàm mất mát và độ đo cần tránh bị thiên lệch theo lớp chiếm đa số.
+  \item Thiếu dữ liệu gán nhãn chuẩn: việc khoanh nhãn từng pixel trên ảnh độ phân giải cao tốn nhiều công sức, nên các bộ dữ liệu công khai hiện còn ít và khác nhau về định dạng.
 \end{itemize}
 
 \subsection{Tổng quan các hướng tiếp cận và khoảng trống nghiên cứu}
 
-Các nghiên cứu và hệ thống xác định vùng nước ngập từ ảnh vệ tinh hiện nay chủ yếu đi theo bốn hướng tiếp cận, mỗi hướng đều tồn tại những hạn chế nhất định khi đưa vào bài toán ngập lụt độ phân giải cao:
+Hiện nay, các nghiên cứu xác định vùng nước ngập từ ảnh vệ tinh chủ yếu đi theo bốn hướng chính:
 
 \begin{itemize}
-  \item Phương pháp phân ngưỡng chỉ số phổ và tán xạ ngược: tiêu biểu là chỉ số nước chuẩn hóa NDWI [29] kết hợp ngưỡng cố định hoặc ngưỡng tự động trên ảnh quang học, và phân ngưỡng tán xạ ngược trên ảnh SAR [1, 2]. Ưu điểm là đơn giản, nhanh và không cần dữ liệu huấn luyện. Tuy nhiên, thiếu sót cốt lõi là ngưỡng tối ưu thay đổi theo từng cảnh chụp và phép tính chỉ xét từng pixel độc lập, không khai thác ngữ cảnh không gian; do đó phương pháp dễ bỏ sót nước lũ đục nhiều phù sa và báo nhầm mạnh tại vùng bóng mây, bóng nhà hoặc mặt đường tối trong đô thị.
-  \item Học máy truyền thống: các thuật toán như Random Forest [3], cây quyết định hay máy vectơ hỗ trợ học ranh giới phân loại từ dữ liệu có nhãn dựa trên giá trị các kênh phổ, chỉ số nước và đặc trưng kết cấu của từng pixel. Ưu điểm là linh hoạt hơn phân ngưỡng cố định với nhu cầu dữ liệu và chi phí tính toán ở mức vừa phải. Tuy nhiên, thiếu sót là vẫn phụ thuộc mạnh vào bộ đặc trưng thiết kế thủ công và hạn chế trong việc khai thác ngữ cảnh không gian quy mô rộng, nên dễ suy giảm độ chính xác tại khu đô thị phức tạp hoặc vùng có nhiều bóng đổ.
-  \item Mạng nơ-ron tích chập CNN dạng encoder--decoder: các kiến trúc như mạng tích chập trên ảnh radar [3], U-Net với backbone ResNet [9] hay các biến thể phân đoạn như DeepLabV3Plus [4] đã cải thiện rõ khả năng tự học đặc trưng và giữ đường biên sắc nét nhờ cơ chế skip connection. Dù vậy, thiếu sót chính của CNN thuần là trường tiếp nhận mang tính cục bộ và trọng số tiền huấn luyện thường lấy từ ảnh tự nhiên RGB trên ImageNet, thiếu tri thức đa phổ viễn thám; khi dữ liệu gán nhãn hạn chế hoặc gặp khu dân cư nhiều bóng đổ, mô hình vẫn dễ nhầm lẫn ở các vùng tối rời rạc.
-  \item Mô hình nền tảng địa không gian: dựa trên Vision Transformer [10] và cơ chế self-attention [11], các mô hình như Prithvi [6] và Clay [12, 31] được tiền huấn luyện trên hàng chục triệu ảnh vệ tinh đa cảm biến nên nắm bắt tốt ngữ cảnh toàn cục. Trên bộ dữ liệu FloodPlanet [7], đánh giá năm 2025 ghi nhận Clay đạt mIoU trên ảnh PlanetScope cao nhất trong các mô hình, vượt DOFA và Prithvi 2.0 [8]. Tuy nhiên, thiếu sót là đặc trưng trích xuất theo từng ô ảnh bị giảm độ phân giải không gian nên kém sắc nét ở đường bờ hẹp, kênh rạch và ngập phân mảnh đô thị, đồng thời chi phí tính toán lớn khi huấn luyện và suy luận.
+  \item Phân ngưỡng chỉ số phổ và tán xạ ngược: cách làm phổ biến là tính chỉ số nước NDWI [29] trên ảnh quang học hoặc lọc ngưỡng tán xạ ngược trên ảnh SAR [1, 2], dùng ngưỡng cố định hoặc ngưỡng tự động. Hướng này đơn giản, chạy nhanh và không cần dữ liệu huấn luyện. Tuy nhiên, mỗi ảnh có điều kiện chiếu sáng và độ đục nước khác nhau nên khó dùng chung một ngưỡng. Do chỉ xét từng pixel riêng lẻ mà không nhìn vùng xung quanh, phương pháp này dễ bỏ sót nước lũ đục và hay báo nhầm ở vùng bóng mây, bóng nhà hay đường nhựa tối.
+  \item Học máy truyền thống: các thuật toán như Random Forest [3], cây quyết định hay SVM học cách phân loại pixel dựa trên giá trị các kênh phổ, chỉ số nước và đặc trưng kết cấu. Cách này linh hoạt hơn phân ngưỡng đơn giản và không đòi hỏi quá nhiều dữ liệu hay phần cứng mạnh. Hạn chế là vẫn phụ thuộc vào bộ đặc trưng tự thiết kế và ít nắm được bối cảnh không gian rộng, nên độ chính xác giảm rõ trong khu đô thị nhiều bóng đổ.
+  \item Mạng tích chập CNN dạng encoder--decoder: các mô hình như CNN trên ảnh radar [3], U-Net dùng backbone ResNet [9] hay DeepLabV3Plus [4] tự học đặc trưng từ ảnh và giữ đường biên tốt nhờ skip connection. Điểm yếu của CNN thuần là mỗi phép tích chập chỉ nhìn vùng lân cận nhỏ, đồng thời trọng số khởi tạo thường lấy từ ảnh RGB thông thường (ImageNet) nên chưa có sẵn kiến thức về ảnh viễn thám đa phổ. Khi tập dữ liệu nhỏ hoặc gặp đô thị nhiều bóng đổ, mô hình vẫn dễ nhầm các vùng tối rời rạc thành nước.
+  \item Mô hình nền tảng địa không gian: dựa trên Vision Transformer [10] và cơ chế self-attention [11], các mô hình như Prithvi [6] và Clay [12, 31] được huấn luyện trước trên hàng chục triệu ảnh vệ tinh đa cảm biến nên hiểu ngữ cảnh rộng rất tốt. Trong đánh giá năm 2025 trên bộ FloodPlanet [7], Clay đạt mIoU trên ảnh PlanetScope cao nhất, vượt qua DOFA và Prithvi 2.0 [8]. Tuy vậy, do chia ảnh thành các ô (patch) nên bản đồ đặc trưng bị giảm độ phân giải, dễ làm mờ các đường bờ hẹp, kênh rạch nhỏ, đồng thời đòi hỏi nhiều tài nguyên GPU khi huấn luyện và chạy dự đoán.
 \end{itemize}
 
-Ngoài những hạn chế riêng của từng hướng mô hình, thực tế triển khai còn tồn tại hai khoảng trống đáng chú ý: các bộ dữ liệu gán nhãn công khai trên ảnh PlanetScope 3~m như FloodPlanet [7], RiverScope [13] và UrbanFlood [14] còn rời rạc về định dạng và quy ước nhãn nên ít được chuẩn hóa để đánh giá đồng thời; và phần lớn nghiên cứu hiện mới dừng ở bước sinh mask nước trên ảnh đơn, chưa gắn kết kết quả phân đoạn với dữ liệu hạ tầng và công cụ dẫn đường để phục vụ trực tiếp bài toán cứu hộ.
+Bên cạnh hạn chế của từng mô hình, quá trình triển khai thực tế còn hai khoảng trống lớn. Thứ nhất, các bộ dữ liệu PlanetScope 3~m công khai như FloodPlanet [7], RiverScope [13] và UrbanFlood [14] khác nhau về kiểu ảnh và mã nhãn nên ít được chuẩn hóa để đánh giá chung trên cùng một quy trình. Thứ hai, đa số nghiên cứu mới dừng ở việc xuất mask nước trên từng ảnh đơn lẻ, chưa kết nối với dữ liệu bản đồ hạ tầng và tìm đường để hỗ trợ cứu hộ.
 
-Chính từ các khoảng trống trên, đồ án lựa chọn hướng kết hợp điểm mạnh bắt biên của ResNet34-UNet với nhánh ngữ cảnh toàn cục từ mô hình nền tảng Clay (Clay UNet Hybrid) trên tập dữ liệu PlanetScope đa nguồn đã chuẩn hóa, đặt trong đối chiếu trực tiếp với baseline NDWI và ResNet34-UNet thuần, đồng thời xây dựng ứng dụng web tích hợp bản đồ số và công cụ dẫn đường để phân tích tác động ngập và gợi ý tuyến đường tiếp cận cứu hộ.
+Từ thực tế đó, đồ án kết hợp khả năng giữ đường biên của ResNet34-UNet với nhánh ngữ cảnh toàn cục từ mô hình nền tảng Clay (Clay UNet Hybrid) trên bộ dữ liệu PlanetScope đa nguồn đã chuẩn hóa. Mô hình này được so sánh trực tiếp với phương pháp ngưỡng NDWI và ResNet34-UNet thuần, sau đó tích hợp vào ứng dụng web có bản đồ số và tính năng tìm đường để đánh giá tác động ngập và hỗ trợ cứu hộ.
 
 \subsection{Mục tiêu, phạm vi và đóng góp của đồ án}
 
 \subsubsection{Mục tiêu}
 
-Mục tiêu của đồ án là nghiên cứu và xây dựng hệ thống tự động xác định vùng nước ngập từ ảnh vệ tinh quang học độ phân giải cao PlanetScope (\textasciitilde{}3~m) nhằm hỗ trợ đánh giá tác động hạ tầng và điều phối cứu hộ. Để hiện thực hóa mục tiêu này, đồ án chuẩn hóa quy trình dữ liệu đa nguồn, thực nghiệm đối chiếu giữa phương pháp ngưỡng NDWI, ResNet34-UNet và Clay UNet Hybrid để lựa chọn mô hình hiệu quả nhất, sau đó tích hợp mô hình vào ứng dụng web kết hợp bản đồ giao thông và dẫn đường.
+Đồ án hướng tới xây dựng hệ thống tự động xác định vùng nước ngập từ ảnh vệ tinh quang học PlanetScope (\textasciitilde{}3~m) nhằm hỗ trợ thống kê thiệt hại hạ tầng và điều phối cứu hộ. Cụ thể, nhóm chuẩn hóa quy trình xử lý dữ liệu đa nguồn, thực nghiệm so sánh giữa phân ngưỡng NDWI, ResNet34-UNet và Clay UNet Hybrid để chọn phương án phù hợp, sau đó đưa mô hình vào ứng dụng web kết hợp bản đồ giao thông và tìm đường.
 
 \subsubsection{Phạm vi}
 
 \begin{itemize}
-  \item Dữ liệu: sử dụng ảnh quang học PlanetScope 4 kênh (Blue, Green, Red, NIR), độ phân giải \textasciitilde{}3~m từ ba bộ dữ liệu công khai FloodPlanet, RiverScope và UrbanFlood.
-  \item Bài toán mô hình: phân đoạn nhị phân nước / không nước trên từng ảnh đơn; việc tách nước lũ mới phát sinh khỏi mặt nước thường xuyên được thực hiện ở tầng ứng dụng khi có ảnh trước lũ.
-  \item Hạ tầng: huấn luyện và kiểm thử mô hình trên GPU T4 và L4; ứng dụng web hướng tới mục tiêu minh họa quy trình phân tích và trực quan hóa trên tài nguyên chi phí thấp.
+  \item Dữ liệu: ảnh quang học PlanetScope 4 kênh (Blue, Green, Red, NIR), độ phân giải khoảng 3~m từ ba bộ dữ liệu công khai FloodPlanet, RiverScope và UrbanFlood.
+  \item Bài toán mô hình: phân đoạn nhị phân nước / không nước trên từng ảnh đơn; việc tách nước lũ mới khỏi mặt nước thường xuyên thực hiện ở tầng ứng dụng khi có ảnh trước lũ.
+  \item Hạ tầng: huấn luyện và kiểm thử mô hình trên GPU T4 và L4; ứng dụng web tập trung minh họa luồng phân tích và trực quan hóa trên cấu hình phần cứng phổ thông.
 \end{itemize}
 
 \subsubsection{Đóng góp chính}
 
 \begin{itemize}
-  \item Một quy trình tiền xử lý dữ liệu đa nguồn PlanetScope có khả năng tái lập, chuẩn hóa các bộ dữ liệu khác biệt về định dạng ảnh và mã nhãn về cùng một chuẩn đầu vào.
-  \item Một bộ thực nghiệm đối chiếu có hệ thống giữa baseline NDWI, ResNet34-UNet và Clay UNet Hybrid trên cùng tập kiểm thử đa nguồn và bộ độ đo thống nhất, báo cáo chi tiết theo từng nguồn và từng sự kiện.
-  \item Một hệ thống ứng dụng web hoàn chỉnh kết nối từ mô hình phân đoạn vùng ngập đến thống kê tác động hạ tầng và gợi ý lộ trình cứu hộ.
+  \item Xây dựng quy trình tiền xử lý dữ liệu PlanetScope đa nguồn, đưa các bộ dữ liệu khác nhau về kiểu ảnh và mã nhãn về cùng một chuẩn đầu vào dùng chung cho huấn luyện và đánh giá.
+  \item Thực hiện đánh giá có hệ thống giữa NDWI, ResNet34-UNet và Clay UNet Hybrid trên cùng tập kiểm thử tách theo sự kiện, báo cáo chi tiết theo từng nguồn dữ liệu và từng bối cảnh ngập.
+  \item Xây dựng ứng dụng web kết nối từ bước phân đoạn vùng ngập đến thống kê ảnh hưởng hạ tầng và gợi ý lộ trình cứu hộ trong vùng ngập.
 \end{itemize}
 
 \subsection{Kết luận chương 1}
 
-Chương 1 đã trình bày bối cảnh thực tiễn của bài toán lập bản đồ ngập lụt từ ảnh vệ tinh độ phân giải cao tại Việt Nam, làm rõ đặc thù cùng các thách thức trên ảnh quang học PlanetScope, phân tích các hướng tiếp cận hiện có và khoảng trống nghiên cứu để xác lập động lực, mục tiêu, phạm vi và đóng góp của đồ án. Chương 2 sẽ trình bày cơ sở lý thuyết, các bộ dữ liệu PlanetScope cùng quy trình tiền xử lý, thiết lập và quá trình huấn luyện hai mô hình học sâu, cùng các công nghệ bản đồ phục vụ ứng dụng.
+Chương 1 đã trình bày bối cảnh thực tế của bài toán lập bản đồ ngập tại Việt Nam, các khó khăn khi làm việc với ảnh quang học PlanetScope và tổng quan bốn hướng tiếp cận hiện nay. Từ các hạn chế và khoảng trống còn lại, chương đã xác định mục tiêu, phạm vi và các đóng góp chính của đồ án. Chương 2 sẽ đi vào cơ sở lý thuyết, dữ liệu, quy trình huấn luyện mô hình và các công nghệ bản đồ được sử dụng.
