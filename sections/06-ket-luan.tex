@@ -14,7 +14,7 @@
 
   \item Xây dựng mô hình lai Clay UNet Hybrid, kết hợp ResNet34-UNet với ngữ cảnh từ mô hình nền tảng địa không gian Clay thông qua khối FuseBlock.
 
-  \item Huấn luyện hai mô hình theo quy trình hai giai đoạn. Trên tập kiểm tra, ResNet34-UNet đạt IoU trung bình ba nguồn 0,7573 (Event IoU TB 0,6568) và Clay UNet Hybrid đạt 0,7575 (dẫn đầu về global IoU trên RiverScope và UrbanFlood), đều vượt xa phương pháp ngưỡng NDWI (0,4842).
+  \item Huấn luyện hai mô hình theo quy trình hai giai đoạn. Trên tập kiểm tra, hai mô hình đạt IoU trung bình ba nguồn ngang nhau: ResNet34-UNet đạt 0,7574 (Event IoU TB 0,6568) và Clay UNet Hybrid đạt 0,7575 (dẫn đầu về global IoU trên RiverScope và UrbanFlood), đều vượt xa phương pháp ngưỡng NDWI + Otsu (0,4842).
 
   \item Xây dựng ứng dụng web sử dụng mô hình đã huấn luyện để xác định vùng ngập theo chuỗi ngày, lập bản đồ thống kê ngập lụt và cung cấp tính năng tìm đường trong vùng ngập.
 
@@ -26,7 +26,7 @@ Từ các hạn chế đó, hướng phát triển tiếp theo của đồ án g
 
 \begin{itemize}
   \item Kết hợp ảnh radar khẩu độ tổng hợp (SAR) như Sentinel-1 với ảnh quang học PlanetScope để vẫn phát hiện được vùng ngập khi trời nhiều mây hoặc có bão.
-  \item Cải thiện độ chính xác mô hình bằng cách mở băng một phần các khối cuối của encoder Clay (hoặc tinh chỉnh nhẹ kiểu LoRA) với lịch huấn luyện dài hơn. Bên cạnh đó, bổ sung bước lọc mây, bóng mây tự động và đầu vào cặp ảnh trước -- trong lũ để giảm báo nhầm trong khu đô thị.
+  \item Cải thiện độ chính xác mô hình bằng cách mở khóa huấn luyện (unfreeze) một phần các khối cuối của encoder Clay (hoặc tinh chỉnh nhẹ kiểu LoRA) với lịch huấn luyện dài hơn. Bên cạnh đó, bổ sung bước lọc mây, bóng mây tự động và đầu vào cặp ảnh trước -- trong lũ để giảm báo nhầm trong khu đô thị.
   \item Tăng tốc độ suy luận và giảm mức tiêu thụ bộ nhớ của nhánh Clay bằng các kỹ thuật nén mô hình như chưng cất tri thức sang mạng nhỏ hơn hoặc lượng tử hóa.
   \item Bổ sung dữ liệu huấn luyện và kiểm thử từ nhiều đợt lũ thực tế tại Việt Nam, đánh giá lặp lại với nhiều lần khởi tạo và đo trực tiếp thời gian chạy, lượng VRAM trên cùng một GPU. Đồng thời, hoàn thiện quy trình tự động thu thập ảnh mới để hỗ trợ cảnh báo trên ứng dụng web.
 \end{itemize}

@@ -6,7 +6,7 @@
 
 Do địa hình dốc, mạng lưới sông ngòi dày đặc và thường xuyên chịu ảnh hưởng của bão, lũ lụt là thiên tai xảy ra hằng năm tại Việt Nam. Mưa lũ lớn làm chia cắt giao thông và gây thiệt hại nặng cho khu dân cư cùng hạ tầng thiết yếu. Khi ứng phó khẩn cấp, việc có sớm bản đồ phạm vi ngập giúp ước tính thiệt hại, khoanh vùng khu vực bị cô lập, xác định các tuyến đường còn đi được và ưu tiên cứu hộ. Vì có thể chụp bao quát một vùng rộng lớn trong cùng thời điểm, ảnh vệ tinh thường được chọn làm nguồn dữ liệu chính cho bài toán này.
 
-Tại Việt Nam, nhiều nghiên cứu lập bản đồ ngập đã sử dụng ảnh radar Sentinel-1 (độ phân giải khoảng 10~m) kết hợp phân ngưỡng tại TP. Cần Thơ [1] hay trong bão Talas [2]. Một số nhóm khác áp dụng học sâu trên ảnh Sentinel-1 tại đồng bằng sông Cửu Long [3] hoặc ảnh ASNARO-2 tại Quảng Nam [4]. Tuy vậy, trong đợt siêu bão Yagi tháng 9/2024, bản đồ ngập phục vụ ứng phó vẫn chủ yếu dựa vào sản phẩm do tổ chức quốc tế công bố như Copernicus EMS [5]. Thực tế đó cho thấy hai hạn chế còn bỏ ngỏ. Thứ nhất, ảnh độ phân giải khoảng 10~m chưa đủ rõ để quan sát từng tuyến đường và cụm nhà trong khu dân cư. Thứ hai, quy trình xử lý còn thiếu tự động và ít gắn với việc thống kê hạ tầng hay dẫn đường cứu hộ.
+Tại Việt Nam, nhiều nghiên cứu lập bản đồ ngập đã sử dụng ảnh radar Sentinel-1 (độ phân giải khoảng 10~m) kết hợp phân ngưỡng tại TP. Cần Thơ [1] hay trong bão Talas [2]. Một số nhóm khác áp dụng học sâu trên ảnh Sentinel-1 tại đồng bằng sông Cửu Long [3] hoặc ảnh ASNARO-2 tại Quảng Nam [4]. Tuy vậy, trong đợt siêu bão Yagi tháng 9/2024, bản đồ ngập phục vụ ứng phó vẫn chủ yếu dựa vào sản phẩm do tổ chức quốc tế công bố như Copernicus EMS [5], vốn dựng chủ yếu từ ảnh vệ tinh độ phân giải khoảng 10~m (như Sentinel-1). Thực tế đó cho thấy hai hạn chế còn bỏ ngỏ. Thứ nhất, ảnh ở mức 10~m chưa đủ rõ để quan sát từng tuyến đường và cụm nhà trong khu dân cư. Thứ hai, quy trình xử lý còn thiếu tự động và ít gắn với việc thống kê hạ tầng hay dẫn đường cứu hộ.
 
 \subsection{Bài toán xác định vùng nước ngập và các thách thức thực tế}
 
@@ -48,7 +48,7 @@ Từ thực tế đó, đồ án kết hợp khả năng giữ đường biên c
 \subsubsection{Phạm vi}
 
 \begin{itemize}
-  \item Dữ liệu: ảnh quang học PlanetScope 4 kênh (Blue, Green, Red, NIR), độ phân giải khoảng 3~m từ ba bộ dữ liệu công khai FloodPlanet, RiverScope và UrbanFlood.
+  \item Dữ liệu: ảnh quang học PlanetScope 4 kênh (Blue, Green, Red, NIR), độ phân giải khoảng 3~m từ ba bộ dữ liệu công khai FloodPlanet, RiverScope và UrbanFlood để huấn luyện và đánh giá định lượng; dữ liệu lũ tại Bắc Giang sau bão Yagi (9/2024) được dùng để kiểm thử trực quan trên ứng dụng web do chưa có nhãn pixel chuẩn.
   \item Bài toán mô hình: phân đoạn nhị phân nước / không nước trên từng ảnh đơn; việc tách nước lũ mới khỏi mặt nước thường xuyên thực hiện ở tầng ứng dụng khi có ảnh trước lũ.
   \item Hạ tầng: huấn luyện và kiểm thử mô hình trên GPU T4 và L4; ứng dụng web tập trung minh họa luồng phân tích và trực quan hóa trên cấu hình phần cứng phổ thông.
 \end{itemize}

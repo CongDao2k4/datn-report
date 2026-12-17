@@ -61,6 +61,7 @@
 \clearpage
 \phantomsection
 \addcontentsline{toc}{section}{MỤC LỤC}
+\renewcommand{\contentsname}{MỤC LỤC}
 \tableofcontents
 
 % ============================================================================
@@ -101,6 +102,7 @@ Chúng em xin chân thành cảm ơn!
 \clearpage
 \phantomsection
 \addcontentsline{toc}{section}{DANH MỤC BẢNG BIỂU}
+\renewcommand{\listtablename}{DANH MỤC BẢNG BIỂU}
 \listoftables
 
 % ============================================================================
@@ -109,6 +111,7 @@ Chúng em xin chân thành cảm ơn!
 \clearpage
 \phantomsection
 \addcontentsline{toc}{section}{DANH MỤC HÌNH VẼ}
+\renewcommand{\listfigurename}{DANH MỤC HÌNH VẼ}
 \listoffigures
 
 % ============================================================================
@@ -131,33 +134,44 @@ Chúng em xin chân thành cảm ơn!
   \endhead
   \endfoot
   \endlastfoot
-  1 & BCE & Binary Cross-Entropy & Hàm mất mát entropy chéo nhị phân \\ \hline
-  2 & BN & Batch Normalization & Chuẩn hóa theo lô \\ \hline
-  3 & CLS & Classification token & Token phân lớp đặt ở đầu chuỗi token của ViT \\ \hline
-  4 & CNN & Convolutional Neural Network & Mạng nơ-ron tích chập \\ \hline
-  5 & CPU & Central Processing Unit & Bộ xử lý trung tâm \\ \hline
-  6 & CRS & Coordinate Reference System & Hệ quy chiếu tọa độ \\ \hline
-  7 & EMA & Exponential Moving Average & Trung bình trượt theo hàm mũ \\ \hline
-  8 & FN & False Negative & Âm tính giả (bỏ sót điểm ảnh nước) \\ \hline
-  9 & FP & False Positive & Dương tính giả (báo nhầm điểm ảnh nước) \\ \hline
-  10 & GELU & Gaussian Error Linear Unit & Hàm kích hoạt đơn vị tuyến tính lỗi Gauss \\ \hline
-  11 & GPU & Graphics Processing Unit & Bộ xử lý đồ họa \\ \hline
-  12 & GSD & Ground Sampling Distance & Độ phân giải không gian mặt đất \\ \hline
-  13 & IoU & Intersection over Union & Chỉ số giao trên hợp đánh giá phân đoạn ảnh \\ \hline
-  14 & LN & Layer Normalization & Chuẩn hóa theo tầng \\ \hline
-  15 & NDWI & Normalized Difference Water Index & Chỉ số nước sai biệt chuẩn hóa \\ \hline
-  16 & NIR & Near-Infrared & Kênh phổ cận hồng ngoại \\ \hline
-  17 & OSM & OpenStreetMap & Dự án bản đồ số mở toàn cầu \\ \hline
-  18 & ReLU & Rectified Linear Unit & Hàm kích hoạt chỉnh lưu tuyến tính \\ \hline
-  19 & RGB & Red, Green, Blue & Hệ ba kênh phổ khả kiến Đỏ -- Lục -- Lam \\ \hline
-  20 & SAR & Synthetic Aperture Radar & Radar khẩu độ tổng hợp \\ \hline
-  21 & SWIR & Short-Wave Infrared & Kênh phổ hồng ngoại sóng ngắn \\ \hline
-  22 & TB & --- & Trung bình \\ \hline
-  23 & TN & True Negative & Âm tính đúng (phân loại đúng không phải nước) \\ \hline
-  24 & TP & True Positive & Dương tính đúng (phân loại đúng điểm ảnh nước) \\ \hline
-  25 & TTA & Test-Time Augmentation & Tăng cường dữ liệu khi kiểm tra/suy luận \\ \hline
-  26 & UTM & Universal Transverse Mercator & Hệ tọa độ phẳng chiếu ngang Mercator toàn cầu \\ \hline
-  27 & ViT & Vision Transformer & Mô hình Transformer cho thị giác máy tính \\ \hline
-  28 & VRAM & Video Random Access Memory & Bộ nhớ đồ họa của GPU \\ \hline
+  1 & AOI & Area of Interest & Vùng địa lý quan tâm \\ \hline
+  2 & API & Application Programming Interface & Giao diện lập trình ứng dụng \\ \hline
+  3 & BCE & Binary Cross-Entropy & Hàm mất mát entropy chéo nhị phân \\ \hline
+  4 & BN & Batch Normalization & Chuẩn hóa theo lô \\ \hline
+  5 & CDN & Content Delivery Network & Mạng phân phối nội dung \\ \hline
+  6 & CLS & Classification token & Token phân lớp đặt ở đầu chuỗi token của ViT \\ \hline
+  7 & CNN & Convolutional Neural Network & Mạng nơ-ron tích chập \\ \hline
+  8 & CPU & Central Processing Unit & Bộ xử lý trung tâm \\ \hline
+  9 & CRS & Coordinate Reference System & Hệ quy chiếu tọa độ \\ \hline
+  10 & EMA & Exponential Moving Average & Trung bình trượt theo hàm mũ \\ \hline
+  11 & FIFO & First-In, First-Out & Hàng đợi vào trước ra trước \\ \hline
+  12 & FN & False Negative & Âm tính giả (bỏ sót điểm ảnh nước) \\ \hline
+  13 & FP & False Positive & Dương tính giả (báo nhầm điểm ảnh nước) \\ \hline
+  14 & FP16 & 16-bit Floating Point & Số thực dấu phẩy động 16 bit \\ \hline
+  15 & GELU & Gaussian Error Linear Unit & Hàm kích hoạt đơn vị tuyến tính lỗi Gauss \\ \hline
+  16 & GiB & Gibibyte & Đơn vị dung lượng dữ liệu nhị phân ($2^{30}$ byte) \\ \hline
+  17 & GPS & Global Positioning System & Hệ thống định vị toàn cầu \\ \hline
+  18 & GPU & Graphics Processing Unit & Bộ xử lý đồ họa \\ \hline
+  19 & GSD & Ground Sampling Distance & Độ phân giải không gian mặt đất \\ \hline
+  20 & IoU & Intersection over Union & Chỉ số giao trên hợp đánh giá phân đoạn ảnh \\ \hline
+  21 & JWT & JSON Web Token & Chuỗi mã thông báo xác thực theo chuẩn JSON \\ \hline
+  22 & LN & Layer Normalization & Chuẩn hóa theo tầng \\ \hline
+  23 & LoRA & Low-Rank Adaptation & Kỹ thuật tinh chỉnh tham số hạng thấp \\ \hline
+  24 & mIoU & Mean Intersection over Union & Trung bình chỉ số giao trên hợp \\ \hline
+  25 & NDWI & Normalized Difference Water Index & Chỉ số nước sai biệt chuẩn hóa \\ \hline
+  26 & NIR & Near-Infrared & Kênh phổ cận hồng ngoại \\ \hline
+  27 & OSM & OpenStreetMap & Dự án bản đồ số mở toàn cầu \\ \hline
+  28 & ReLU & Rectified Linear Unit & Hàm kích hoạt chỉnh lưu tuyến tính \\ \hline
+  29 & RGB & Red, Green, Blue & Hệ ba kênh phổ khả kiến Đỏ -- Lục -- Lam \\ \hline
+  30 & SAR & Synthetic Aperture Radar & Radar khẩu độ tổng hợp \\ \hline
+  31 & SWIR & Short-Wave Infrared & Kênh phổ hồng ngoại sóng ngắn \\ \hline
+  32 & TB & --- & Trung bình \\ \hline
+  33 & TN & True Negative & Âm tính đúng (phân loại đúng không phải nước) \\ \hline
+  34 & TP & True Positive & Dương tính đúng (phân loại đúng điểm ảnh nước) \\ \hline
+  35 & TTA & Test-Time Augmentation & Tăng cường dữ liệu khi kiểm tra/suy luận \\ \hline
+  36 & UTM & Universal Transverse Mercator & Hệ tọa độ phẳng chiếu ngang Mercator toàn cầu \\ \hline
+  37 & ViT & Vision Transformer & Mô hình Transformer cho thị giác máy tính \\ \hline
+  38 & VM & Virtual Machine & Máy ảo \\ \hline
+  39 & VRAM & Video Random Access Memory & Bộ nhớ đồ họa của GPU \\ \hline
 \end{longtable}
 }

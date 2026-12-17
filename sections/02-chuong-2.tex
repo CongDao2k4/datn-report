@@ -218,7 +218,7 @@ Khi huấn luyện trước theo cơ chế \textit{masked autoencoder} (Hình 2.
 
 \begin{itemize}
   \item Nhúng patch động theo bước sóng: thay vì dùng ma trận chiếu cố định theo số kênh, Clay dùng một mạng nhỏ nhận bước sóng vật lý của từng kênh đầu vào để tự sinh nhân tích chập $8 \times 8$ và độ lệch tương ứng. Với PlanetScope 4 kênh, các bước sóng lần lượt là Blue 0,490; Green 0,565; Red 0,665 và NIR 0,865~$\mu$m.
-  \item Mã hóa vị trí theo độ phân giải mặt đất (GSD) và siêu dữ liệu: mỗi token được cộng mã hóa vị trí sin--cos 2D theo tỉ lệ GSD (đặt GSD = 3~m cho PlanetScope) để phản ánh đúng kích thước thực tế trên mặt đất. Ngoài ra còn có 8 chiều mã hóa thời gian và tọa độ địa lý, nhưng đồ án gán toàn bộ bằng 0 để tránh mô hình học thuộc vị trí các sự kiện huấn luyện. Sau 24 khối Transformer, lớp chuẩn hóa cuối và bước bỏ token CLS, mỗi ô ảnh $256 \times 256$ cho ra lưới $32 \times 32 = 1024$ token không gian 1024 chiều.
+  \item Mã hóa vị trí theo độ phân giải mặt đất (GSD) và siêu dữ liệu: mỗi token được cộng mã hóa vị trí sin--cos 2D theo tỉ lệ GSD (đặt GSD = 3~m cho PlanetScope) để phản ánh đúng kích thước thực tế trên mặt đất. Ngoài ra còn có 8 chiều mã hóa thời gian và tọa độ địa lý, nhưng đồ án gán toàn bộ bằng 0 để tránh mô hình ghi nhớ vị trí các sự kiện huấn luyện. Sau 24 khối Transformer, lớp chuẩn hóa cuối và bước bỏ token CLS, mỗi ô ảnh $256 \times 256$ cho ra lưới $32 \times 32 = 1024$ token không gian 1024 chiều.
 \end{itemize}
 
 \subsubsection{Kiến trúc tổng thể Clay UNet Hybrid}
@@ -254,7 +254,7 @@ Bản đồ $Z$ được nén về 256 kênh bằng khối \texttt{clay\_proj} (
 \label{eq:clay-proj}
 \end{equation}
 
-Lớp BatchNorm đưa đặc trưng ViT về thang đo ổn định trước khi kết hợp với nhánh CNN, còn số kênh 256 tương đương với các tầng sâu của ResNet34 (128, 256, 512 kênh) để không lấn át đặc trưng cục bộ. Khi huấn luyện, nhánh ngữ cảnh áp dụng thêm dropout theo kênh ($p_c = 0{,}1$) và context dropout theo mẫu ($p_s = 0{,}3$, tắt toàn bộ \texttt{ctx} trên khoảng 30\% mẫu và nhân bù $1/(1 - p_s)$) để hạn chế quá khớp và buộc nhánh CNN vẫn tự phân đoạn tốt. Khi suy luận, cả hai dropout này đều được tắt.
+Lớp BatchNorm đưa đặc trưng ViT về thang đo ổn định trước khi kết hợp với nhánh CNN, còn số kênh 256 tương đương với các tầng sâu của ResNet34 (128, 256, 512 kênh) để không lấn át đặc trưng cục bộ.
 
 Vì patch $8 \times 8$ giới hạn độ phân giải tối đa của \texttt{ctx} ở mức $1/8$ nên ghép vào tầng nông ($1/2, 1/4$) không bổ sung thêm chi tiết biên. Do đó, bản đồ ngữ cảnh chỉ được hòa trộn vào đặc trưng CNN $f \in \mathbb{R}^{C_f \times h \times w}$ tại ba tầng sâu ($1/8, 1/16, 1/32$) qua ba khối FuseBlock (tổng 5,51 triệu tham số học được):
 
@@ -275,14 +275,14 @@ Phần decoder giữ nguyên năm khối giải mã (256, 128, 64, 32, 16 kênh)
 \subsubsection{Ưu và nhược điểm}
 \label{sec:c2-hybrid-proscons}
 
-Về ưu điểm, Clay UNet Hybrid vẫn giữ được đường biên sắc nét nhờ bảo toàn các skip connection tầng nông ($1/2, 1/4$) của U-Net, đồng thời khởi tạo an toàn như ResNet34-UNet nhờ $\mathrm{Conv}_{1\times 1}^{\mathrm{zero}}$. Nhờ tận dụng trọng số huấn luyện sẵn từ 72,1 triệu ảnh vệ tinh, mô hình thích nghi tốt hơn với các khu vực địa lý mới, đặc biệt trong đô thị nhiều bóng đổ. Ngoài ra, mô hình chỉ thêm 6,29 triệu tham số học được (\texttt{clay\_proj} và ba khối FuseBlock), nên tệp checkpoint lưu trữ khá gọn (\textasciitilde{}30,73 triệu tham số).
+Về ưu điểm, Clay UNet Hybrid vẫn giữ được đường biên sắc nét nhờ bảo toàn các skip connection tầng nông ($1/2, 1/4$) của U-Net, đồng thời khởi tạo an toàn như ResNet34-UNet nhờ $\mathrm{Conv}_{1\times 1}^{\mathrm{zero}}$. Nhờ tận dụng trọng số huấn luyện sẵn từ 72,1 triệu ảnh vệ tinh, mô hình được kỳ vọng thích nghi tốt hơn với các khu vực địa lý mới, đặc biệt trong đô thị nhiều bóng đổ. Ngoài ra, mô hình chỉ thêm 6,29 triệu tham số học được (\texttt{clay\_proj} và ba khối FuseBlock), nên tệp checkpoint lưu trữ khá gọn (\textasciitilde{}30,73 triệu tham số).
 
 Ngược lại, mô hình tồn tại bốn hạn chế chính:
 
 \begin{itemize}
   \item Chi phí tính toán lớn: dù đóng băng, encoder Clay 311,44 triệu tham số vẫn phải chạy lan truyền thuận đầy đủ nên tốn nhiều VRAM và thời gian suy luận.
   \item Bất liên tục tại mép ô: mỗi ô con $256 \times 256$ được Clay xử lý độc lập nên ngữ cảnh bị giới hạn theo từng ô và dễ phát sinh sai lệch nhẹ dọc đường nối giữa bốn ô.
-  \item Chưa khai thác siêu dữ liệu thời gian -- tọa độ: việc đặt 0 cho 8 chiều này tránh học thuộc sự kiện huấn luyện nhưng bỏ qua một phần thông tin mà Clay được thiết kế để tận dụng.
+  \item Chưa khai thác siêu dữ liệu thời gian -- tọa độ: việc đặt 0 cho 8 chiều này tránh quá khớp vào tọa độ các sự kiện huấn luyện nhưng bỏ qua một phần thông tin mà Clay được thiết kế để tận dụng.
   \item Lệch miền chuẩn hóa khi đóng băng hoàn toàn: nhánh Clay dùng chung tensor z-score theo nguồn với nhánh CNN (khác thang chuẩn hóa lúc huấn luyện trước và ảnh 8-bit của FloodPlanet), nên phần thích nghi thang dữ liệu chủ yếu do \texttt{clay\_proj} và ba khối FuseBlock đảm nhận.
 \end{itemize}
 
@@ -389,7 +389,7 @@ Khảo sát toàn bộ 1742 cặp ảnh--nhãn gốc (11,43~GiB) cho thấy sự
 \end{longtable}
 }
 
-Số ảnh phân bố rất lệch giữa các nhóm (Hình 2.9). Riêng sự kiện Bolivia chiếm 100/366 ảnh (27,3\%) của FloodPlanet trong khi US-Arkansas chỉ có 4 ảnh; UrbanFlood dao động 2--41 ảnh mỗi sự kiện, còn đa số đoạn sông của RiverScope chỉ có 1--3 ảnh. Về mặt không gian, 100\% cặp ảnh--nhãn trùng kích thước pixel. Riêng FloodPlanet có 99,7\% cặp trùng hệ tọa độ và 317 ảnh lệch phép biến đổi affine không quá 1 pixel, còn RiverScope có 16,6\% diện tích là viền NoData.
+Số ảnh phân bố rất lệch giữa các nhóm (Hình 2.9). Riêng sự kiện Bolivia chiếm 100/366 ảnh (27,3\%) của FloodPlanet trong khi US-Arkansas chỉ có 4 ảnh; UrbanFlood dao động 2--41 ảnh mỗi sự kiện, còn đa số đoạn sông của RiverScope chỉ có 1--3 ảnh. Về mặt không gian, 100\% cặp ảnh--nhãn trùng kích thước pixel. Riêng FloodPlanet có 99,7\% cặp trùng hệ tọa độ và 317 ảnh lệch gốc tọa độ affine từ 0,05 đến 1,00 pixel, còn RiverScope có 16,6\% diện tích là viền NoData.
 
 \begin{figure}[H]
   \centering
@@ -409,7 +409,7 @@ Về đặc trưng phổ (Hình 2.10), lớp nước và không nước chồng 
 \label{sec:c3-labels}
 \label{sec:c3-split}
 
-Ảnh được chuẩn hóa đúng thứ tự 4 kênh [Blue, Green, Red, NIR] (giữ kiểu dữ liệu gốc khi lưu tile); pixel thuộc vùng NoData, NaN/vô cực hoặc có cả bốn kênh bằng 0 đều đánh dấu không hợp lệ. Nhãn gốc từ ba nguồn được ánh xạ về ba mã chung: \texttt{0} (không nước), \texttt{1} (nước) và \texttt{255} (bỏ qua khi tính mất mát và đánh giá), như nêu ở Bảng 2.5.
+Ảnh được chuẩn hóa đúng thứ tự 4 kênh [Blue, Green, Red, NIR] (giữ kiểu dữ liệu gốc khi lưu tile); pixel thuộc vùng NoData, NaN/vô cực hoặc có cả bốn kênh bằng 0 đều đánh dấu không hợp lệ. Với FloodPlanet, do 100\% cặp ảnh--nhãn khớp kích thước pixel và độ lệch gốc tọa độ không quá 1 pixel, bước tiền xử lý giữ thẳng lưới pixel gốc theo hệ tọa độ của ảnh mà không nội suy lại nhãn. Nhãn gốc từ ba nguồn được ánh xạ về ba mã chung: \texttt{0} (không nước), \texttt{1} (nước) và \texttt{255} (bỏ qua khi tính mất mát và đánh giá), như nêu ở Bảng 2.5.
 
 {
 \fontsize{11}{13.5}\selectfont
@@ -432,7 +432,7 @@ Về đặc trưng phổ (Hình 2.10), lớp nước và không nước chồng 
 \end{longtable}
 }
 
-Các ảnh chụp cùng một sự kiện lũ hoặc đoạn sông thường có địa hình và ánh sáng rất giống nhau. Nếu chia ngẫu nhiên theo ảnh hay theo tile, các vùng gần kề sẽ rơi vào cả tập train lẫn test, khiến mô hình học thuộc bối cảnh quen và làm kết quả kiểm thử cao hơn thực tế. Vì vậy, đồ án chia tập theo từng nhóm độc lập: toàn bộ ảnh của một sự kiện hoặc đoạn sông chỉ nằm trọn trong một tập train, validation hoặc test (Bảng 2.6). Với FloodPlanet và UrbanFlood, các nhóm được chia tỉ lệ 70/15/15 kèm số nhóm tối thiểu cho validation và test. Với RiverScope, đồ án giữ nguyên cách chia tách địa lý của tác giả.
+Các ảnh chụp cùng một sự kiện lũ hoặc đoạn sông thường có địa hình và ánh sáng rất giống nhau. Nếu chia ngẫu nhiên theo ảnh hay theo tile, các vùng gần kề sẽ rơi vào cả tập train lẫn test, khiến mô hình quá khớp với bối cảnh quen và làm kết quả kiểm thử cao hơn thực tế. Vì vậy, đồ án chia tập theo từng nhóm độc lập: toàn bộ ảnh của một sự kiện hoặc đoạn sông chỉ nằm trọn trong một tập train, validation hoặc test (Bảng 2.6). Với FloodPlanet và UrbanFlood, các nhóm được chia tỉ lệ 70/15/15 kèm số nhóm tối thiểu cho validation và test. Với RiverScope, đồ án giữ nguyên cách chia tách địa lý của tác giả.
 
 {
 \fontsize{11}{13.5}\selectfont
@@ -491,7 +491,6 @@ Kết quả cắt cho 9 tile mỗi ảnh $1024 \times 1024$ (FloodPlanet, UrbanF
 \begin{equation}
 x_{\mathrm{unit}} = \begin{cases}
   \mathrm{clip}\!\left(\dfrac{x}{255};\, 0;\, 1\right), & \text{ảnh miền 8-bit (FloodPlanet)}, \\[8pt]
-  \mathrm{clip}\!\left(\dfrac{x}{10\,000};\, 0;\, 1{,}5\right), & \text{ảnh phản xạ bề mặt uint16 (PlanetScope SR)}, \\[8pt]
   \mathrm{clip}(x;\, 0;\, 1{,}5), & \text{ảnh phản xạ float32 (RiverScope, UrbanFlood)},
 \end{cases}
 \label{eq:scale-unit}
@@ -509,7 +508,7 @@ Ví dụ, với FloodPlanet theo thứ tự [B, G, R, NIR], các tham số chu�
 \subsubsection{Tăng cường dữ liệu}
 \label{sec:c3-augment}
 
-Để giảm quá khớp khi số sự kiện lũ còn ít, đồ án áp dụng tăng cường dữ liệu ngẫu nhiên trong huấn luyện (Bảng 2.8, Hình 2.11): phép hình học áp cho cả ảnh và mask (không phóng/cắt ngẫu nhiên để giữ tỉ lệ 3~m/px), còn biến đổi độ sáng, độ nét và nhiễu chỉ áp cho ảnh.
+Để giảm quá khớp khi số sự kiện lũ còn ít, đồ án áp dụng tăng cường dữ liệu ngẫu nhiên trong huấn luyện (Bảng 2.8, Hình 2.11): phép hình học áp cho cả ảnh và mask (không phóng/cắt ngẫu nhiên để giữ tỉ lệ 3~m/px), còn biến đổi độ sáng và độ nét chỉ áp cho ảnh.
 
 {
 \fontsize{10.5}{13}\selectfont
@@ -561,7 +560,7 @@ Toàn bộ bước tiền xử lý cho ra 4866 tile train, 708 tile validation v
   FloodPlanet & train & 269 & 13 & 2415 & 96,1 & 0,464 & 0,99 \\ \hline
   & val & 50 & 3 & 450 & 98,4 & 0,579 & 1,00 \\ \hline
   & test & 47 & 3 & 423 & 85,8 & 0,312 & 1,00 \\ \hline
-  RiverScope & train & 696 & 155 & 696 & 95,8 & 0,274 & 0,889 \\ \hline
+  RiverScope & train & 696* & 155 & 696 & 95,8 & 0,274 & 0,889 \\ \hline
   & val & 123 & 23 & 123 & 82,1 & 0,333 & 0,699 \\ \hline
   & test & 235 & 48 & 235 & 92,3 & 0,230 & 0,823 \\ \hline
   UrbanFlood & train & 195 & 10 & 1755 & 91,6 & 0,373 & 1,00 \\ \hline
@@ -571,7 +570,7 @@ Toàn bộ bước tiền xử lý cho ra 4866 tile train, 708 tile validation v
 \end{longtable}
 }
 
-Bảng 2.9 cho thấy FloodPlanet chiếm gần nửa tập train (2415 tile, gấp \textasciitilde{}3,5 lần RiverScope), tỉ lệ nước ở tập test (0,214--0,312) đều thấp hơn tập train, còn RiverScope có tỉ lệ hợp lệ thấp nhất (0,699--0,889) do viền NoData và đệm khung.
+Bảng 2.9 cho thấy FloodPlanet chiếm gần nửa tập train (2415 tile, gấp \textasciitilde{}3,5 lần RiverScope), tỉ lệ nước ở tập test (0,214--0,312) đều thấp hơn tập train, còn RiverScope có tỉ lệ hợp lệ thấp nhất (0,699--0,889) do viền NoData và đệm khung. Lưu ý dấu (*) ở tập train RiverScope: số ảnh gốc trước khi lọc là 787 ảnh (tổng ba tập đúng bằng 1145 ảnh như Bảng 2.3), sau khi bỏ 91 tile có tỉ lệ hợp lệ dưới 10\% còn lại 696 ảnh/tile.
 
 \subsection{Huấn luyện mô hình và độ đo đánh giá}
 
@@ -582,7 +581,7 @@ Bảng 2.9 cho thấy FloodPlanet chiếm gần nửa tập train (2415 tile, g�
 Cả ResNet34-UNet và Clay UNet Hybrid đều được huấn luyện theo hai giai đoạn (Bảng 2.10):
 
 \begin{itemize}
-  \item Giai đoạn 1 (FloodPlanet): khởi tạo nhánh CNN từ trọng số ImageNet mở rộng 4 kênh theo~\eqref{eq:conv1-4ch} (giữ đóng băng nhánh Clay ở mô hình lai) và huấn luyện trên 2415 tile FloodPlanet để học đặc trưng nền của vùng nước ngập.
+  \item Giai đoạn 1 (FloodPlanet): khởi tạo nhánh CNN từ trọng số ImageNet mở rộng 4 kênh theo~\eqref{eq:conv1-4ch} (giữ đóng băng nhánh Clay ở mô hình lai) và huấn luyện trên 2415 tile FloodPlanet để học đặc trưng nền của vùng nước ngập. Riêng với Clay UNet Hybrid, encoder CNN được tạm đóng băng trong epoch 1 để ổn định khối \texttt{clay\_proj}, FuseBlock và decoder mới khởi tạo, sau đó mở khóa huấn luyện (unfreeze) từ epoch 2.
   \item Giai đoạn 2 (đa nguồn): nạp checkpoint tốt nhất từ giai đoạn 1 và tinh chỉnh trên cả ba nguồn FloodPlanet, RiverScope, UrbanFlood (4866 tile) để mở rộng khả năng nhận diện sông hẹp và ngập đô thị mà vẫn giữ ổn định trên tập lũ ban đầu.
 \end{itemize}
 
@@ -613,34 +612,13 @@ w_i = \frac{1}{|D_{s(i)}|}
 \label{eq:sampler-weight}
 \end{equation}
 
-Nhờ~\eqref{eq:sampler-weight}, mỗi nguồn đóng góp xấp xỉ $1/3$ số mẫu mỗi epoch (RiverScope tăng từ 14,3\% lên \textasciitilde{}33,3\%, FloodPlanet giảm từ 49,6\% xuống \textasciitilde{}33,3\%, Hình 2.12). Với khoảng 1622 lượt rút mỗi nguồn, Bảng 2.11 thống kê số lượt rút trung bình $\lambda_s = 1622/|D_s|$ và tỉ lệ tile được chọn ít nhất một lần ($1 - e^{-\lambda_s}$). Khi kết hợp với tăng cường dữ liệu ngẫu nhiên (mục~\ref{sec:c3-augment}) và chọn checkpoint trên tập validation tách biệt, cách lấy mẫu này giúp cân bằng ba nguồn mà không làm mô hình học thuộc.
+Nhờ~\eqref{eq:sampler-weight}, mỗi nguồn đóng góp xấp xỉ $1/3$ số mẫu mỗi epoch (khoảng 1622 lượt rút mỗi nguồn: RiverScope tăng từ 14,3\% lên \textasciitilde{}33,3\%, FloodPlanet giảm từ 49,6\% xuống \textasciitilde{}33,3\%, Hình 2.12). Khi kết hợp với tăng cường dữ liệu ngẫu nhiên (mục~\ref{sec:c3-augment}) và chọn checkpoint trên tập validation tách biệt, cách lấy mẫu này giúp cân bằng ba nguồn mà không gây quá khớp.
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{images/chuong-2/hinh-2-11.png}
   \docfigcaption{Hình 2.12. Tỉ lệ mẫu train trước và sau cân bằng.}
 \end{figure}
-
-{
-\fontsize{11}{13.5}\selectfont
-\setlength{\tabcolsep}{5.0pt}
-\phantomsection\addcontentsline{lot}{table}{Bảng 2.11. Số lượt rút trung bình mỗi tile ở giai đoạn 2.}
-\begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.2200\textwidth - 2\tabcolsep - 1.250\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.1800\textwidth - 2\tabcolsep - 1.250\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.3000\textwidth - 2\tabcolsep - 1.250\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.3000\textwidth - 2\tabcolsep - 1.250\arrayrulewidth\relax}|}
-  \multicolumn{4}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 2.11. Số lượt rút trung bình mỗi tile ở giai đoạn 2.}} \\[4pt]
-  \hline
-  \headrow \textbf{Nguồn} & \textbf{Số tile train} & \textbf{Số lượt rút trung bình mỗi tile ($\lambda_s$)} & \textbf{Tỉ lệ tile được rút ít nhất một lần} \\ \hline
-  \endfirsthead
-  \multicolumn{4}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 2.11. (tiếp theo)} \\[3pt]
-  \hline
-  \headrow \textbf{Nguồn} & \textbf{Số tile train} & \textbf{Số lượt rút trung bình mỗi tile ($\lambda_s$)} & \textbf{Tỉ lệ tile được rút ít nhất một lần} \\ \hline
-  \endhead
-  \endfoot
-  \endlastfoot
-  FloodPlanet & 2415 & $\approx$ 0,67 & $\approx$ 49\% \\ \hline
-  UrbanFlood & 1755 & $\approx$ 0,92 & $\approx$ 60\% \\ \hline
-  RiverScope & 696 & $\approx$ 2,33 & $\approx$ 90\% \\ \hline
-\end{longtable}
-}
 
 \subsubsection{Hàm mất mát kết hợp có mask}
 \label{sec:c2-masked-loss}
@@ -710,18 +688,8 @@ Bên cạnh thuật toán tối ưu, learning rate cũng không giữ cố đị
 
 \begin{itemize}
   \item ResNet34-UNet dùng ReduceLROnPlateau: giữ nguyên learning rate khi mô hình còn tiến bộ và tự động giảm một nửa nếu điểm đánh giá trên tập validation không cải thiện sau số epoch chờ.
-  \item Clay UNet Hybrid dùng lịch warmup tuyến tính kết hợp giảm theo đường cosine [26]: $\eta(s) = \eta_{\max}\, f(s)$, với $s$ là chỉ số bước cập nhật, $S_w$ là số bước warmup, $S > S_w$ là tổng số bước và tỉ lệ learning rate cuối $\eta_{\min}/\eta_{\max} = 0{,}01$:
+  \item Clay UNet Hybrid dùng lịch warmup kết hợp giảm theo đường cosine [26]: ở giai đoạn đầu, learning rate tăng dần từ mức nhỏ lên giá trị cực đại để các tầng mới khởi tạo (decoder và khối ghép ngữ cảnh) ổn định gradient mà không làm lệch trọng số khởi tạo sẵn của encoder, sau đó giảm dần đều theo đường cong cosine để mô hình hội tụ mượt và ổn định hơn.
 \end{itemize}
-
-\begin{equation}
-f(s) = \begin{cases}
-  \dfrac{s + 1}{S_w}, & 0 \le s < S_w, \\[8pt]
-  0{,}01 + \dfrac{0{,}99}{2}\left[1 + \cos\!\left(\pi \dfrac{s - S_w}{S - S_w}\right)\right], & S_w \le s \le S.
-\end{cases}
-\label{eq:cosine-lr}
-\end{equation}
-
-Ở giai đoạn warmup ban đầu, learning rate tăng dần từ mức nhỏ lên $\eta_{\max}$. Nguyên nhân là các tầng mới khởi tạo ngẫu nhiên như decoder và khối ghép ngữ cảnh thường có gradient lớn và biến thiên mạnh, nên dùng learning rate cao ngay từ đầu sẽ dễ làm hỏng trọng số khởi tạo sẵn của encoder. Sau pha warmup, learning rate giảm đều theo nhánh cosine để mô hình hội tụ mượt và ổn định hơn.
 
 \subsubsection{Kỹ thuật suy luận tăng cường và các độ đo đánh giá}
 \label{sec:c2-tta}
@@ -736,18 +704,18 @@ Suy luận tăng cường (Test-Time Augmentation -- TTA) áp dụng $K$ phép b
 
 Đồ án dùng $K = 4$ (ảnh gốc, lật ngang, lật dọc, lật hai chiều), giúp giảm nhiễu ở đường bờ và vùng bóng đổ mà không cần huấn luyện lại, đổi lại thời gian suy luận tăng 4 lần.
 
-Mọi độ đo chỉ tính trên pixel hợp lệ ($v_i = 1$) từ bốn đại lượng của ma trận nhầm lẫn (Bảng 2.12):
+Mọi độ đo chỉ tính trên pixel hợp lệ ($v_i = 1$) từ bốn đại lượng của ma trận nhầm lẫn (Bảng 2.11):
 
 {
 \fontsize{11}{13.5}\selectfont
 \setlength{\tabcolsep}{5.0pt}
-\phantomsection\addcontentsline{lot}{table}{Bảng 2.12. Ma trận nhầm lẫn phân đoạn nước.}
+\phantomsection\addcontentsline{lot}{table}{Bảng 2.11. Ma trận nhầm lẫn phân đoạn nước.}
 \begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.3333\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.3333\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.3333\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|}
-  \multicolumn{3}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 2.12. Ma trận nhầm lẫn phân đoạn nước.}} \\[4pt]
+  \multicolumn{3}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 2.11. Ma trận nhầm lẫn phân đoạn nước.}} \\[4pt]
   \hline
   \headrow & \textbf{Thực tế: nước} & \textbf{Thực tế: không nước} \\ \hline
   \endfirsthead
-  \multicolumn{3}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 2.12. (tiếp theo)} \\[3pt]
+  \multicolumn{3}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 2.11. (tiếp theo)} \\[3pt]
   \hline
   \headrow & \textbf{Thực tế: nước} & \textbf{Thực tế: không nước} \\ \hline
   \endhead
@@ -771,22 +739,20 @@ Bốn độ đo mức pixel được tính theo~\eqref{eq:prec-rec} và~\eqref{e
 \label{eq:f1-iou}
 \end{equation}
 
-Trong bài toán phát hiện ngập, Precision thấp nghĩa là mô hình báo nhầm nhiều, dễ làm ước tính thiệt hại nhà cửa và tuyến đường ngập cao hơn thực tế. Ngược lại, Recall thấp nghĩa là mô hình bỏ sót nhiều khu vực đang ngập cần hỗ trợ. Đồ án chọn IoU làm độ đo chính (liên hệ trực tiếp với F1 qua $\mathrm{IoU} = \mathrm{F1}/(2 - \mathrm{F1})$) vì phản ánh đồng thời cả hai lỗi báo nhầm (FP) và bỏ sót (FN). Accuracy không được dùng vì trên các ảnh có tỉ lệ nước nhỏ, một mô hình đoán toàn bộ là không nước vẫn đạt Accuracy rất cao. Ngoài ra, đồ án dùng thêm hai độ đo:
+Trong bài toán phát hiện ngập, Precision thấp nghĩa là mô hình báo nhầm nhiều, dễ làm ước tính thiệt hại nhà cửa và tuyến đường ngập cao hơn thực tế. Ngược lại, Recall thấp nghĩa là mô hình bỏ sót nhiều khu vực đang ngập cần hỗ trợ. Đồ án chọn IoU làm độ đo chính (liên hệ trực tiếp với F1 qua $\mathrm{IoU} = \mathrm{F1}/(2 - \mathrm{F1})$) vì phản ánh đồng thời cả hai lỗi báo nhầm (FP) và bỏ sót (FN). Accuracy không được dùng vì trên các ảnh có tỉ lệ nước nhỏ, một mô hình đoán toàn bộ là không nước vẫn đạt Accuracy rất cao.
 
-\begin{itemize}
-  \item Global IoU và Event-mean IoU: xét tập sự kiện hoặc đoạn sông $E$ (với $E^{+} = \{e \in E : \mathrm{TP}_e + \mathrm{FP}_e + \mathrm{FN}_e > 0\}$). Global IoU cộng dồn toàn bộ pixel nên chịu ảnh hưởng mạnh từ các sự kiện có diện tích lớn, còn Event-mean IoU lấy trung bình đều theo từng sự kiện để kiểm tra độ ổn định trên các cảnh khó:
-  \begin{equation}
-  \mathrm{IoU}_{\mathrm{global}} = \frac{\sum_{e \in E} \mathrm{TP}_e}{\sum_{e \in E} (\mathrm{TP}_e + \mathrm{FP}_e + \mathrm{FN}_e)}, \qquad
-  \mathrm{IoU}_{\mathrm{event}} = \frac{1}{|E^{+}|} \sum_{e \in E^{+}} \frac{\mathrm{TP}_e}{\mathrm{TP}_e + \mathrm{FP}_e + \mathrm{FN}_e}
-  \label{eq:global-event-iou}
-  \end{equation}
-  \item Boundary F1: tính F1 riêng trên dải ranh giới rộng 2 pixel quanh đường bờ (trích bằng hiệu phép giãn nở và phép co dùng max-pooling).
-\end{itemize}
+Khi đánh giá trên tập sự kiện hoặc đoạn sông $E$ (với $E^{+} = \{e \in E : \mathrm{TP}_e + \mathrm{FP}_e + \mathrm{FN}_e > 0\}$), đồ án báo cáo đồng thời hai mức IoU là Global IoU (cộng dồn toàn bộ pixel, chịu ảnh hưởng mạnh từ các sự kiện có diện tích lớn) và Event-mean IoU (lấy trung bình đều theo từng sự kiện để kiểm tra độ ổn định trên các cảnh khó):
+
+\begin{equation}
+\mathrm{IoU}_{\mathrm{global}} = \frac{\sum_{e \in E} \mathrm{TP}_e}{\sum_{e \in E} (\mathrm{TP}_e + \mathrm{FP}_e + \mathrm{FN}_e)}, \qquad
+\mathrm{IoU}_{\mathrm{event}} = \frac{1}{|E^{+}|} \sum_{e \in E^{+}} \frac{\mathrm{TP}_e}{\mathrm{TP}_e + \mathrm{FP}_e + \mathrm{FN}_e}
+\label{eq:global-event-iou}
+\end{equation}
 
 \subsubsection{Môi trường và tham số huấn luyện}
 \label{sec:c4-params}
 
-Hạ tầng, thư viện và cấu hình huấn luyện chính (Bảng 2.13) gồm:
+Hạ tầng, thư viện và cấu hình huấn luyện chính (Bảng 2.12) gồm:
 
 \begin{itemize}
   \item Phần cứng: GPU NVIDIA T4 16 GB cho ResNet34-UNet, GPU NVIDIA L4 24 GB cho Clay UNet Hybrid (do nhánh Clay đóng băng 311,44 triệu tham số vẫn chạy lan truyền thuận tốn nhiều VRAM); NDWI chạy trên CPU.
@@ -797,13 +763,13 @@ Hạ tầng, thư viện và cấu hình huấn luyện chính (Bảng 2.13) g�
 {
 \fontsize{11}{13.5}\selectfont
 \setlength{\tabcolsep}{5.0pt}
-\phantomsection\addcontentsline{lot}{table}{Bảng 2.13. Tham số huấn luyện của hai mô hình.}
+\phantomsection\addcontentsline{lot}{table}{Bảng 2.12. Tham số huấn luyện của hai mô hình.}
 \begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.28\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.32\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.40\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|}
-  \multicolumn{3}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 2.13. Tham số huấn luyện của hai mô hình.}} \\[4pt]
+  \multicolumn{3}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 2.12. Tham số huấn luyện của hai mô hình.}} \\[4pt]
   \hline
   \headrow \textbf{Tham số} & \textbf{ResNet34-UNet} & \textbf{Clay UNet Hybrid} \\ \hline
   \endfirsthead
-  \multicolumn{3}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 2.13. (tiếp theo)} \\[3pt]
+  \multicolumn{3}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 2.12. (tiếp theo)} \\[3pt]
   \hline
   \headrow \textbf{Tham số} & \textbf{ResNet34-UNet} & \textbf{Clay UNet Hybrid} \\ \hline
   \endhead
@@ -814,7 +780,8 @@ Hạ tầng, thư viện và cấu hình huấn luyện chính (Bảng 2.13) g�
   Hàm mất mát & Masked BCE + Dice & Masked BCE + Dice \\ \hline
   Optimizer & AdamW & AdamW \\ \hline
   Learning rate khởi đầu & $10^{-4}$ (giai đoạn 1), $5 \times 10^{-5}$ (giai đoạn 2) & $5 \times 10^{-4}$ (giai đoạn 1), $1{,}5 \times 10^{-4}$ (giai đoạn 2); encoder $\times$0,2 \\ \hline
-  Lịch learning rate & ReduceLROnPlateau ($\times$0,5, patience 2) & Warmup + cosine (EMA 0,998; clip 1,0) \\ \hline
+  Lịch learning rate & ReduceLROnPlateau ($\times$0,5, patience 2) & Warmup + cosine \\ \hline
+  Ổn định huấn luyện & Không dùng & EMA (hệ số 0,998); gradient clipping 1,0; đóng băng encoder CNN ở epoch 1 (giai đoạn 1) \\ \hline
   Weight decay & $10^{-3}$ & 0,01 \\ \hline
   Batch size & 16 & 8 \\ \hline
   Số epoch tối đa (giai đoạn 1 / 2) & 15 / 15 & 8 / 6 \\ \hline
@@ -823,20 +790,24 @@ Hạ tầng, thư viện và cấu hình huấn luyện chính (Bảng 2.13) g�
 \end{longtable}
 }
 
+Trong Bảng 2.12, ký hiệu encoder $\times$0,2 ở Clay UNet Hybrid nghĩa là learning rate của encoder ResNet34 bằng 0,2 lần learning rate của decoder và FuseBlock để tránh làm lệch trọng số khởi tạo sẵn. Bên cạnh đó, mô hình lai dùng trung bình trượt trọng số theo hàm mũ (EMA, hệ số suy giảm 0,998) và cắt chuẩn gradient tối đa bằng 1,0 (gradient clipping) để hạn chế bước cập nhật quá lớn.
+
+Để chọn checkpoint tốt nhất trên tập validation ở các bảng kết quả dưới đây (Bảng 2.13 và Bảng 2.14), đồ án dùng các chỉ số: \textit{source-mean IoU} (trung bình Global IoU đều trên ba nguồn), \textit{source-event IoU} (trung bình Event IoU đều trên ba nguồn) và \textit{val\_score} của Clay UNet Hybrid (trung bình cộng giữa Global/source-mean IoU và Event IoU).
+
 \subsubsection{Kết quả huấn luyện giai đoạn 1}
 
-Giai đoạn 1 huấn luyện hai mô hình trên FloodPlanet (2415 tile train, 450 tile validation), kết quả tóm tắt ở Bảng 2.14, Hình 2.14 và Hình 2.15.
+Giai đoạn 1 huấn luyện hai mô hình trên FloodPlanet (2415 tile train, 450 tile validation), kết quả tóm tắt ở Bảng 2.13, Hình 2.14 và Hình 2.15.
 
 {
 \fontsize{11}{13.5}\selectfont
 \setlength{\tabcolsep}{5.0pt}
-\phantomsection\addcontentsline{lot}{table}{Bảng 2.14. Tóm tắt huấn luyện giai đoạn 1.}
+\phantomsection\addcontentsline{lot}{table}{Bảng 2.13. Tóm tắt huấn luyện giai đoạn 1.}
 \begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.1915\textwidth - 2\tabcolsep - 1.250\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.1441\textwidth - 2\tabcolsep - 1.250\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.1136\textwidth - 2\tabcolsep - 1.250\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.3169\textwidth - 2\tabcolsep - 1.250\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.2339\textwidth - 2\tabcolsep - 1.250\arrayrulewidth\relax}|}
-  \multicolumn{5}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 2.14. Tóm tắt huấn luyện giai đoạn 1.}} \\[4pt]
+  \multicolumn{5}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 2.13. Tóm tắt huấn luyện giai đoạn 1.}} \\[4pt]
   \hline
   \headrow \textbf{Mô hình} & \textbf{Số epoch đã chạy} & \textbf{Epoch tốt nhất} & \textbf{Độ đo val tốt nhất} & \textbf{Lý do dừng} \\ \hline
   \endfirsthead
-  \multicolumn{5}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 2.14. (tiếp theo)} \\[3pt]
+  \multicolumn{5}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 2.13. (tiếp theo)} \\[3pt]
   \hline
   \headrow \textbf{Mô hình} & \textbf{Số epoch đã chạy} & \textbf{Epoch tốt nhất} & \textbf{Độ đo val tốt nhất} & \textbf{Lý do dừng} \\ \hline
   \endhead
@@ -863,23 +834,23 @@ Giai đoạn 1 huấn luyện hai mô hình trên FloodPlanet (2415 tile train, 
 
 \begin{itemize}
   \item ResNet34-UNet đạt đỉnh ở epoch 4 (val event IoU 0,6620; global IoU 0,6737), giảm nửa learning rate từ epoch 7 nhưng không cải thiện thêm nên dừng sớm ở epoch 9.
-  \item Clay UNet Hybrid đạt đỉnh ngay epoch 1 (val\_score 0,6929; global IoU 0,7002; train IoU trên checkpoint này đạt 0,7400) khi encoder CNN còn đóng băng. Sau khi mở băng từ epoch 2, train loss tiếp tục giảm sâu (từ 0,4259 xuống 0,2001) nhưng kết quả validation không vượt lại được mốc ban đầu.
+  \item Clay UNet Hybrid đạt đỉnh ngay epoch 1 (val\_score 0,6929; global IoU 0,7002; train IoU trên checkpoint này đạt 0,7400) khi encoder CNN còn đóng băng. Sau khi mở khóa huấn luyện (unfreeze) từ epoch 2, train loss tiếp tục giảm sâu (từ 0,4259 xuống 0,2001) nhưng kết quả validation không vượt lại được mốc ban đầu.
 \end{itemize}
 
 \subsubsection{Kết quả huấn luyện giai đoạn 2 với đa dạng dữ liệu}
 
-Giai đoạn 2 nạp checkpoint tốt nhất từ giai đoạn 1 và tinh chỉnh trên cả ba nguồn (4866 tile train cân bằng, 708 tile validation), kết quả tổng hợp ở Bảng 2.15, Hình 2.16 và Hình 2.17.
+Giai đoạn 2 nạp checkpoint tốt nhất từ giai đoạn 1 và tinh chỉnh trên cả ba nguồn (4866 tile train cân bằng, 708 tile validation), kết quả tổng hợp ở Bảng 2.14, Hình 2.16 và Hình 2.17.
 
 {
 \fontsize{11}{13.5}\selectfont
 \setlength{\tabcolsep}{5.0pt}
-\phantomsection\addcontentsline{lot}{table}{Bảng 2.15. Tóm tắt huấn luyện giai đoạn 2.}
+\phantomsection\addcontentsline{lot}{table}{Bảng 2.14. Tóm tắt huấn luyện giai đoạn 2.}
 \begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.2203\textwidth - 2\tabcolsep - 1.250\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.1644\textwidth - 2\tabcolsep - 1.250\arrayrulewidth\relax}|>{\centering\arraybackslash}p{\dimexpr 0.1220\textwidth - 2\tabcolsep - 1.250\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.2831\textwidth - 2\tabcolsep - 1.250\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.2102\textwidth - 2\tabcolsep - 1.250\arrayrulewidth\relax}|}
-  \multicolumn{5}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 2.15. Tóm tắt huấn luyện giai đoạn 2.}} \\[4pt]
+  \multicolumn{5}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 2.14. Tóm tắt huấn luyện giai đoạn 2.}} \\[4pt]
   \hline
   \headrow \textbf{Mô hình} & \textbf{Số epoch đã chạy} & \textbf{Epoch tốt nhất} & \textbf{Độ đo val tốt nhất} & \textbf{Lý do dừng} \\ \hline
   \endfirsthead
-  \multicolumn{5}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 2.15. (tiếp theo)} \\[3pt]
+  \multicolumn{5}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 2.14. (tiếp theo)} \\[3pt]
   \hline
   \headrow \textbf{Mô hình} & \textbf{Số epoch đã chạy} & \textbf{Epoch tốt nhất} & \textbf{Độ đo val tốt nhất} & \textbf{Lý do dừng} \\ \hline
   \endhead
@@ -905,7 +876,7 @@ Giai đoạn 2 nạp checkpoint tốt nhất từ giai đoạn 1 và tinh chỉn
 Khi bổ sung RiverScope và UrbanFlood, cả hai mô hình học ổn định hơn hẳn và không còn quá khớp sớm (Hình 2.16, 2.17):
 
 \begin{itemize}
-  \item ResNet34-UNet tăng rõ sau khi giảm nửa learning rate ở epoch 9 và đạt đỉnh ở epoch 15 (val source-event IoU 0,7105; global IoU 0,7377), dù val loss còn dao động quanh 0,34--0,37.
+  \item ResNet34-UNet tăng rõ sau khi giảm nửa learning rate ở epoch 9 và đạt đỉnh ở epoch 15 (val source-event IoU 0,7105; IoU gộp toàn bộ pixel tập validation 0,7377), dù val loss còn dao động quanh 0,34--0,37.
   \item Clay UNet Hybrid đạt đỉnh ở epoch 4 (val\_score 0,7634; source-mean IoU 0,7636 với FloodPlanet 0,6964, RiverScope 0,8620, UrbanFlood 0,7324) và có đường validation mượt hơn ResNet34-UNet.
 \end{itemize}
 
@@ -922,7 +893,7 @@ OpenStreetMap (OSM) [15] là nền tảng bản đồ mã nguồn mở cung cấ
   \item Đồ thị giao thông: cung cấp mạng lưới đường bộ kèm tên đường, loại đường, cầu và hầm để làm dữ liệu đầu vào cho tính năng dẫn đường.
 \end{itemize}
 
-Bên cạnh dữ liệu nền từ OSM, hệ thống sử dụng lưới lục giác H3 để chia bề mặt Trái Đất thành các ô lục giác đều ở nhiều cấp độ phân giải. So với lưới ô vuông truyền thống, mỗi ô lục giác có khoảng cách từ tâm đến sáu ô kề nhau bằng nhau và ít bị méo diện tích khi tổng hợp trên vùng rộng. Trong ứng dụng web, lưới H3 dùng để gom và hiển thị tỉ lệ diện tích ngập mới cũng như số công trình bị ảnh hưởng trong từng ô theo từng ngày, giúp người xem nhận diện nhanh các khu vực ngập nặng cần ưu tiên hỗ trợ.
+Bên cạnh dữ liệu nền từ OSM, hệ thống sử dụng lưới lục giác H3 [33] để chia bề mặt Trái Đất thành các ô lục giác đều ở nhiều cấp độ phân giải. So với lưới ô vuông truyền thống, mỗi ô lục giác có khoảng cách từ tâm đến sáu ô kề nhau bằng nhau và ít bị méo diện tích khi tổng hợp trên vùng rộng. Trong ứng dụng web, lưới H3 dùng để gom và hiển thị tỉ lệ diện tích ngập mới cũng như số công trình bị ảnh hưởng trong từng ô theo từng ngày, giúp người xem nhận diện nhanh các khu vực ngập nặng cần ưu tiên hỗ trợ.
 
 \subsubsection{GraphHopper}
 
