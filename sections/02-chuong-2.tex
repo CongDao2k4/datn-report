@@ -51,7 +51,7 @@ Vì bài toán hướng tới lập bản đồ ngập chi tiết tới từng t
 
 \subsubsection{Phát biểu bài toán và kiến trúc Encoder--Decoder}
 
-Khác với bài toán phân loại chỉ gán một nhãn chung cho cả bức ảnh, xác định vùng nước ngập là bài toán phân đoạn nhị phân mức pixel. Đầu vào của mô hình là ảnh đa phổ $X \in \mathbb{R}^{4 \times H \times W}$ xếp theo thứ tự [Blue, Green, Red, NIR], và đầu ra là mask nhị phân $Y \in \{0, 1\}^{H \times W}$ ($1$: nước, $0$: không nước). Khi chạy dự đoán, mô hình sinh ra bản đồ logit $Z \in \mathbb{R}^{H \times W}$, đưa qua hàm sigmoid thành xác suất $P_{ij} = \sigma(Z_{ij}) = (1 + e^{-Z_{ij}})^{-1} \in [0, 1]$ rồi so với ngưỡng $\tau \in (0, 1)$ để thu được mask $\hat{Y}_{ij} = \mathbb{1}[P_{ij} \ge \tau]$.
+Phân đoạn ngữ nghĩa (\textit{semantic segmentation}) là bài toán gán nhãn ngữ nghĩa cho từng pixel trong ảnh, thay vì chỉ gán một nhãn chung cho cả bức ảnh như bài toán phân loại. Trong đồ án, xác định vùng nước ngập được phát biểu dưới dạng bài toán phân đoạn nhị phân mức pixel: đầu vào của mô hình là ảnh đa phổ $X \in \mathbb{R}^{4 \times H \times W}$ xếp theo thứ tự [Blue, Green, Red, NIR], và đầu ra là mask nhị phân $Y \in \{0, 1\}^{H \times W}$ ($1$: nước, $0$: không nước). Khi chạy dự đoán, mô hình sinh ra bản đồ logit $Z \in \mathbb{R}^{H \times W}$, đưa qua hàm sigmoid thành xác suất $P_{ij} = \sigma(Z_{ij}) = (1 + e^{-Z_{ij}})^{-1} \in [0, 1]$ rồi so với ngưỡng $\tau \in (0, 1)$ để thu được mask $\hat{Y}_{ij} = \mathbb{1}[P_{ij} \ge \tau]$.
 
 Bài toán phân đoạn ngập cần đồng thời hai yếu tố: tầm nhìn ngữ cảnh đủ rộng để tránh nhầm bóng đổ hay mái nhà tối thành nước, và chi tiết không gian sắc nét để tách kênh rạch, đường bờ hẹp. Vì vậy, các mô hình phân đoạn thường dùng kiến trúc encoder--decoder (Hình 2.1):
 
