@@ -1,6 +1,6 @@
 \section{THỰC NGHIỆM VÀ ĐÁNH GIÁ KẾT QUẢ}
 
-\textit{Chương này trình bày kết quả đánh giá hai mô hình ResNet34-UNet và Clay UNet Hybrid trên tập kiểm tra đa nguồn sau quá trình huấn luyện ở Chương 2, so sánh với phương pháp phân ngưỡng NDWI và phân tích kết quả trực quan theo từng bối cảnh. Từ số liệu thu được, chương lựa chọn phương án triển khai mô hình, nêu các hạn chế thực nghiệm, đồng thời trình bày chi tiết thiết kế, kiến trúc, các luồng xử lý, dữ liệu, API, bảo mật và minh họa thực tế của ứng dụng web phân tích tác động ngập lụt.}
+\textit{Chương này trình bày kết quả đánh giá hai mô hình ResNet34-UNet và Clay UNet Hybrid trên tập kiểm tra đa nguồn sau quá trình huấn luyện ở Chương 2, so sánh với phương pháp phân ngưỡng NDWI và phân tích kết quả trực quan theo từng bối cảnh. Từ số liệu thu được, chương lựa chọn phương án triển khai mô hình, nêu các hạn chế thực nghiệm, đồng thời trình bày kiến trúc hệ thống, hai luồng xử lý trọng tâm và minh họa thực tế của ứng dụng web phân tích tác động ngập lụt.}
 
 \subsection{Quy trình đánh giá và chọn ngưỡng quyết định}
 
@@ -277,616 +277,91 @@ Tổng quy mô hai mô hình khoảng 367 triệu tham số (ước tính lý th
 
 \subsection{Xây dựng ứng dụng phân tích tác động ngập lụt}
 
-Để đưa hai mô hình phân đoạn nước đã đánh giá ở các mục 3.1--3.5 vào sử dụng thực tế, đồ án xây dựng một hệ thống ứng dụng web phân tích ngập lụt từ ảnh vệ tinh PlanetScope. Hệ thống gồm hai khối phần mềm tách biệt: khối hạ tầng (\texttt{flood-map-tile}) phụ trách tải ảnh, tiền xử lý dữ liệu nền và dẫn đường; khối ứng dụng (\texttt{geoai-flood-app}) phụ trách điều phối suy luận, hậu xử lý và giao diện người dùng. Hai khối dùng chung một số hạ tầng ngoài gồm máy chủ GPU, Cloudflare R2 [37], MySQL và ổ lưu trữ khối dùng chung.
-
-\subsubsection{Yêu cầu của hệ thống}
-
-Khi một khu vực xảy ra lũ lụt, người dùng cần nắm ba thông tin cốt lõi: phạm vi nước đang ngập cùng xu hướng lan rộng hay rút bớt qua từng ngày; danh sách nhà cửa, tuyến đường và công trình thiết yếu bị ảnh hưởng theo từng phường, xã; và các khu vực ngập nặng nhất cùng tuyến đường di chuyển an toàn trong vùng ngập. Từ bài toán thực tế đó, các yêu cầu chức năng và phi chức năng của hệ thống được tổng hợp ở Bảng 3.7 và Bảng 3.8.
-
-{
-\fontsize{10.5}{13}\selectfont
-\setlength{\tabcolsep}{4.5pt}
-\phantomsection\addcontentsline{lot}{table}{Bảng 3.7. Yêu cầu chức năng của hệ thống.}
-\begin{longtable}{|>{\centering\arraybackslash}p{\dimexpr 0.12\textwidth - 2\tabcolsep - 1.550\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.88\textwidth - 2\tabcolsep - 1.550\arrayrulewidth\relax}|}
-  \multicolumn{2}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 3.7. Yêu cầu chức năng của hệ thống.}} \\[4pt]
-  \hline
-  \headrow \textbf{Mã} & \textbf{Yêu cầu} \\ \hline
-  \endfirsthead
-  \multicolumn{2}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 3.7. (tiếp theo)} \\[3pt]
-  \hline
-  \headrow \textbf{Mã} & \textbf{Yêu cầu} \\ \hline
-  \endhead
-  \endfoot
-  \endlastfoot
-  FR1  & Tạo, sửa vùng quan tâm (AOI) với khoảng ngày; hệ thống tự tải và cập nhật ảnh cho vùng đó \\ \hline
-  FR2  & Tiền xử lý ảnh: ghép theo ngày, lọc mây, cắt tile $512 \times 512$ trên lưới cố định \\ \hline
-  FR3  & Phân tích một vùng tại một ngày hoặc một chuỗi nhiều ngày \\ \hline
-  FR4  & Tải ảnh GeoTIFF của người dùng lên để phân tích \\ \hline
-  FR5  & Chạy mô hình phân đoạn nước trên máy GPU từ xa, xem trước kết quả khi đang chạy \\ \hline
-  FR6  & Hậu xử lý: vùng ngập, nước lan/rút, nhà/đường/điểm quan trọng bị ngập, thống kê theo phường/xã \\ \hline
-  FR7  & Bản đồ ô lưới H3 tô màu theo mức ngập và số nhà ngập \\ \hline
-  FR8  & Gửi cảnh báo vùng ngập và tìm đường trong vùng ngập (xe, xuồng, đi bộ) \\ \hline
-  FR9  & Tải tệp kết quả (GeoTIFF, GeoPackage, PNG) \\ \hline
-  FR10 & Quản trị: tài khoản, máy GPU, hàng đợi, dữ liệu \\ \hline
-\end{longtable}
-}
-
-{
-\fontsize{10.5}{13}\selectfont
-\setlength{\tabcolsep}{4.5pt}
-\phantomsection\addcontentsline{lot}{table}{Bảng 3.8. Yêu cầu phi chức năng của hệ thống.}
-\begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.22\textwidth - 2\tabcolsep - 1.550\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.78\textwidth - 2\tabcolsep - 1.550\arrayrulewidth\relax}|}
-  \multicolumn{2}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 3.8. Yêu cầu phi chức năng của hệ thống.}} \\[4pt]
-  \hline
-  \headrow \textbf{Nhóm} & \textbf{Yêu cầu} \\ \hline
-  \endfirsthead
-  \multicolumn{2}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 3.8. (tiếp theo)} \\[3pt]
-  \hline
-  \headrow \textbf{Nhóm} & \textbf{Yêu cầu} \\ \hline
-  \endhead
-  \endfoot
-  \endlastfoot
-  Chi phí   & Chạy trên VM Oracle Cloud miễn phí (1 vCPU) và GPU Colab/Kaggle \\ \hline
-  Hiệu năng & Giao diện không chờ việc nặng; phân tích chạy nền, trạng thái đẩy về theo thời gian thực \\ \hline
-  Sẵn sàng  & Không phụ thuộc một máy GPU; máy tắt thì việc chờ hoặc chuyển sang máy khác \\ \hline
-  Bảo mật   & Máy GPU không mở cổng trực tiếp ra Internet; thông tin bí mật lưu trong tệp cấu hình riêng, không đưa lên Git \\ \hline
-  Bền vững  & Hàng đợi nằm trong MySQL; một tiến trình lỗi không làm mất công việc đang xử lý \\ \hline
-\end{longtable}
-}
+Để đưa hai mô hình phân đoạn nước vào sử dụng thực tế, đồ án xây dựng một ứng dụng web phân tích ngập lụt từ ảnh vệ tinh PlanetScope, dùng Clay UNet Hybrid làm mô hình chính và ResNet34-UNet làm mô hình dự phòng.
 
 \subsubsection{Kiến trúc hệ thống}
 
-Hình 3.9 minh họa kiến trúc tổng thể của hệ thống. Hai máy ảo (VM) dùng chung một ổ Block Storage để VM xử lý ảnh ghi tile và VM web đọc trực tiếp mà không phải sao chép qua mạng. Tác vụ nặng nhất là chạy mô hình học sâu được tách ra các máy GPU bên ngoài.
+Hệ thống tách thành hai khối phần mềm dùng chung ổ lưu trữ khối Block Storage và Cơ sở dữ liệu (Hình 3.9):
 
-\begin{figure}[H]
-\centering
-\resizebox{0.96\textwidth}{!}{%
-\begin{tikzpicture}[
-  box/.style={draw=tableborder, rounded corners=3pt, fill=codebg, align=center,
-              minimum height=1.15cm, inner sep=6pt, font=\small},
-  db/.style={draw=tableborder, cylinder, shape border rotate=90, aspect=0.22,
-             fill=black!8, align=center, minimum height=1.1cm, inner sep=5pt, font=\small},
-  arr/.style={-{Stealth[length=2.2mm]}, thick, draw=black!75},
-  biarr/.style={{Stealth[length=2.2mm]}-{Stealth[length=2.2mm]}, thick, draw=black!75}
-]
-  \node[box, minimum width=2.2cm] (U) {Người dùng};
-  \node[box, right=0.8cm of U, minimum width=2.2cm] (FE) {Frontend};
-  \node[box, right=0.8cm of FE, minimum width=3.2cm] (APP) {geoai-flood-app\\phân tích, hậu xử lý};
-  \node[box, right=1.0cm of APP, minimum width=3.1cm] (FMT) {flood-map-tile\\ảnh, tìm đường};
-  \node[box, above=0.9cm of FMT, minimum width=3.1cm] (GPU) {GPU Server\\phân đoạn nước};
-  \node[db, below=1.0cm of $(APP)!0.5!(FMT)$, minimum width=4.4cm] (ST) {R2 $\cdot$ Block Storage $\cdot$ MySQL};
-
-  \draw[arr] (U) -- (FE);
-  \draw[arr] (FE) -- (APP);
-  \draw[biarr] (APP) -- (FMT);
-  \draw[arr] (APP.north east) |- (GPU.west);
-  \draw[thick, draw=black!75] (APP.south) |- (ST.west);
-  \draw[thick, draw=black!75] (FMT.south) |- (ST.east);
-\end{tikzpicture}%
-}
-\docfigcaption{Hình 3.9. Kiến trúc tổng thể của hệ thống.}
-\end{figure}
-
-Khối hạ tầng \texttt{flood-map-tile} chạy trên một VM Oracle Cloud riêng với mỗi service là một tiến trình độc lập (Bảng 3.9). Trong thiết kế của khối này, mỗi khu vực dùng một lưới UTM cố định nên cùng một ô như \texttt{r00512\_c01024} ở mọi ngày luôn trùng vị trí, giúp so sánh trước và trong lũ chỉ cần mở hai tile cùng tên. Ảnh thô được gắn mã băm SHA-256 trên đường dẫn nên không bị ghi đè. Ingestion Service chạy tuần tự theo hàng đợi FIFO để các vùng chồng lấn không tải trùng ảnh và tự dừng khi ổ lưu trữ còn dưới 10~GiB. Đồ thị đường bộ được dựng mỗi năm một lần cho toàn Việt Nam, còn mỗi lượt phân tích chỉ nạp thêm mask ngập tương ứng.
-
-{
-\fontsize{10.5}{13}\selectfont
-\setlength{\tabcolsep}{4.5pt}
-\phantomsection\addcontentsline{lot}{table}{Bảng 3.9. Các service của khối flood-map-tile.}
-\begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.22\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.20\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.58\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|}
-  \multicolumn{3}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 3.9. Các service của khối flood-map-tile.}} \\[4pt]
-  \hline
-  \headrow \textbf{Service} & \textbf{Công nghệ} & \textbf{Việc chính} \\ \hline
-  \endfirsthead
-  \multicolumn{3}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 3.9. (tiếp theo)} \\[3pt]
-  \hline
-  \headrow \textbf{Service} & \textbf{Công nghệ} & \textbf{Việc chính} \\ \hline
-  \endhead
-  \endfoot
-  \endlastfoot
-  Ingestion Service  & Python, FastAPI        & Tải ảnh PlanetScope và bản đồ OSM theo từng AOI; quét định kỳ để tự tải bù khi có ảnh mới \\ \hline
-  Processing Service & Python, rasterio, GDAL [36] & Ghép ảnh theo ngày (ưu tiên ảnh ít mây nhất), cắt tile $512 \times 512$ bản 4 kênh và bản RGB, đẩy lên R2; xử lý cả batch GeoTIFF người dùng tải lên \\ \hline
-  OSM Service        & osmium, jq             & Cắt lớp nhà, đường theo AOI; xuất nhãn hành chính; dựng PMTiles nhà và đường cho bản đồ \\ \hline
-  Routing Service    & Go, GraphHopper [28]   & Tìm đường trong vùng ngập cho xe, xe máy, đi bộ và xe kết hợp xuồng; quản lý mask ngập và điểm chặn đường \\ \hline
-  Tile API           & Go                     & Cổng vào của khối: nhận AOI, nhận tải ảnh theo mảnh, đồng bộ R2, chuyển lệnh quản trị \\ \hline
-  Auth Service       & Go                     & Đăng nhập và cấp JWT cho trang quản trị dữ liệu \\ \hline
-\end{longtable}
-}
-
-Khối ứng dụng \texttt{geoai-flood-app} chạy bốn container Docker trên VM web cùng Nginx tiếp nhận HTTPS từ Cloudflare (Bảng 3.10). Cách tách dịch vụ giúp Render Service không bị Worker làm chậm và khi một container vượt quá bộ nhớ chỉ riêng container đó khởi động lại. Worker và Dispatcher trao đổi công việc qua các bảng \texttt{jobs} và \texttt{gpu\_tasks} trong MySQL nên không mất trạng thái khi khởi động lại tiến trình. Các hạ tầng ngoài dùng chung giữa hai khối được tóm tắt ở Bảng 3.11 và sơ đồ triển khai vật lý minh họa ở Hình 3.10.
-
-{
-\fontsize{10.5}{13}\selectfont
-\setlength{\tabcolsep}{4.5pt}
-\phantomsection\addcontentsline{lot}{table}{Bảng 3.10. Các thành phần của khối geoai-flood-app.}
-\begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.20\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.22\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.58\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|}
-  \multicolumn{3}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 3.10. Các thành phần của khối geoai-flood-app.}} \\[4pt]
-  \hline
-  \headrow \textbf{Thành phần} & \textbf{Công nghệ} & \textbf{Việc chính} \\ \hline
-  \endfirsthead
-  \multicolumn{3}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 3.10. (tiếp theo)} \\[3pt]
-  \hline
-  \headrow \textbf{Thành phần} & \textbf{Công nghệ} & \textbf{Việc chính} \\ \hline
-  \endhead
-  \endfoot
-  \endlastfoot
-  Frontend       & Angular 18 [34], MapLibre [35] & Giao diện bản đồ lũ, vùng AOI, phân tích, dự báo, bản đồ H3, cảnh báo và quản trị \\ \hline
-  API Gateway    & Go                             & Cổng vào duy nhất từ trình duyệt: đăng nhập, phân quyền, tạo job, phục vụ tile, gửi AOI sang flood-map-tile và gọi Routing Service \\ \hline
-  Render Service & C++20, GDAL [36], Arrow        & Dựng tile ảnh màu từ tile đã cắt; trả lớp nhà và đường của vùng \\ \hline
-  Worker         & Go, C++                        & Nhận job, chia việc GPU, vẽ lớp xem trước, hậu xử lý mask thành kết quả, tính ô H3 \\ \hline
-  Dispatcher     & Go, C++                        & Lập lịch gửi lô tile cho các máy GPU, nhận xác suất nước về và lưu cache kết quả \\ \hline
-\end{longtable}
-}
-
-{
-\fontsize{10.5}{13}\selectfont
-\setlength{\tabcolsep}{4.5pt}
-\phantomsection\addcontentsline{lot}{table}{Bảng 3.11. Các hệ thống ngoài và vai trò.}
-\begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.30\textwidth - 2\tabcolsep - 1.550\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.70\textwidth - 2\tabcolsep - 1.550\arrayrulewidth\relax}|}
-  \multicolumn{2}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 3.11. Các hệ thống ngoài và vai trò.}} \\[4pt]
-  \hline
-  \headrow \textbf{Hệ thống} & \textbf{Vai trò} \\ \hline
-  \endfirsthead
-  \multicolumn{2}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 3.11. (tiếp theo)} \\[3pt]
-  \hline
-  \headrow \textbf{Hệ thống} & \textbf{Vai trò} \\ \hline
-  \endhead
-  \endfoot
-  \endlastfoot
-  GPU Server (Colab, Kaggle, VM thuê) & FastAPI, PyTorch: nạp hai mô hình Clay UNet Hybrid và ResNet34-UNet, nhận lô tile và trả bản đồ xác suất nước \\ \hline
-  Cloudflare R2 + CDN Worker [37] & Lưu tile 4 kênh cho GPU tự tải, tile RGB, ảnh nền và PMTiles cho bản đồ \\ \hline
-  Cloudflare (DNS, Tunnel) [37] & Cung cấp HTTPS, che IP máy ảo; Tunnel giúp máy GPU có địa chỉ HTTPS mà không cần IP công khai \\ \hline
-  Block Storage (OCFS2) & Ổ lưu trữ dùng chung giữa hai VM: ảnh thô, tile, đồ thị dẫn đường, tệp kết quả \\ \hline
-  MySQL HeatWave & Lưu tài khoản, danh sách ảnh, hàng đợi job/task, kết quả tóm tắt, ô H3 và cảnh báo \\ \hline
-  MongoDB Atlas & Lưu siêu dữ liệu ảnh thô của Ingestion Service \\ \hline
-  Planet, Geofabrik & Nguồn ảnh vệ tinh PlanetScope và dữ liệu bản đồ OSM [15] \\ \hline
-  Vercel & Lưu trữ và phục vụ bản build frontend \\ \hline
-\end{longtable}
-}
-
-\begin{figure}[H]
-\centering
-\resizebox{0.96\textwidth}{!}{%
-\begin{tikzpicture}[
-  box/.style={draw=tableborder, rounded corners=3pt, fill=white, align=center, inner sep=5pt, font=\small},
-  grp/.style={draw=tableborder, dashed, rounded corners=4pt, fill=codebg, inner sep=8pt},
-  arr/.style={-{Stealth[length=2.2mm]}, thick, draw=black!75}
-]
-  \node[box, minimum width=2.8cm] (DNS) {DNS + HTTPS};
-  \node[box, right=1.0cm of DNS, minimum width=2.4cm] (TUN) {Tunnel};
-  \node[box, right=1.0cm of TUN, minimum width=2.8cm] (R2) {R2 + Worker};
-  \begin{scope}[on background layer]
-    \node[grp, fit=(DNS)(TUN)(R2), label={[font=\small\bfseries]above:Cloudflare}] (CF) {};
-  \end{scope}
-
-  \node[box, below=1.5cm of DNS, minimum width=2.3cm] (NG) {Nginx :443};
-  \node[box, below=0.6cm of NG, minimum width=5.0cm] (C4) {API Gateway $\cdot$ Render Service\\Worker $\cdot$ Dispatcher (Docker)};
-  \node[box, right=1.2cm of C4, minimum width=4.6cm] (S6) {Ingestion $\cdot$ Processing $\cdot$ OSM\\Routing $\cdot$ Tile API $\cdot$ Auth};
-  \node[box, below=0.9cm of C4, minimum width=4.2cm, fill=black!8] (BS) {Block Storage OCFS2};
-  \node[box, below=0.9cm of S6, minimum width=4.2cm, fill=black!8] (DB) {MySQL HeatWave (mạng riêng)};
-  \begin{scope}[on background layer]
-    \node[grp, fill=white, fit=(NG)(C4), label={[font=\footnotesize\bfseries]above:VM web $\cdot$ 1 vCPU, 6 GB}] (VM1) {};
-    \node[grp, fill=white, fit=(S6), label={[font=\footnotesize\bfseries]above:VM xử lý ảnh $\cdot$ 1 vCPU}] (VM2) {};
-    \node[grp, fit=(VM1)(VM2)(BS)(DB), label={[font=\small\bfseries]below:Oracle Cloud}] (OCI) {};
-  \end{scope}
-
-  \node[box, right=1.2cm of R2, minimum width=2.8cm, fill=black!8] (GPU) {GPU Server\\+ cloudflared};
-
-  \draw[arr] (DNS) -- (NG);
-  \draw[arr] (DNS.south east) -- (VM2.north west);
-  \draw[arr] (NG) -- (C4);
-  \draw[arr] (C4.north east) |- (TUN.south);
-  \draw[arr] (TUN.north) -- ++(0,0.45) -| (GPU.north);
-  \draw[arr] (GPU) -- (R2);
-  \draw[thick, draw=black!75] (VM1.south) -- (BS.north);
-  \draw[thick, draw=black!75] (VM2.south) -- (DB.north);
-  \draw[thick, draw=black!75] (VM1.south east) -- (DB.north west);
-  \draw[thick, draw=black!75] (VM2.south west) -- (BS.north east);
-\end{tikzpicture}%
-}
-\docfigcaption{Hình 3.10. Sơ đồ triển khai hệ thống.}
-\end{figure}
-
-\subsubsection{Các luồng tính năng chính}
-
-Hệ thống xoay quanh bốn luồng nghiệp vụ chính gồm: tạo và giám sát vùng AOI, phân tích ngập theo ngày hoặc chuỗi ngày, tải ảnh GeoTIFF riêng lên phân tích, và thống kê H3 kết hợp tìm đường, cảnh báo vùng ngập.
-
-\paragraph{Tạo, sửa vùng AOI và giám sát lâu dài}
-
-Người dùng vẽ vùng quan tâm trên trang Vùng AOI, chọn khoảng ngày, loại bỏ các scene chất lượng kém rồi bấm đồng bộ để gửi cấu hình từ \texttt{geoai-flood-app} sang \texttt{flood-map-tile} (Hình 3.11). Ảnh mới tải về được chờ 60 phút để gom đủ các mảnh chụp trong cùng một ngày trước khi ghép; vùng mây hoặc khuyết dữ liệu được gán giá trị 0 để đánh dấu không quan sát được. Khi người dùng mở rộng vùng hoặc kéo dài khoảng ngày, lượt quét kế tiếp sẽ tự động tải bù phần ảnh còn thiếu và OSM Service sẽ cắt lại lớp nhà, đường từ bản dữ liệu gần ngày bắt đầu nhất.
-
-\begin{figure}[H]
-\centering
-\resizebox{0.96\textwidth}{!}{%
-\begin{tikzpicture}[
-  node distance=0.45cm and 0.6cm,
-  flowstep/.style={draw=tableborder, rounded corners=2pt, fill=codebg, align=left,
-               text width=12.6cm, inner sep=5pt, font=\small},
-  arr/.style={-{Stealth[length=2.2mm]}, thick, draw=black!75}
-]
-  \node[flowstep] (s1) {1. Người dùng $\rightarrow$ API Gateway: Vẽ vùng, chọn ngày (\texttt{POST/PUT /api/aois}) và đồng bộ (\texttt{POST /api/aois/\{id\}/sync}).};
-  \node[flowstep, below=of s1] (s2) {2. API Gateway $\rightarrow$ Tile API $\rightarrow$ Ingestion Service: Gửi tệp AOI (\texttt{X-AOI-Token}), tạo/cập nhật vùng và xếp hàng tải.};
-  \node[flowstep, below=of s2] (s3) {3. Vòng lặp mỗi 10 phút (Ingestion Service $\rightarrow$ Block Storage): Tìm ảnh mới trong vùng và khoảng ngày, tải ảnh thô, kiểm SHA-256.};
-  \node[flowstep, below=of s3] (s4) {4. Vòng lặp mỗi 30 phút (Processing Service $\rightarrow$ Block Storage / R2): Ghép ảnh theo ngày, cắt tile 4 kênh + RGB, đẩy tile lên R2.};
-  \node[flowstep, below=of s4] (s5) {5. Worker quét ổ chung (30 phút/lần): Cập nhật bảng \texttt{scenes} $\Rightarrow$ ảnh mới hiện trên trang Bản đồ và Phân tích.};
-
-  \draw[arr] (s1) -- (s2);
-  \draw[arr] (s2) -- (s3);
-  \draw[arr] (s3) -- (s4);
-  \draw[arr] (s4) -- (s5);
-\end{tikzpicture}%
-}
-\docfigcaption{Hình 3.11. Luồng tạo vùng AOI và chuẩn bị ảnh.}
-\end{figure}
-
-\paragraph{Phân tích một vùng theo một ngày hoặc chuỗi nhiều ngày}
-
-Người dùng chọn vùng quan tâm, chọn một hoặc nhiều ảnh chụp theo ngày, chọn ảnh mốc (thường là ảnh trước lũ) và chọn mô hình suy luận (mặc định là Clay UNet Hybrid, dự phòng là ResNet34-UNet). Với ảnh đơn một ngày, hệ thống dùng lớp mặt nước của Overture Maps [38] để tách sông hồ thường xuyên. Với chuỗi nhiều ngày, từng ảnh được so với ảnh mốc để phân biệt nước lũ mới, vùng nước đã rút và mặt nước có sẵn, đồng thời so hai ngày liên tiếp để xác định vùng ngập đang lan thêm hay rút bớt (Hình 3.12).
-
-\begin{figure}[H]
-\centering
-\resizebox{0.96\textwidth}{!}{%
-\begin{tikzpicture}[
-  node distance=0.45cm,
-  flowstep/.style={draw=tableborder, rounded corners=2pt, fill=codebg, align=left,
-               text width=12.6cm, inner sep=5pt, font=\small},
-  arr/.style={-{Stealth[length=2.2mm]}, thick, draw=black!75}
-]
-  \node[flowstep] (s1) {1. Trình duyệt $\rightarrow$ API Gateway $\rightarrow$ MySQL: Gửi \texttt{POST /api/jobs} (ảnh, ảnh mốc, mô hình); tạo job trạng thái ``Đang chờ'' và đánh thức Worker.};
-  \node[flowstep, below=of s1] (s2) {2. Worker chuẩn bị: Ghép ảo tile, chọn lưới chung, chia cụm 32 tile, ghi \texttt{gpu\_tasks} vào MySQL (job chuyển ``Chờ GPU'').};
-  \node[flowstep, below=of s2] (s3) {3. Vòng lặp từng task (Dispatcher $\leftrightarrow$ GPU Server $\leftrightarrow$ R2): Dispatcher gửi danh sách URL tile có chữ ký $\rightarrow$ GPU tự tải tile 4 kênh từ R2 $\rightarrow$ trả xác suất nước $\rightarrow$ Worker cập nhật lớp xem trước và diện tích tạm tính.};
-  \node[flowstep, below=of s3] (s4) {4. Hậu xử lý (Worker): Sau khi ``GPU xong'', hậu xử lý vùng ngập, nhà và đường ngập, thống kê phường/xã; ghi kết quả và chuyển job sang ``Xong''.};
-  \node[flowstep, below=of s4] (s5) {5. Hoàn tất bản đồ H3 \& tìm đường: Worker tính ô H3 vào MySQL và nạp mask ngập sang Routing Service.};
-
-  \draw[arr] (s1) -- (s2);
-  \draw[arr] (s2) -- (s3);
-  \draw[arr] (s3) -- (s4);
-  \draw[arr] (s4) -- (s5);
-\end{tikzpicture}%
-}
-\docfigcaption{Hình 3.12. Luồng một lần phân tích ngập.}
-\end{figure}
-
-Vòng đời trạng thái của mỗi job đi theo chuỗi từ \texttt{queued} qua \texttt{preparing}, \texttt{waiting\_gpu}, \texttt{gpu\_done}, \texttt{postprocessing} tới \texttt{done} (hoặc rẽ sang \texttt{failed}, \texttt{cancelled}, Hình 3.13), được đẩy trực tiếp về trình duyệt qua luồng sự kiện \texttt{/api/jobs/stream}. Ở phía điều phối GPU, Dispatcher kiểm tra \texttt{/health} mỗi 30 giây (máy lỗi tạm nghỉ 60 giây), chọn máy có sẵn mô hình và trọng số ưu tiên cao, tự điều chỉnh cỡ lô 2--16 tile để mỗi lượt gửi dưới khoảng 25 giây (tránh giới hạn ngắt 100 giây của Cloudflare), tận dụng cache cho các tile đã chạy trước đó và giữ job ở trạng thái chờ nếu tạm thời chưa có máy GPU trực tuyến. Phía Worker thực hiện các bước hậu xử lý theo Bảng 3.12, với toàn bộ diện tích và chiều dài tính trên lưới phẳng UTM thay vì hệ kinh vĩ độ.
-
-\begin{figure}[H]
-\centering
-\resizebox{0.96\textwidth}{!}{%
-\begin{tikzpicture}[
-  st/.style={draw=tableborder, rounded corners=4pt, fill=codebg, minimum height=0.8cm,
-             minimum width=2.0cm, align=center, font=\footnotesize\ttfamily},
-  err/.style={draw=tableborder, rounded corners=4pt, fill=black!8, minimum height=0.75cm,
-              minimum width=2.0cm, align=center, font=\footnotesize\ttfamily},
-  arr/.style={-{Stealth[length=2mm]}, thick, draw=black!75}
-]
-  \node[st] (q) {queued};
-  \node[st, right=0.55cm of q] (p) {preparing};
-  \node[st, right=0.55cm of p] (w) {waiting\_gpu};
-  \node[st, right=0.55cm of w] (g) {gpu\_done};
-  \node[st, right=0.55cm of g] (pp) {postprocessing};
-  \node[st, right=0.55cm of pp, fill=black!14] (d) {done};
-
-  \node[err, below=0.9cm of w] (f) {failed};
-  \node[err, below=0.9cm of pp] (c) {cancelled};
-
-  \draw[arr] (q) -- (p);
-  \draw[arr] (p) -- (w);
-  \draw[arr] (w) -- (g);
-  \draw[arr] (g) -- (pp);
-  \draw[arr] (pp) -- (d);
-
-  \draw[arr, dashed] (p.south) |- (f.west);
-  \draw[arr, dashed] (w.south) -- (f.north);
-  \draw[arr, dashed] (pp.south west) -- (f.east);
-  \draw[arr, dashed] (q.south) -- ++(0,-1.45) -| (c.south);
-  \draw[arr, dashed] (w.south east) -- (c.north west);
-  \draw[arr, dashed] (pp.south) -- (c.north);
-\end{tikzpicture}%
-}
-\docfigcaption{Hình 3.13. Vòng đời trạng thái của job phân tích.}
-\end{figure}
-
-{
-\fontsize{10.5}{13}\selectfont
-\setlength{\tabcolsep}{4.5pt}
-\phantomsection\addcontentsline{lot}{table}{Bảng 3.12. Các bước hậu xử lý của Worker.}
-\begin{longtable}{|>{\centering\arraybackslash}p{\dimexpr 0.16\textwidth - 2\tabcolsep - 1.550\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.84\textwidth - 2\tabcolsep - 1.550\arrayrulewidth\relax}|}
-  \multicolumn{2}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 3.12. Các bước hậu xử lý của Worker.}} \\[4pt]
-  \hline
-  \headrow \textbf{Tiến độ} & \textbf{Công việc thực hiện} \\ \hline
-  \endfirsthead
-  \multicolumn{2}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 3.12. (tiếp theo)} \\[3pt]
-  \hline
-  \headrow \textbf{Tiến độ} & \textbf{Công việc thực hiện} \\ \hline
-  \endhead
-  \endfoot
-  \endlastfoot
-  Tới 80\%  & Ghép bản đồ xác suất nước thành ảnh từng ngày, áp ngưỡng và lọc bỏ các mảng nhiễu quá nhỏ \\ \hline
-  80--88\%  & Đọc lớp mặt nước có sẵn, nhà và ranh giới phường/xã; so từng ảnh với ảnh mốc \\ \hline
-  88\%      & Tổng hợp phạm vi ngập lớn nhất cả chuỗi và ngày bắt đầu ngập tại từng vị trí \\ \hline
-  92\%      & Thống kê nhà, đường và công trình thiết yếu (bệnh viện, trường học) bị ngập; gắn phường/xã và gom cụm dân cư \\ \hline
-  97\%      & Xuất các tệp \texttt{water\_f<k>.tif}, \texttt{flood.tif}, \texttt{first\_flood.tif}, \texttt{impact.gpkg} và ảnh PNG từng ngày \\ \hline
-\end{longtable}
-}
-
-\paragraph{Tải ảnh GeoTIFF riêng lên để phân tích}
-
-Ngoài kho ảnh tải tự động, người dùng có sẵn ảnh GeoTIFF (PlanetScope hoặc SuperDove 4/8 kênh) có thể tải trực tiếp lên hệ thống. Để tránh nghẽn VM web và không vướng giới hạn 100~MB, 100 giây của Cloudflare, tệp ảnh được chia thành các mảnh 8~MB gửi thẳng tới Tile API (mảnh lỗi có thể gửi lại riêng lẻ), sau đó Processing Service cắt tile và ghi tệp cờ \texttt{\_READY.json} sau cùng để bảo đảm GPU chỉ đọc khi R2 đã có đủ dữ liệu (Hình 3.14). Dữ liệu tải lên nằm tách biệt trong nhánh \texttt{uploads/} và khi quản trị viên xóa ảnh sẽ đồng bộ xóa cả trên Block Storage lẫn R2.
-
-\begin{figure}[H]
-\centering
-\resizebox{0.96\textwidth}{!}{%
-\begin{tikzpicture}[
-  node distance=0.45cm,
-  flowstep/.style={draw=tableborder, rounded corners=2pt, fill=codebg, align=left,
-               text width=12.6cm, inner sep=5pt, font=\small},
-  arr/.style={-{Stealth[length=2.2mm]}, thick, draw=black!75}
-]
-  \node[flowstep] (s1) {1. Frontend $\leftrightarrow$ API Gateway: Xin vé tải lên (\texttt{POST /api/uploads/ticket}), nhận \texttt{batch\_id} và vé JWT (hạn 30 phút).};
-  \node[flowstep, below=of s1] (s2) {2. Frontend $\rightarrow$ Tile API: Tạo batch (Bearer ticket), tải lần lượt từng tệp theo mảnh 8 MB (\texttt{PUT .../chunks/\{c\}}), rồi commit (ngày chụp, thứ tự ảnh).};
-  \node[flowstep, below=of s2] (s3) {3. Processing Service $\rightarrow$ R2: Dựng lưới UTM chung, cắt tile 4 kênh + RGB, đẩy toàn bộ tile lên R2 và cuối cùng ghi \texttt{\_READY.json}.};
-  \node[flowstep, below=of s3] (s4) {4. Frontend $\rightarrow$ API Gateway: Hỏi trạng thái Tile API mỗi 2 giây tới \texttt{ready} $\rightarrow$ gọi \texttt{POST /api/scenes/register-batch} (kiểm \texttt{\_READY.json}, ghi bảng \texttt{scenes}) và có thể tạo job ngay (\texttt{POST /api/jobs}).};
-
-  \draw[arr] (s1) -- (s2);
-  \draw[arr] (s2) -- (s3);
-  \draw[arr] (s3) -- (s4);
-\end{tikzpicture}%
-}
-\docfigcaption{Hình 3.14. Luồng tải ảnh GeoTIFF lên hệ thống.}
-\end{figure}
-
-\paragraph{Bản đồ H3, tìm đường và cảnh báo vùng ngập}
-
-Sau khi phân tích hoàn tất, Worker chia vùng ngập thành các ô lục giác H3 [33] ở ba cấp độ phân giải 7, 8 và 9, tính tỉ lệ diện tích ngập mới và số nhà ngập trong từng ô theo từng ngày. Trên bản đồ H3, các ô được tô màu theo tỉ lệ ngập từ 0\% đến trên 80\% (ô càng đậm thể hiện mức ngập càng nặng) để người dùng nhận diện nhanh khu vực ngập nặng, tìm đường di chuyển an toàn và nhận cảnh báo Web Push (Hình 3.15).
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=\textwidth]{images/chuong-3/hinh-3-15.png}
-  \docfigcaption{Hình 3.15. Luồng bản đồ H3, tìm đường và cảnh báo.}
-\end{figure}
-
-Dịch vụ tìm đường (Routing Service dựng trên GraphHopper [28] và dữ liệu OpenStreetMap [15]) xử lý mask ngập theo các nguyên tắc:
 \begin{itemize}
-  \item Dùng chung đồ thị giao thông toàn Việt Nam theo năm và nạp động mask ngập của từng job (lọc giữ phần ngập bám theo mạng đường bộ).
-  \item Tuyến đường tự động né các đoạn đường bị ngập, giữ lại các cây cầu bắc qua vùng ngập và chặn các hầm chui bị ngập.
-  \item Khi điểm đầu hoặc điểm đích bị nước cô lập, chế độ đa phương thức tự tách thành chặng xe đường bộ tới điểm hạ xuồng sát mép nước và chặng xuồng di chuyển qua mặt nước.
-  \item Hỗ trợ né ngập theo ảnh ngày đang xem hoặc theo vùng dự báo lan ngập (+12h, +24h, +48h), đồng thời chặn hẳn các điểm cầu gãy, sạt lở đã được duyệt.
+  \item Khối ứng dụng web: gồm Web và Analysis service để phụ trách giao diện bản đồ, điều phối suy luận GPU, hậu xử lý và thống kê ngập.
+  \item Khối xử lý ảnh, dữ liệu nền và dẫn đường: gồm Ingestion, Processing, OSM, Routing phụ trách tải ảnh vệ tinh, tiền xử lý cắt tile và tìm đường trong vùng ngập.
+  \item Hạ tầng ngoài: Cloudflare (DNS, HTTPS), Cloudflare R2 [33] và GPU Server chạy xử lý ảnh với 2 mô hình.
 \end{itemize}
 
-Các trang giao diện phục vụ xem bản đồ H3, tìm đường và cảnh báo được tổng hợp trong Bảng 3.13.
-
-{
-\fontsize{10.5}{13}\selectfont
-\setlength{\tabcolsep}{4.5pt}
-\phantomsection\addcontentsline{lot}{table}{Bảng 3.13. Các trang giao diện bản đồ H3, tìm đường và cảnh báo.}
-\begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.14\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.30\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.56\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|}
-  \multicolumn{3}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 3.13. Các trang giao diện bản đồ H3, tìm đường và cảnh báo.}} \\[4pt]
-  \hline
-  \headrow \textbf{Trang} & \textbf{Đối tượng sử dụng} & \textbf{Chức năng chính} \\ \hline
-  \endfirsthead
-  \multicolumn{3}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 3.13. (tiếp theo)} \\[3pt]
-  \hline
-  \headrow \textbf{Trang} & \textbf{Đối tượng sử dụng} & \textbf{Chức năng chính} \\ \hline
-  \endhead
-  \endfoot
-  \endlastfoot
-  \texttt{/h3}     & Mọi vai trò (gửi cảnh báo: admin) & Xem ô H3 theo từng ngày, tìm đường A $\rightarrow$ B trong vùng ngập và gửi cảnh báo \\ \hline
-  \texttt{/alerts} & Mọi tài khoản & Bật thông báo, xem cảnh báo và tìm đường đi bộ di tản tới ô khô gần nhất \\ \hline
-\end{longtable}
-}
-
-\subsubsection{Thiết kế dữ liệu và tổ chức lưu trữ}
-
-Cơ sở dữ liệu MySQL chỉ lưu trạng thái xử lý, danh mục ảnh và các số liệu tổng hợp, còn ảnh thô, tile và tệp kết quả lớn được đặt trên Block Storage và R2. Hai bảng \texttt{jobs} và \texttt{gpu\_tasks} vừa lưu lịch sử vừa đóng vai trò hàng đợi công việc (Hình 3.16 và Bảng 3.14). Phía \texttt{flood-map-tile} bổ sung bảng \texttt{ingestion\_jobs} trên MySQL và bộ sưu tập \texttt{imagery\_assets} trên MongoDB cho siêu dữ liệu ảnh thô.
-
 \begin{figure}[H]
-\centering
-\resizebox{0.96\textwidth}{!}{%
-\begin{tikzpicture}[
-  ent/.style={draw=tableborder, rounded corners=2pt, fill=codebg, minimum width=2.4cm,
-              minimum height=0.8cm, align=center, font=\footnotesize\ttfamily},
-  rel/.style={-{Stealth[length=2mm]}, thick, draw=black!75}
-]
-  \node[ent] (users) {users};
-  \node[ent, below=0.9cm of users] (events) {flood\_events};
-  \node[ent, right=1.8cm of users, fill=black!8] (jobs) {jobs};
-  \node[ent, right=1.8cm of jobs] (tasks) {gpu\_tasks};
-  \node[ent, below=0.9cm of jobs] (h3f) {h3\_flood};
-  \node[ent, right=1.8cm of h3f] (h3c) {h3\_cells};
-  \node[ent, below=0.9cm of h3c] (al) {alerts};
-  \node[ent, above=0.9cm of tasks] (sc) {scenes};
-  \node[ent, left=1.8cm of sc] (sci) {scene\_items};
-
-  \draw[rel] (users) -- node[above, font=\scriptsize] {1--n tạo} (jobs);
-  \draw[rel] (events.east) -| node[pos=0.25, below, font=\scriptsize] {0/1--n gom} (jobs.south west);
-  \draw[rel] (jobs) -- node[above, font=\scriptsize] {1--n chia thành} (tasks);
-  \draw[rel] (jobs) -- node[right, font=\scriptsize] {1--n số liệu ô} (h3f);
-  \draw[rel] (h3c) -- node[above, font=\scriptsize] {1--n ô} (h3f);
-  \draw[rel] (jobs.east) -- ++(0.6,0) |- node[pos=0.8, above, font=\scriptsize] {0/1--n theo} (al.east);
-  \draw[rel] (sc) -- node[above, font=\scriptsize] {1--n gồm} (sci);
-\end{tikzpicture}%
-}
-\docfigcaption{Hình 3.16. Sơ đồ quan hệ cơ sở dữ liệu.}
+  \centering
+  \includegraphics[width=0.92\textwidth]{images/chuong-3/hinh-3-9.png}
+  \docfigcaption{Hình 3.9. Sơ đồ kiến trúc triển khai hệ thống.}
 \end{figure}
 
-{
-\fontsize{10.5}{13}\selectfont
-\setlength{\tabcolsep}{4.5pt}
-\phantomsection\addcontentsline{lot}{table}{Bảng 3.14. Các bảng chính trong cơ sở dữ liệu.}
-\begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.30\textwidth - 2\tabcolsep - 1.550\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.70\textwidth - 2\tabcolsep - 1.550\arrayrulewidth\relax}|}
-  \multicolumn{2}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 3.14. Các bảng chính trong cơ sở dữ liệu.}} \\[4pt]
-  \hline
-  \headrow \textbf{Bảng} & \textbf{Nội dung} \\ \hline
-  \endfirsthead
-  \multicolumn{2}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 3.14. (tiếp theo)} \\[3pt]
-  \hline
-  \headrow \textbf{Bảng} & \textbf{Nội dung} \\ \hline
-  \endhead
-  \endfoot
-  \endlastfoot
-  \texttt{users}, \texttt{refresh\_tokens} & Tài khoản, vai trò và phiên đăng nhập \\ \hline
-  \texttt{scenes}, \texttt{scene\_items} & Ảnh đã cắt tile (theo ngày hoặc tải lên) và danh sách scene Planet thành phần \\ \hline
-  \texttt{jobs} & Lần phân tích: tham số, trạng thái, tiến độ và kết quả tóm tắt \\ \hline
-  \texttt{gpu\_tasks} & Từng cụm tile gửi GPU, máy đang xử lý và thời hạn giữ task \\ \hline
-  \texttt{gpu\_nodes} & Danh sách và trạng thái sức khỏe của các máy GPU \\ \hline
-  \texttt{h3\_cells}, \texttt{h3\_flood} & Lưới ô H3; tỉ lệ ngập và số nhà ngập theo job, ngày và ô \\ \hline
-  \texttt{alerts}, \texttt{push\_subscriptions} & Cảnh báo đã phát, vị trí và đăng ký Web Push của người dùng \\ \hline
-\end{longtable}
-}
+\subsubsection{Hai tính năng xử lý trọng tâm}
 
-Cây thư mục tổ chức dữ liệu trên ổ lưu trữ dùng chung Block Storage được bố trí như sau:
+\paragraph{Phân tích ảnh ngập qua GPU và hậu xử lý}
 
-\begin{codeblock}
-/mnt/block_storage/
-|-- geoai_raw/                 anh tho, OSM (Ingestion Service ghi)
-|-- geoai_processed/           flood-map-tile ghi, VM web chi doc
-|   |-- training_dataset/      tile 4 kenh theo vung, theo ngay
-|   |-- rgb_tiles/             tile RGB cung luoi
-|   |-- uploads/               batch anh nguoi dung tai len
-|   |-- pmtiles/               nha/duong dang vector tile
-|   `-- routing/               graph theo nam, mask ngap, diem chan
-`-- geoai-flood-app/           VM web ghi
-    |-- jobs/<ma job>/         ket qua tung lan phan tich
-    |-- tiles/                 cache tile ban do
-    `-- cache/gpu/             cache ket qua GPU theo tile
-\end{codeblock}
+Khi người dùng chọn vùng quan tâm và chọn phân tích vùng đó, hệ thống chạy tác vụ gọi mô hình để tạo lớp mask nước từ ảnh và tính các ảnh hưởng (Hình 3.10):
 
-Các bản sao của tile 4 kênh, tile RGB, ảnh nền và PMTiles được đồng bộ lên Cloudflare R2 để máy GPU và trình duyệt tải trực tiếp, giảm tải băng thông cho VM web.
-
-\subsubsection{Giao diện lập trình (API) và bảo mật}
-
-Các giao diện lập trình chính giữa trình duyệt với \texttt{geoai-flood-app} và giữa các dịch vụ ngoài khối web được tổng hợp trong Bảng 3.15 và Bảng 3.16.
-
-{
-\fontsize{10}{12.5}\selectfont
-\setlength{\tabcolsep}{4.0pt}
-\phantomsection\addcontentsline{lot}{table}{Bảng 3.15. Các API chính của geoai-flood-app.}
-\begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.18\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.36\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.46\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|}
-  \multicolumn{3}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 3.15. Các API chính của geoai-flood-app.}} \\[4pt]
-  \hline
-  \headrow \textbf{Phương thức} & \textbf{Đường dẫn} & \textbf{Mô tả} \\ \hline
-  \endfirsthead
-  \multicolumn{3}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 3.15. (tiếp theo)} \\[3pt]
-  \hline
-  \headrow \textbf{Phương thức} & \textbf{Đường dẫn} & \textbf{Mô tả} \\ \hline
-  \endhead
-  \endfoot
-  \endlastfoot
-  POST               & \texttt{/api/auth/login}             & Đăng nhập \\ \hline
-  GET / POST / PUT   & \texttt{/api/aois[/\{id\}]}          & Xem, tạo và sửa vùng AOI \\ \hline
-  POST               & \texttt{/api/aois/\{id\}/sync}       & Gửi vùng sang flood-map-tile để tải ảnh \\ \hline
-  GET                & \texttt{/api/scenes}                 & Lấy danh sách ảnh đã cắt tile theo vùng, ngày \\ \hline
-  POST               & \texttt{/api/uploads/ticket}         & Cấp vé tải ảnh lên \\ \hline
-  POST               & \texttt{/api/scenes/register-batch}  & Đăng ký ảnh đã tải lên \\ \hline
-  POST               & \texttt{/api/jobs}                   & Tạo tác vụ phân tích \\ \hline
-  GET                & \texttt{/api/jobs/\{id\}}            & Xem chi tiết, kết quả và đường dẫn tải \\ \hline
-  GET                & \texttt{/api/jobs/stream}            & Đẩy trạng thái job theo thời gian thực \\ \hline
-  GET                & \texttt{/api/h3/cells}               & Lấy ô H3 kèm tỉ lệ ngập và số nhà ngập \\ \hline
-  POST               & \texttt{/api/alerts}                 & Gửi cảnh báo tới các ô ngập \\ \hline
-  GET                & \texttt{/api/evacuate}               & Tìm đường di tản đi bộ \\ \hline
-  POST               & \texttt{/api/route}                  & Tìm đường A $\rightarrow$ B trong vùng ngập \\ \hline
-  GET / PATCH        & \texttt{/api/admin/nodes[/\{name\}]} & Quản lý danh sách máy GPU \\ \hline
-\end{longtable}
-}
-
-{
-\fontsize{10}{12.5}\selectfont
-\setlength{\tabcolsep}{4.0pt}
-\phantomsection\addcontentsline{lot}{table}{Bảng 3.16. Các API của các service ngoài khối web.}
-\begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.19\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.43\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.38\textwidth - 2\tabcolsep - 1.383\arrayrulewidth\relax}|}
-  \multicolumn{3}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 3.16. Các API của các service ngoài khối web.}} \\[4pt]
-  \hline
-  \headrow \textbf{Service} & \textbf{Đường dẫn} & \textbf{Mô tả} \\ \hline
-  \endfirsthead
-  \multicolumn{3}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 3.16. (tiếp theo)} \\[3pt]
-  \hline
-  \headrow \textbf{Service} & \textbf{Đường dẫn} & \textbf{Mô tả} \\ \hline
-  \endhead
-  \endfoot
-  \endlastfoot
-  GPU Server      & \texttt{GET /health} & Kiểm tra GPU, bộ nhớ và mô hình đã nạp \\ \hline
-  GPU Server      & \texttt{POST /v1/segment-urls/\{model\}} & Nhận danh sách URL tile trên R2, trả xác suất nước \\ \hline
-  GPU Server      & \texttt{POST /v1/segment/\{model\}} & Nhận trực tiếp lô tile, trả xác suất nước \\ \hline
-  Tile API        & \texttt{POST /api/v1/admin/aois} & Tạo hoặc cập nhật vùng cần tải ảnh \\ \hline
-  Tile API        & \texttt{PUT /api/v1/uploads/\allowbreak batches/\{id\}/\allowbreak files/\{i\}/chunks/\{c\}} & Nhận từng mảnh tệp ảnh tải lên \\ \hline
-  Routing Service & \texttt{POST /v1/masks/ingest} & Nạp mask ngập cho lượt phân tích \\ \hline
-  Routing Service & \texttt{POST /v1/route} & Tính tuyến đường tránh ngập hoặc đa phương thức \\ \hline
-\end{longtable}
-}
-
-Về bảo mật, hệ thống áp dụng bảy lớp kiểm soát cơ bản:
 \begin{itemize}
-  \item Lưu lượng từ Internet chỉ đi qua Cloudflare tới Nginx cổng 443; tường lửa VM chỉ chấp nhận dải IP của Cloudflare.
-  \item Máy GPU không mở cổng công khai mà chỉ mở kết nối ra ngoài qua Cloudflare Tunnel và xác thực bằng khóa \texttt{X-API-Key}.
-  \item Mật khẩu người dùng băm bằng Argon2id; access token có thời hạn 15 phút, refresh token có thời hạn 7 ngày và được cấp mới theo mỗi lượt làm mới.
-  \item Phân quyền theo ba vai trò: \texttt{viewer}, \texttt{analyst} và \texttt{admin}.
-  \item Giao tiếp nội bộ giữa các container kiểm tra \texttt{X-Internal-Key}; giao tiếp giữa hai khối dùng \texttt{X-AOI-Token}, vé tải lên JWT và mã xác thực riêng cho Routing Service.
-  \item Các tệp kết quả và tile trên R2 được cấp quyền tải qua đường dẫn có chữ ký và thời hạn ngắn.
-  \item MySQL đặt trong mạng riêng Oracle Cloud; toàn bộ khóa bí mật lưu trong tệp cấu hình riêng ngoài kho mã nguồn Git.
+  \item Analysis Service nhận việc, chia ảnh thành các cụm tile, gửi sang GPU Server để chạy mô hình và nhận về bản đồ mask nước.
+  \item Analysis Service ghép kết quả theo từng ngày, áp ngưỡng và lọc nhiễu, sau đó đối chiếu để tách phần ngập mới và xu hướng nước lan rút.
+  \item Mask ngập được chồng lên dữ liệu Map để tính diện tích vùng ngập, chiều dài tuyến đường, diện tích khu dân cư bị ảnh hưởng và hiển thị lên bản đồ.
 \end{itemize}
 
-\subsubsection{Triển khai thử nghiệm, minh họa thực tế và hạn chế}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{images/chuong-3/hinh-3-10.jpg}
+  \docfigcaption{Hình 3.10. Luồng job phân tích ảnh qua GPU và hậu xử lý.}
+\end{figure}
 
-Hệ thống được triển khai thử nghiệm trên hạ tầng miễn phí và chi phí thấp (Bảng 3.17) và kiểm thử trực quan trên chuỗi ảnh đợt lũ tại Bắc Giang sau bão Yagi tháng 9/2024 (do chưa có nhãn pixel chuẩn cho trận lũ này).
+\paragraph{Tính năng dẫn đường trong vùng ngập}
 
-{
-\fontsize{10.5}{13}\selectfont
-\setlength{\tabcolsep}{4.5pt}
-\phantomsection\addcontentsline{lot}{table}{Bảng 3.17. Môi trường triển khai thử nghiệm ứng dụng.}
-\begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr 0.28\textwidth - 2\tabcolsep - 1.550\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr 0.72\textwidth - 2\tabcolsep - 1.550\arrayrulewidth\relax}|}
-  \multicolumn{2}{@{}c@{}}{\parbox{\textwidth}{\centering\fontsize{11}{14}\selectfont\itshape Bảng 3.17. Môi trường triển khai thử nghiệm ứng dụng.}} \\[4pt]
-  \hline
-  \headrow \textbf{Thành phần} & \textbf{Cấu hình} \\ \hline
-  \endfirsthead
-  \multicolumn{2}{@{}l@{}}{\fontsize{10}{12}\selectfont\itshape Bảng 3.17. (tiếp theo)} \\[3pt]
-  \hline
-  \headrow \textbf{Thành phần} & \textbf{Cấu hình} \\ \hline
-  \endhead
-  \endfoot
-  \endlastfoot
-  VM web        & Oracle Cloud, 1 vCPU, 6 GB RAM, Docker \\ \hline
-  VM xử lý ảnh  & Oracle Cloud, 1 vCPU \\ \hline
-  Cơ sở dữ liệu & MySQL HeatWave, MongoDB Atlas \\ \hline
-  GPU Server    & Colab T4, Kaggle T4, VM thuê \\ \hline
-  Lưu trữ       & Block Storage OCFS2, Cloudflare R2 \\ \hline
-  Dữ liệu       & PlanetScope (chương trình sinh viên), OSM Geofabrik \\ \hline
-\end{longtable}
-}
+Sau mỗi lượt phân tích, mask ngập được nạp vào Routing Service dựng trên GraphHopper [28] và dữ liệu OpenStreetMap (OSM) [15] (Hình 3.11):
 
-Trên giao diện web, người dùng có thể chuyển đổi qua lại giữa bản đồ nền đồ họa (Hình 3.17) và bản đồ nền vệ tinh (Hình 3.18) kết hợp các lớp dữ liệu OpenStreetMap [15] gồm ranh giới hành chính, đường giao thông, khuôn viên và khu dân cư. Hình 3.19 minh họa kết quả phân đoạn vùng ngập sau khi đối chiếu với ảnh ngày trước lũ: màu xanh đậm là phần nước lũ mới ngập thêm, màu xanh nhạt là mặt nước có sẵn trước lũ, đi kèm bảng thống kê diện tích ngập lớn nhất, tuyến đường bị ngập và hướng nước lan -- rút. Hình 3.20 minh họa bản đồ ô lục giác H3 tô màu theo tỉ lệ ngập cùng lộ trình đa phương thức trong vùng ngập (chặng xe đường bộ màu cam nối tiếp chặng xuồng nét đứt màu xanh trắng tới điểm đích nằm sâu trong vùng ngập).
+\begin{itemize}
+  \item Dịch vụ lọc vùng ngập theo mạng đường bộ để tạo vùng ngập và tách lớp mặt nước.
+  \item Khi nhận yêu cầu tìm đường từ điểm A tới điểm B, GraphHopper kết hợp đồ thị với vùng ngập để trả về tuyến đường đi.
+  \item Nếu điểm đích bị nước cô lập, hệ thống tự lập lộ trình đa phương thức gồm chặng xe đường bộ tới mép nước và chặng xuồng qua mặt nước tới vị trí cần tiếp cận.
+\end{itemize}
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\textwidth]{images/chuong-3/hinh-3-9.png}
-  \docfigcaption{Hình 3.17. Giao diện ứng dụng trên bản đồ nền đồ họa.}
+  \includegraphics[width=\textwidth]{images/chuong-3/hinh-3-11.jpg}
+  \docfigcaption{Hình 3.11. Luồng tính năng dẫn đường trong vùng ngập.}
 \end{figure}
 
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=\textwidth]{images/chuong-3/hinh-3-10.png}
-  \docfigcaption{Hình 3.18. Giao diện ứng dụng trên bản đồ nền vệ tinh.}
-\end{figure}
+\subsubsection{Kết quả minh họa trên ứng dụng web}
 
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=\textwidth]{images/chuong-3/hinh-3-11.png}
-  \docfigcaption{Hình 3.19. Phân đoạn vùng ngập so với ngày trước lũ.}
-\end{figure}
+Trên giao diện web, người dùng chuyển đổi qua lại giữa bản đồ nền đồ họa (Hình 3.12) và bản đồ nền vệ tinh (Hình 3.13), kết hợp các lớp dữ liệu OpenStreetMap [15] gồm ranh giới hành chính, đường giao thông, khuôn viên và khu dân cư.
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{images/chuong-3/hinh-3-12.png}
-  \docfigcaption{Hình 3.20. Bản đồ thống kê ngập H3 và tìm đường trong vùng ngập.}
+  \docfigcaption{Hình 3.12. Giao diện ứng dụng trên bản đồ nền đồ họa.}
 \end{figure}
 
-Quá trình vận hành thử nghiệm cũng cho thấy một số hạn chế thực tế của ứng dụng:
-\begin{itemize}
-  \item Hệ thống phụ thuộc ảnh quang học nên những vùng bị mây dày che khuất ngay sau lũ chưa thể quan sát được.
-  \item Sai số của mô hình phân đoạn truyền trực tiếp sang số liệu thống kê; tại vùng đô thị nhiều bóng đổ, số nhà bị tính ngập có thể cao hơn thực tế.
-  \item Độ chính xác của tính năng tìm đường phụ thuộc mức độ đầy đủ và cập nhật của dữ liệu đường bộ OpenStreetMap tại từng địa phương.
-  \item Máy GPU miễn phí (Colab, Kaggle) có giới hạn thời gian phiên chạy, nên khi nhiều job chạy đồng thời phải xếp hàng chờ; việc chuyển đổi đồ thị đường bộ sang năm khác ở lần đầu cũng tốn khoảng 90 giây để GraphHopper nạp lại.
-\end{itemize}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{images/chuong-3/hinh-3-13.png}
+  \docfigcaption{Hình 3.13. Giao diện ứng dụng trên bản đồ nền vệ tinh.}
+\end{figure}
+
+Khi phân tích chuỗi ngày liên tiếp, hệ thống đối chiếu từng ảnh với ảnh mốc trước lũ để tách nước lũ mới khỏi mặt nước có sẵn, tổng hợp diện ngập lớn nhất cùng thống kê nhà, đường và công trình bị ảnh hưởng theo phường, xã (Hình 3.14). Kết quả phân đoạn ngập được gắn trực tiếp với bản đồ mức độ ngập theo khu vực và tính năng dẫn đường cứu hộ đa phương thức gồm chặng xe đường bộ nét liền màu cam nối tiếp chặng xuồng nét đứt màu xanh trắng (Hình 3.15).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{images/chuong-3/hinh-3-14.png}
+  \docfigcaption{Hình 3.14. Phân đoạn vùng ngập so với ngày trước lũ.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{images/chuong-3/hinh-3-15.png}
+  \docfigcaption{Hình 3.15. Bản đồ mức độ ngập và dẫn đường cứu hộ.}
+\end{figure}
 
 \subsection{Kết luận chương 3}
 
-Chương 3 đã đánh giá hai mô hình ResNet34-UNet và Clay UNet Hybrid trên tập kiểm tra đa nguồn gồm 847 tile tách biệt theo sự kiện và đoạn sông. Hai mô hình đạt IoU trung bình ba nguồn ngang nhau (0,7574 với ResNet34-UNet và 0,7575 với Clay UNet Hybrid) và bỏ xa phương pháp phân ngưỡng NDWI + Otsu (0,4842). Clay UNet Hybrid nổi trội hơn ở precision đô thị (UrbanFlood) và RiverScope, còn ResNet34-UNet gọn nhẹ hơn và dẫn đầu ở FloodPlanet cùng Event IoU TB. Từ kết quả đó, chương đã trình bày đầy đủ thiết kế kiến trúc, luồng xử lý, cơ sở dữ liệu, API, bảo mật và kết quả triển khai ứng dụng web phân tích ngập chuỗi ngày (dùng Clay UNet Hybrid làm mô hình chính và ResNet34-UNet làm mô hình dự phòng), kết hợp bản đồ ô H3 và tính năng tìm đường trong vùng ngập.
+Chương 3 đã đánh giá hai mô hình ResNet34-UNet và Clay UNet Hybrid trên tập kiểm tra đa nguồn gồm 847 tile tách biệt theo sự kiện và đoạn sông. 
+Hai mô hình đạt IoU trung bình ba nguồn ngang nhau (0,7574 với ResNet34-UNet và 0,7575 với Clay UNet Hybrid) và bỏ xa phương pháp phân ngưỡng NDWI + Otsu (0,4842). 
+Clay UNet Hybrid nổi trội hơn ở dữ liệu ảnh đô thị (UrbanFlood) và RiverScope, còn ResNet34-UNet gọn nhẹ hơn và dẫn đầu ở FloodPlanet. 
+Từ kết quả đó, đồ án đã ứng dụng vào trang web phân tích ngập theo chuỗi ngày, xử lý ảnh vệ tinh, thống kê ngập và dẫn đường trong vùng ngập.
