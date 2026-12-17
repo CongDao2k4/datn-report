@@ -132,14 +132,14 @@ Tuy đơn giản và chạy rất nhanh, cách phân ngưỡng NDWI có ba hạn
 
 \subsubsection{Kiến trúc U-Net}
 
-U-Net [32] là kiến trúc phân đoạn ảnh theo dạng encoder--decoder đối xứng, gồm hai nhánh (Hình 2.4):
+U-Net [32] là kiến trúc phân đoạn ảnh theo dạng encoder--decoder đối xứng do Ronneberger cùng cộng sự đề xuất năm 2015, gồm hai nhánh (Hình 2.4):
 
 \begin{itemize}
-  \item Nhánh thu hẹp (encoder): giảm dần kích thước ảnh qua nhiều tầng tích chập và pooling để rút trích đặc trưng ở nhiều mức độ chi tiết.
-  \item Nhánh mở rộng (decoder): ở từng tầng, phóng to kích thước lên gấp đôi, ghép thêm bản đồ đặc trưng cùng cỡ từ nhánh encoder qua skip connection, rồi đưa qua hai lớp tích chập $3 \times 3$ kèm BN và ReLU.
+  \item Nhánh thu hẹp (encoder): giảm dần kích thước ảnh qua các khối hai lớp tích chập $3 \times 3$ (kèm ReLU) và max-pooling $2 \times 2$ để rút trích đặc trưng ở nhiều tỉ lệ.
+  \item Nhánh mở rộng (decoder): ở từng tầng, phóng to bản đồ đặc trưng lên gấp đôi bằng tích chập chuyển vị $2 \times 2$ (up-conv), ghép thêm đặc trưng từ nhánh encoder qua skip connection rồi đưa qua hai lớp tích chập $3 \times 3$ kèm ReLU. Cuối mạng dùng một lớp tích chập $1 \times 1$ để tạo mask phân đoạn.
 \end{itemize}
 
-Nhờ các skip connection, thông tin cạnh và vị trí chi tiết từ những tầng đầu được chuyển thẳng sang decoder thay vì bị mờ đi ở tầng đáy. Nhờ vậy, mask dự đoán giữ được đường bờ rõ nét ngay cả với kênh rạch nhỏ.
+Nhờ các skip connection, thông tin cạnh và vị trí chi tiết từ những tầng đầu được chuyển thẳng sang decoder thay vì bị mờ đi ở tầng đáy, giúp đường bờ vùng nước sắc nét ngay cả với kênh rạch nhỏ. Ở bản U-Net gốc (Hình 2.4), các lớp tích chập không dùng padding và chưa có Batch Normalization, nên kích thước ảnh bị co nhỏ dần và phải cắt bớt (crop) khi nối skip connection.
 
 \begin{figure}[H]
   \centering
@@ -150,7 +150,7 @@ Nhờ các skip connection, thông tin cạnh và vị trí chi tiết từ nh�
 \subsubsection{Encoder ResNet34 và cấu trúc decoder}
 \label{sec:c2-resnet-encoder}
 
-Đồ án xây dựng ResNet34-UNet bằng thư viện segmentation-models-pytorch (smp) [20] trên PyTorch [21]. Encoder là mạng ResNet34 [16] dùng sẵn trọng số ImageNet [19] và được sửa lớp đầu thành 4 kênh theo công thức~\eqref{eq:conv1-4ch}. Cấu trúc encoder gồm một tầng đầu (tích chập $7 \times 7$, stride 2) và bốn tầng khối BasicBlock (Bảng 2.1, Hình 2.5); khi tích hợp vào U-Net, tầng average pooling và lớp phân loại cuối cùng của ResNet-34 gốc được lược bỏ để giữ lại các bản đồ đặc trưng đa tỉ lệ.
+Trong thực nghiệm, thay vì dùng trực tiếp U-Net gốc (2015), đồ án cài đặt biến thể U-Net hiện đại bằng thư viện segmentation-models-pytorch (smp) [20] trên PyTorch [21]. Encoder tích chập thuần của U-Net gốc được thay bằng mạng ResNet34 [16] dùng sẵn trọng số ImageNet [19] và sửa lớp đầu thành 4 kênh theo công thức~\eqref{eq:conv1-4ch}. Cấu trúc encoder gồm một tầng đầu (tích chập $7 \times 7$, stride 2) và bốn tầng khối BasicBlock (Bảng 2.1, Hình 2.5). Khi tích hợp vào U-Net, tầng average pooling và lớp phân loại cuối cùng của ResNet-34 gốc được bỏ đi để giữ lại các bản đồ đặc trưng đa tỉ lệ.
 
 {
 \fontsize{10}{12.5}\selectfont
@@ -181,7 +181,7 @@ Nhờ các skip connection, thông tin cạnh và vị trí chi tiết từ nh�
   \docfigcaption{Hình 2.5. Kiến trúc mạng ResNet-34 làm encoder (nguồn: [16]).}
 \end{figure}
 
-Phần decoder của smp gồm năm khối giải mã với số kênh giảm dần lần lượt là 256, 128, 64, 32 và 16. Mỗi khối phóng to bản đồ đặc trưng lên gấp đôi, nối với đặc trưng skip cùng kích thước từ encoder rồi qua hai lớp tích chập $3 \times 3$ kèm BN và ReLU. Sau cùng là một lớp tích chập $3 \times 3$ đưa về bản đồ logit 1 kênh kích thước $512 \times 512$. Toàn bộ mô hình có khoảng 24,44 triệu tham số.
+Khác với U-Net gốc, phần decoder của smp dùng tích chập có padding và bổ sung Batch Normalization ở mỗi khối giải mã, giúp giữ nguyên kích thước đầu ra $512 \times 512$ mà không cần crop bản đồ đặc trưng. Decoder gồm năm khối với số kênh giảm dần lần lượt là 256, 128, 64, 32 và 16. Mỗi khối phóng to bản đồ đặc trưng lên gấp đôi bằng phép nội suy, nối với đặc trưng skip cùng kích thước từ encoder rồi qua hai lớp tích chập $3 \times 3$ kèm BN và ReLU. Sau cùng là một lớp tích chập $3 \times 3$ đưa về bản đồ logit 1 kênh kích thước $512 \times 512$. Toàn bộ mô hình có khoảng 24,44 triệu tham số.
 
 \subsubsection{Ưu và nhược điểm}
 \label{sec:c2-resnet-proscons}
