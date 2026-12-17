@@ -164,7 +164,7 @@ Phương pháp phân ngưỡng NDWI (mục~\ref{sec:c2-ndwi}) được chạy tr
 
 Cả hai cách phân ngưỡng NDWI đều cho kết quả thấp hơn nhiều so với mô hình học sâu. Với ngưỡng cố định 0, IoU TB chỉ đạt 0,4280: do nước lũ đục và nông thường có NDWI âm nên recall trên FloodPlanet chỉ đạt 0,4126, còn sự kiện BNA của UrbanFlood rơi xuống IoU bằng 0. Dùng ngưỡng Otsu giúp hạ điểm cắt xuống miền âm và nâng IoU TB lên 0,4842, tăng mạnh trên RiverScope (từ 0,5504 lên 0,7525) nhưng lại giảm ở UrbanFlood (từ 0,4450 xuống 0,3568) vì precision tụt xuống 0,3856 ở các tile nhiều bóng đổ và mái nhà.
 
-So với NDWI + Otsu (0,4842), ResNet34-UNet cao hơn 27,31 điểm phần trăm IoU TB (0,7573) và Clay UNet Hybrid cao hơn 27,33 điểm phần trăm (0,7575). Dù NDWI chạy rất nhanh trên CPU (2,03~ms/tile với ngưỡng 0 và 6,70~ms/tile với Otsu), độ chính xác quá thấp để dùng cho bản đồ ngập. Kết quả này cho thấy cần học đồng thời cả bốn kênh phổ lẫn cấu trúc không gian thay vì phân ngưỡng từng pixel.
+So với NDWI + Otsu (0,4842), ResNet34-UNet cao hơn 27,31 điểm phần trăm IoU TB (0,7573) và Clay UNet Hybrid cao hơn 27,33 điểm phần trăm (0,7575). Dù NDWI chạy rất nhanh trên CPU (2,49~ms/tile với ngưỡng 0 và 7,37~ms/tile với Otsu), độ chính xác quá thấp để dùng cho bản đồ ngập. Kết quả này cho thấy cần học đồng thời cả bốn kênh phổ lẫn cấu trúc không gian thay vì phân ngưỡng từng pixel.
 
 \subsection{Kết quả phân đoạn trực quan}
 
