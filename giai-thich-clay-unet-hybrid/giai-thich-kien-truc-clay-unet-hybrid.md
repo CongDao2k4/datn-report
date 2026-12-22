@@ -64,7 +64,17 @@ $$
 H_{out} = \left\lfloor \frac{H_{in} + 2p - k}{s} \right\rfloor + 1
 $$
 
-với `k` là kích thước nhân, `s` là bước nhảy (stride), `p` là phần đệm (padding). Ví dụ Conv 7×7, s = 2, p = 3 trên ảnh 512: (512 + 6 − 7)/2 + 1 = **256**.
+**Chú thích ký hiệu:**
+
+| Ký hiệu | Nghĩa |
+|---|---|
+| $H_{in}$, $H_{out}$ | Chiều cao trước và sau phép tích chập (chiều rộng tính y hệt) |
+| $k$ | Kích thước nhân (kernel), ví dụ 3 với Conv 3×3 |
+| $s$ | Bước nhảy (stride): mỗi lần trượt nhân dịch đi s ô |
+| $p$ | Phần đệm (padding): số hàng/cột số 0 thêm vào mỗi biên |
+| $\lfloor\cdot\rfloor$ | Làm tròn xuống |
+
+Ví dụ Conv 7×7, s = 2, p = 3 trên ảnh 512: (512 + 6 − 7)/2 + 1 = 256,5 → làm tròn xuống **256**. Conv 3×3, s = 1, p = 1: (H + 2 − 3)/1 + 1 = **H**, giữ nguyên kích thước.
 
 ---
 
@@ -117,6 +127,18 @@ $$
 \mathrm{BN}(x) = \gamma \cdot \frac{x - \mu_B}{\sqrt{\sigma_B^2 + \varepsilon}} + \beta
 $$
 
+**Chú thích ký hiệu:**
+
+| Ký hiệu | Nghĩa |
+|---|---|
+| $x$ | Một giá trị của một kênh, tại một vị trí, của một ảnh |
+| $\mu_B$ | Trung bình của kênh đó, tính trên cả batch và mọi vị trí |
+| $\sigma_B^2$ | Phương sai của kênh đó, tính cùng cách |
+| $\varepsilon$ | Số nhỏ ($10^{-5}$) tránh chia cho 0 |
+| $\gamma$, $\beta$ | Hệ số co giãn và dịch **học được**, mỗi kênh một cặp |
+
+Khi suy luận, $\mu_B$, $\sigma_B^2$ được thay bằng trung bình trượt đã lưu lúc train (chi tiết ở mục 5.4).
+
 ### 3.2. Khối cơ bản BasicBlock
 
 ![BasicBlock của ResNet](hinh/h03_basicblock.png)
@@ -126,6 +148,17 @@ ResNet34 được xây từ **BasicBlock**: hai lớp Conv 3×3, kèm một **đ
 $$
 y = \mathrm{ReLU}\big(x + F(x)\big), \qquad F(x) = \mathrm{BN}(W_2 * \mathrm{ReLU}(\mathrm{BN}(W_1 * x)))
 $$
+
+**Chú thích ký hiệu:**
+
+| Ký hiệu | Nghĩa |
+|---|---|
+| $x$ | Đầu vào của khối (C × H × W) |
+| $y$ | Đầu ra của khối |
+| $F(x)$ | "Nhánh chính": phần khối phải học (phần dư, residual) |
+| $W_1$, $W_2$ | Trọng số của hai lớp Conv 3×3 (học được), mỗi cái C × C × 3 × 3 |
+| $*$ | Phép tích chập |
+| $x + F(x)$ | Cộng từng phần tử: đường tắt mang x nguyên vẹn cộng vào kết quả nhánh chính |
 
 **Vì sao cần đường tắt?** Ở mạng rất sâu, gradient bị yếu dần khi lan ngược qua nhiều lớp. Đường tắt cho gradient một "đường cao tốc" đi thẳng về các lớp đầu. Ngoài ra, khối chỉ cần học **phần chênh lệch** F(x) thay vì học lại toàn bộ.
 
@@ -191,13 +224,42 @@ $$
 \mathrm{Attention}(Q, K, V) = \mathrm{softmax}\!\left(\frac{QK^\top}{\sqrt{d}}\right) V, \qquad d = 64
 $$
 
-Q (query), K (key), V (value) là ba phép chiếu tuyến tính của chính các token. Ma trận `softmax(QKᵀ/√d)` có kích thước 1025 × 1025: hàng i cho biết token i "chú ý" bao nhiêu vào từng token khác.
+với $Q = X W_Q$, $K = X W_K$, $V = X W_V$.
+
+**Chú thích ký hiệu:**
+
+| Ký hiệu | Nghĩa | Kích thước (1 ô, 1 head) |
+|---|---|---|
+| $X$ | Chuỗi token đầu vào (sau LayerNorm) | 1025 × 1024 |
+| $W_Q, W_K, W_V$ | Ma trận chiếu (đã pretrain, đóng băng), không bias | 1024 × 64 |
+| $Q$ (query) | "Tôi đang tìm gì?" của từng token | 1025 × 64 |
+| $K$ (key) | "Tôi có gì để được tìm thấy?" của từng token | 1025 × 64 |
+| $V$ (value) | "Nội dung tôi đưa ra nếu được chọn" | 1025 × 64 |
+| $K^\top$ | Ma trận chuyển vị của K | 64 × 1025 |
+| $QK^\top$ | Điểm tương đồng giữa mọi cặp token (tích vô hướng) | 1025 × 1025 |
+| $d = 64$ | Số chiều mỗi head. Chia $\sqrt{d} = 8$ để điểm không quá lớn, tránh softmax bị "bão hoà" | |
+| $\mathrm{softmax}$ | Theo từng hàng: $\mathrm{softmax}(a)_j = e^{a_j}/\sum_t e^{a_t}$, biến điểm thành trọng số dương, tổng = 1 | 1025 × 1025 |
+| Kết quả | Mỗi token mới = tổng có trọng số các V | 1025 × 64 |
+
+Hàng i của ma trận softmax cho biết token i "chú ý" bao nhiêu vào từng token khác. **Multi-head:** 16 head chạy song song, mỗi head 64 chiều; nối lại được 16 × 64 = 1024 chiều, rồi nhân thêm một ma trận chiếu ra $W_O$ (1024 × 1024).
 
 Mỗi khối Transformer (kiểu pre-norm):
 
 $$
 x \leftarrow x + \mathrm{MHSA}\big(\mathrm{LN}(x)\big), \qquad x \leftarrow x + \mathrm{FFN}\big(\mathrm{LN}(x)\big)
 $$
+
+**Chú thích ký hiệu:**
+
+| Ký hiệu | Nghĩa |
+|---|---|
+| $x$ | Chuỗi token (1025 × 1024) |
+| $\leftarrow$ | "Gán lại": x mới bằng vế phải |
+| $\mathrm{LN}$ | LayerNorm: với **mỗi token**, trừ trung bình và chia độ lệch chuẩn của 1024 số của chính nó, rồi nhân γ cộng β (khác BN ở chỗ không tính qua batch) |
+| $\mathrm{MHSA}$ | Multi-head self-attention ở trên |
+| $\mathrm{FFN}(t)$ | $W_2\,\mathrm{GELU}(W_1 t + b_1) + b_2$, với $W_1$: 1024 → 4096, $W_2$: 4096 → 1024, áp riêng cho từng token |
+| $x + \dots$ | Kết nối dư, giống ResNet |
+| Pre-norm | LN đặt **trước** MHSA/FFN (không phải sau) |
 
 ### 4.3. Hình dạng qua từng bước
 
@@ -234,116 +296,588 @@ Phân đoạn cần cả hai đầu, nên lấy một khối ở mỗi phần ba
 
 ## 5. Bản đồ ngữ cảnh ctx
 
-![Nén đặc trưng Clay thành ctx](hinh/h05_ctx.png)
+### 5.0. Bài toán cần giải
 
-### 5.1. Công thức
-
-$$
-\mathrm{ctx} = \mathrm{GELU}\Big(\mathrm{BN}\big(W_{p} * [z_{8};\, z_{16};\, z_{24}]\big)\Big), \qquad W_{p} \in \mathbb{R}^{256\times 3072\times 1\times 1}
-$$
-
-- `[z₈; z₁₆; z₂₄]`: nối kênh ba tầng → 3072 × 64 × 64.
-- `W_p *`: **Conv 1×1, 3072 → 256, không bias**.
-- `BN`: BatchNorm2d(256).
-- `GELU`: hàm kích hoạt.
-
-Kết quả: **ctx : B × 256 × 64 × 64** (tỉ lệ 1/8). Mỗi pixel của ctx là một vector 256 số, phủ 8 × 8 px gốc (≈ 24 × 24 m), nhưng mang ngữ cảnh của cả ô 768 m.
-
-### 5.2. Giải thích từng phép
-
-**Conv 1×1 là gì?** Nhân chỉ có kích thước 1 × 1 nên không nhìn sang hàng xóm. Tại mỗi vị trí (h, w), nó nhân vector 3072 số với ma trận 256 × 3072 để ra vector 256 số. Đây là phép **trộn và nén kênh**, không đụng tới không gian. Số tham số: 256 × 3072 = 786 432. Không cần bias vì BN ngay sau đã có tham số dịch β.
-
-**Vì sao cần BN?** Ba tầng ViT có thang đo khác nhau, và phân phối đặc trưng ViT khác hẳn đặc trưng CNN sắp được ghép. BN đưa ctx về quanh 0, phương sai 1.
-
-**GELU là gì?**
+Sau mục 4, Clay cho ra ba tensor:
 
 $$
-\mathrm{GELU}(x) = x \cdot \Phi(x)
+z_8,\ z_{16},\ z_{24} \in \mathbb{R}^{B \times 1024 \times 64 \times 64}
 $$
 
-trong đó Φ là hàm phân phối tích luỹ của phân phối chuẩn. GELU giống ReLU nhưng mượt hơn: giá trị dương giữ gần nguyên, giá trị âm bị ép về gần 0 (nhỏ nhất ≈ −0,17). Đây cũng là hàm kích hoạt bên trong Clay.
+**Chú thích ký hiệu:**
 
-**Vì sao chọn 256 kênh?** Ghép thẳng 3072 kênh vào tầng 1/8 (CNN chỉ có 128 kênh) thì ngữ cảnh sẽ lấn át đặc trưng CNN, và riêng Conv 3×3 của FuseBlock đã tốn ~3,5 triệu tham số. Với 256 kênh, ctx có số kênh cùng cỡ với các tầng 1/8 → 1/32 của ResNet34 (128/256/512).
+| Ký hiệu | Nghĩa |
+|---|---|
+| $z_8$ | Đặc trưng lấy ở **đầu ra khối Transformer thứ 8** của Clay (chỉ số 7 trong code, vì Python đếm từ 0), đã qua LayerNorm cuối và bỏ token CLS |
+| $z_{16}$, $z_{24}$ | Tương tự, ở khối 16 và khối 24 (khối cuối cùng) |
+| $\mathbb{R}^{B\times 1024\times 64\times 64}$ | "Tập các tensor số thực có 4 chiều kích thước B, 1024, 64, 64" |
+| B | Số tile trong batch |
+| 1024 | Số chiều của một token Clay (mỗi vị trí có 1024 số) |
+| 64 × 64 | Lưới vị trí. Mỗi vị trí ứng với một patch 8 × 8 px của tile 512 × 512 |
 
-**Giá trị trong ctx không phải xác suất.** Đó là đặc trưng trừu tượng, dương hoặc âm nhẹ.
+Ta muốn đưa thông tin này vào ResNet34, nhưng **không thể ghép thẳng** vì ba lý do:
 
-### 5.3. Điều chuẩn (chỉ khi train)
+1. **Quá nhiều kênh.** Ba tensor cộng lại là 3072 kênh, trong khi f₃ của ResNet34 chỉ có 128 kênh. Ghép thẳng thì ngữ cảnh "át" đặc trưng CNN, và các lớp conv phía sau sẽ phình to.
+2. **Thang đo khác nhau.** Giá trị trong z₈, z₁₆, z₂₄ có trung bình và độ lớn khác nhau, và khác hẳn đặc trưng CNN (CNN sau ReLU thì toàn ≥ 0).
+3. **Clay đóng băng.** Ta không chỉnh được Clay, nên cần **một lớp học được nằm giữa** để "phiên dịch" ngôn ngữ của Clay sang ngôn ngữ mà ResNet hiểu.
 
-Hai lớp dropout áp liên tiếp lên ctx:
+Lớp phiên dịch đó là khối **`clay_proj`**, và đầu ra của nó gọi là **ctx** (context map, bản đồ ngữ cảnh).
 
-1. **Dropout2d, p = 0,1:** mỗi kênh trong 256 kênh có xác suất 0,1 bị tắt toàn bộ bản đồ. Mô hình không thể dựa vào vài kênh riêng lẻ.
-2. **Context dropout theo mẫu, p = 0,3:** với mỗi mẫu i trong batch, rút `mᵢ ~ Bernoulli(0,7)`:
+### 5.1. Bước A — Ghép token thành bản đồ 64 × 64
+
+Đầu ra của mỗi khối Clay là một **chuỗi token**, chưa phải ảnh. Sau khi bỏ CLS, mỗi ô 256 × 256 còn 1024 token, đánh số $n = 0, 1, \dots, 1023$. Token thứ n được đặt về hàng r, cột c trong lưới 32 × 32 của ô:
 
 $$
-\mathrm{ctx}_i \leftarrow \frac{m_i}{1 - 0{,}3}\,\mathrm{ctx}_i
+r = \left\lfloor \frac{n}{32} \right\rfloor, \qquad c = n \bmod 32
 $$
 
-Khoảng 30% mẫu **không có ctx** (ctx = 0). Hệ số 1/0,7 giữ kỳ vọng không đổi, nên lúc suy luận chỉ cần tắt dropout. **Mục đích:** ép nhánh ResNet34 tự phân đoạn tốt, không "lười" dựa hết vào Clay.
+Ô thứ q (q = 0, 1, 2, 3, theo thứ tự trên-trái, trên-phải, dưới-trái, dưới-phải) nằm ở hàng ô $q_r = \lfloor q/2 \rfloor$, cột ô $q_c = q \bmod 2$. Vị trí cuối cùng trên lưới 64 × 64 là:
+
+$$
+z_\ell\big[b,\ :,\ 32\,q_r + r,\ 32\,q_c + c\big] = \text{token}_{\ell}(b, q, n)
+$$
+
+**Chú thích ký hiệu:**
+
+| Ký hiệu | Nghĩa |
+|---|---|
+| $n$ | Số thứ tự token trong một ô (0 đến 1023) |
+| $\lfloor \cdot \rfloor$ | Phép làm tròn xuống (lấy phần nguyên) |
+| $n \bmod 32$ | Phần dư khi chia n cho 32 |
+| $r, c$ | Hàng, cột của token trong lưới 32 × 32 của một ô |
+| $q$, $q_r$, $q_c$ | Số thứ tự ô (0–3), hàng ô (0/1), cột ô (0/1) |
+| $\ell$ | Khối Transformer được lấy: 8, 16 hoặc 24 |
+| $b$ | Chỉ số tile trong batch |
+| $:$ | "Lấy tất cả" theo chiều kênh (1024 số của token) |
+| $\text{token}_\ell(b,q,n)$ | Vector 1024 số của token n, ô q, tile b, tại khối ℓ |
+
+Ví dụ: token n = 33 của ô q = 3 (dưới-phải) có r = 1, c = 1, nên nằm ở vị trí (32 + 1, 32 + 1) = **(33, 33)** trên lưới 64 × 64.
+
+### 5.2. Bước B — Nối kênh ba tầng
+
+$$
+Z = [\,z_8;\ z_{16};\ z_{24}\,] \in \mathbb{R}^{B\times 3072\times 64\times 64}
+$$
+
+**Chú thích:** dấu $[\,\cdot\,;\,\cdot\,]$ là **nối theo chiều kênh** (`torch.cat(..., dim=1)`): đặt các tensor chồng lên nhau theo chiều sâu, không cộng. Kênh 1–1024 của Z là z₈, kênh 1025–2048 là z₁₆, kênh 2049–3072 là z₂₄. Phép này không có tham số.
+
+Tại mỗi vị trí (i, j), $Z_b(i,j)$ là một vector 3072 số: 1024 số "góc nhìn nông", 1024 số "góc nhìn giữa", 1024 số "góc nhìn sâu" của Clay về đúng patch đó.
+
+### 5.3. Bước C — Conv 1×1: nén 3072 → 256 kênh
+
+![Conv 1×1 tại từng vị trí](hinh/h10_conv1x1_tung_pixel.png)
+
+**Công thức tại một vị trí:**
+
+$$
+a_{b,k}(i,j) = \sum_{m=1}^{3072} W_p[k, m]\cdot Z_{b,m}(i,j), \qquad k = 1,\dots,256
+$$
+
+Viết gọn dạng ma trận: $a_b(i,j) = W_p\, Z_b(i,j)$.
+
+**Chú thích ký hiệu:**
+
+| Ký hiệu | Nghĩa | Kích thước |
+|---|---|---|
+| $Z_{b,m}(i,j)$ | Giá trị kênh m của Z, tile b, tại vị trí (i, j) | 1 số |
+| $W_p$ | Ma trận trọng số **học được** của Conv 1×1 (p = projection, phép chiếu) | 256 × 3072 |
+| $W_p[k,m]$ | Trọng số nối kênh vào m với kênh ra k | 1 số |
+| $\sum_{m=1}^{3072}$ | Cộng dồn qua cả 3072 kênh vào | |
+| $a_{b,k}(i,j)$ | Kênh ra thứ k tại (i, j), **trước** BN | 1 số |
+| $k$ | Chỉ số kênh ra (1 đến 256) | |
+
+**Hiểu thế nào?**
+
+- Mỗi kênh ra k là một **tổ hợp tuyến tính có trọng số** của 3072 đặc trưng Clay. Có thể hình dung mỗi kênh là một "câu hỏi" mà mạng tự học, ví dụ "vùng này có giống đồng bằng ngập không?". Hàng k của $W_p$ chính là cách đặt câu hỏi đó.
+- Nhân 1 × 1 nên phép này **không nhìn sang hàng xóm**: chỉ trộn kênh tại chỗ. Mọi vị trí dùng **chung một** $W_p$.
+- Khi viết trong toàn bộ tensor: $a = W_p * Z$, với dấu $*$ là tích chập (ở đây nhân 1 × 1 nên chính là nhân ma trận tại từng vị trí).
+
+**Số tham số:** $256 \times 3072 = 786\,432$.
+
+**Vì sao không có bias?** Nếu có bias $b_k$ thì $a_k + b_k$ đi vào BN, mà BN lại trừ trung bình theo kênh, nên $b_k$ bị triệt tiêu:
+
+$$
+\mathrm{BN}(a_k + b_k) = \gamma_k\frac{(a_k + b_k) - (\mu_k + b_k)}{\sqrt{\sigma_k^2+\varepsilon}} + \beta_k = \mathrm{BN}(a_k)
+$$
+
+Bias là thừa; vai trò "dịch" đã có $\beta_k$ của BN đảm nhận.
+
+### 5.4. Bước D — BatchNorm2d(256)
+
+**Bước D.1: tính thống kê theo từng kênh k** trên cả batch và mọi vị trí:
+
+$$
+\mu_k = \frac{1}{B\cdot 64\cdot 64}\sum_{b=1}^{B}\sum_{i=1}^{64}\sum_{j=1}^{64} a_{b,k}(i,j), \qquad
+\sigma_k^2 = \frac{1}{B\cdot 64\cdot 64}\sum_{b,i,j}\big(a_{b,k}(i,j)-\mu_k\big)^2
+$$
+
+**Bước D.2: chuẩn hoá rồi co giãn, dịch:**
+
+$$
+\hat a_{b,k}(i,j) = \frac{a_{b,k}(i,j)-\mu_k}{\sqrt{\sigma_k^2+\varepsilon}}, \qquad
+y_{b,k}(i,j) = \gamma_k\,\hat a_{b,k}(i,j) + \beta_k
+$$
+
+**Chú thích ký hiệu:**
+
+| Ký hiệu | Nghĩa |
+|---|---|
+| $\mu_k$ | Trung bình của kênh k (đọc là "muy") |
+| $\sigma_k^2$ | Phương sai của kênh k (đọc là "xích-ma bình phương"); $\sigma_k$ là độ lệch chuẩn |
+| $B\cdot 64\cdot 64$ | Tổng số giá trị của kênh k trong batch |
+| $\varepsilon$ | Số rất nhỏ (mặc định $10^{-5}$) để tránh chia cho 0 |
+| $\hat a$ | Giá trị đã chuẩn hoá: trung bình 0, phương sai 1 |
+| $\gamma_k$ | Hệ số co giãn **học được** của kênh k (đọc là "gam-ma"), khởi tạo 1 |
+| $\beta_k$ | Hệ số dịch **học được** của kênh k (đọc là "bê-ta"), khởi tạo 0 |
+| $y_{b,k}(i,j)$ | Đầu ra BN |
+
+**Khi train và khi suy luận:**
+
+- **Khi train:** dùng $\mu_k, \sigma_k^2$ tính ngay trên batch hiện tại, đồng thời cập nhật trung bình trượt: $\mu^{run}_k \leftarrow 0{,}9\,\mu^{run}_k + 0{,}1\,\mu_k$ (tương tự cho phương sai). Hệ số 0,1 là `momentum` mặc định của PyTorch.
+- **Khi suy luận:** dùng $\mu^{run}_k$ và $\sigma^{2,run}_k$ đã lưu, nên kết quả không phụ thuộc vào ảnh nào nằm chung batch.
+
+**Số tham số học được:** $\gamma$ và $\beta$, mỗi cái 256 số, tổng 512. ($\mu^{run}, \sigma^{2,run}$ là bộ đệm, không học bằng gradient.)
+
+**Vì sao cần BN ở đây?** z₈, z₁₆, z₂₄ có thang đo khác nhau. Sau khi trộn qua $W_p$, mỗi kênh có thể có trung bình và độ lớn tuỳ ý. BN đưa từng kênh về quanh 0 với độ lớn cỡ 1, rồi để mạng tự chọn thang đo phù hợp qua $\gamma, \beta$. Nhờ vậy ctx có thang đo "dễ chịu" với FuseBlock phía sau.
+
+### 5.5. Bước E — GELU
+
+$$
+\mathrm{ctx}_{b,k}(i,j) = \mathrm{GELU}\big(y_{b,k}(i,j)\big), \qquad
+\mathrm{GELU}(x) = x\cdot\Phi(x), \qquad \Phi(x) = \tfrac{1}{2}\Big[1 + \mathrm{erf}\big(\tfrac{x}{\sqrt 2}\big)\Big]
+$$
+
+**Chú thích ký hiệu:**
+
+| Ký hiệu | Nghĩa |
+|---|---|
+| $\Phi(x)$ | Hàm phân phối tích luỹ của phân phối chuẩn N(0, 1): xác suất một biến chuẩn ≤ x. Giá trị trong (0, 1) |
+| $\mathrm{erf}$ | Hàm sai số (error function), dùng để tính $\Phi$ |
+| $x\cdot\Phi(x)$ | Giữ lại x theo "mức độ" x lớn hơn phần lớn các giá trị chuẩn |
+
+**Bảng giá trị để hình dung:**
+
+| x | −3 | −1 | −0,75 | 0 | 1 | 2 |
+|---|---|---|---|---|---|---|
+| Φ(x) | 0,001 | 0,159 | 0,227 | 0,5 | 0,841 | 0,977 |
+| GELU(x) | −0,004 | −0,159 | **−0,170** (nhỏ nhất) | 0 | 0,841 | 1,954 |
+
+So với ReLU (cắt cứng về 0), GELU mượt hơn và cho phép một chút giá trị âm. Clay dùng GELU bên trong, nên dùng GELU ở đây giữ cho "phong cách" đặc trưng nhất quán.
+
+### 5.6. Công thức gộp và ý nghĩa của ctx
+
+Gộp bước B–E:
+
+$$
+\boxed{\ \mathrm{ctx} = \mathrm{GELU}\Big(\mathrm{BN}\big(W_p * [\,z_8;\ z_{16};\ z_{24}\,]\big)\Big) \in \mathbb{R}^{B\times 256\times 64\times 64}\ }
+$$
+
+Viết tại một vị trí, cho kênh k:
+
+$$
+\mathrm{ctx}_{b,k}(i,j) = \mathrm{GELU}\!\left(\gamma_k\,\frac{\sum_{m=1}^{3072}W_p[k,m]\,Z_{b,m}(i,j) - \mu_k}{\sqrt{\sigma_k^2+\varepsilon}} + \beta_k\right)
+$$
+
+**ctx mang gì?**
+
+- **Hình dạng:** 256 kênh × lưới 64 × 64, tỉ lệ **1/8** của tile.
+- **Một "pixel" của ctx:** vector 256 số, phủ 8 × 8 px gốc (≈ 24 × 24 m ở GSD 3 m).
+- **Nội dung:** không phải màu, không phải xác suất. Đó là 256 "câu trả lời" mà mạng tự học, tóm tắt điều Clay hiểu về patch đó **trong ngữ cảnh cả ô 256 × 256 px** (≈ 768 × 768 m), nhờ self-attention.
+- **Miền giá trị:** sau GELU, mỗi giá trị ≥ −0,17, thường nằm quanh 0 đến vài đơn vị.
+
+**Tổng tham số `clay_proj`:** $786\,432 + 512 = 786\,944 \approx$ **0,79 triệu**.
+
+### 5.7. Ví dụ số (thu nhỏ)
+
+Để dễ tính tay, giả sử chỉ có **4 kênh vào** (thay cho 3072) và **2 kênh ra** (thay cho 256).
+
+**Đầu vào tại một vị trí:** $Z(i,j) = [\,0{,}5;\ -1{,}0;\ 2{,}0;\ 0{,}3\,]$
+
+**Trọng số:**
+
+$$
+W_p = \begin{bmatrix} 0{,}2 & 0{,}1 & 0{,}3 & -0{,}5 \\ -0{,}4 & 0{,}2 & 0{,}1 & 0{,}6 \end{bmatrix}
+$$
+
+**Conv 1×1:**
+
+- $a_1 = 0{,}2(0{,}5) + 0{,}1(-1) + 0{,}3(2) - 0{,}5(0{,}3) = 0{,}1 - 0{,}1 + 0{,}6 - 0{,}15 = 0{,}45$
+- $a_2 = -0{,}4(0{,}5) + 0{,}2(-1) + 0{,}1(2) + 0{,}6(0{,}3) = -0{,}2 - 0{,}2 + 0{,}2 + 0{,}18 = -0{,}02$
+
+**BN** (giả sử thống kê của batch là $\mu = (0{,}05;\ 0{,}30)$, $\sigma^2 = (0{,}16;\ 0{,}04)$, $\gamma = 1$, $\beta = 0$, bỏ qua ε):
+
+- $\hat a_1 = (0{,}45 - 0{,}05)/\sqrt{0{,}16} = 0{,}40/0{,}4 = 1{,}0$
+- $\hat a_2 = (-0{,}02 - 0{,}30)/\sqrt{0{,}04} = -0{,}32/0{,}2 = -1{,}6$
+
+**GELU:**
+
+- $\mathrm{ctx}_1 = 1{,}0 \cdot \Phi(1{,}0) = 0{,}841$
+- $\mathrm{ctx}_2 = -1{,}6 \cdot \Phi(-1{,}6) = -1{,}6 \cdot 0{,}055 \approx -0{,}088$
+
+**Kết quả:** ctx tại vị trí này là $[\,0{,}841;\ -0{,}088\,]$. Kênh 1 "bật" mạnh, kênh 2 gần như tắt.
+
+### 5.8. Điều chuẩn ctx khi train
+
+![Hai lớp dropout trên ctx](hinh/h13_dropout_ctx.png)
+
+Hai phép dropout áp **liên tiếp** lên ctx, **chỉ khi train** (`model.train()`). Khi suy luận (`model.eval()`), cả hai là phép đồng nhất (giữ nguyên ctx).
+
+**(1) Dropout2d theo kênh, $p_c = 0{,}1$:**
+
+$$
+\mathrm{ctx}_{b,k} \leftarrow \frac{r_{b,k}}{1-p_c}\,\mathrm{ctx}_{b,k}, \qquad r_{b,k}\sim\mathrm{Bernoulli}(1-p_c)
+$$
+
+**(2) Context dropout theo mẫu, $p_s = 0{,}3$:**
+
+$$
+\mathrm{ctx}_{b} \leftarrow \frac{m_{b}}{1-p_s}\,\mathrm{ctx}_{b}, \qquad m_{b}\sim\mathrm{Bernoulli}(1-p_s)
+$$
+
+**Chú thích ký hiệu:**
+
+| Ký hiệu | Nghĩa |
+|---|---|
+| $\mathrm{ctx}_{b,k}$ | **Toàn bộ** bản đồ 64 × 64 của kênh k, tile b |
+| $\mathrm{ctx}_{b}$ | Toàn bộ ctx (256 × 64 × 64) của tile b |
+| $r_{b,k}$ | Số ngẫu nhiên 0 hoặc 1, bằng 1 với xác suất 0,9. Rút riêng cho từng cặp (b, k) |
+| $m_b$ | Số ngẫu nhiên 0 hoặc 1, bằng 1 với xác suất 0,7. Rút riêng cho từng tile |
+| $\mathrm{Bernoulli}(q)$ | Phân phối "tung đồng xu lệch": ra 1 với xác suất q, ra 0 với xác suất 1 − q |
+| $1/(1-p)$ | Hệ số bù (inverted dropout) |
+
+**Vì sao cần hệ số bù $1/(1-p)$?** Lấy kỳ vọng: $\mathbb{E}[r/(1-p)] = (1-p)/(1-p) = 1$. Vậy **trung bình** ctx sau dropout bằng ctx gốc. Khi suy luận không dropout, ctx có đúng thang đo mà mạng đã quen lúc train.
+
+**Hệ quả kết hợp:** một kênh của một tile sống sót với xác suất $0{,}9 \times 0{,}7 = 0{,}63$, và khi sống thì được nhân $1/0{,}63 \approx 1{,}59$.
+
+**Mục đích của từng lớp:**
+
+- **Dropout2d:** không cho mạng phụ thuộc vào vài kênh ctx đơn lẻ. Mạng phải phân tán thông tin ra nhiều kênh.
+- **Context dropout:** khoảng 30% tile trong mỗi batch train **hoàn toàn không có Clay** (ctx = 0). Ở các tile đó, FuseBlock chỉ còn thấy f. Như vậy ResNet34 buộc phải tự phân đoạn tốt; Clay chỉ đóng vai "bổ sung", không phải "chỗ dựa". Điều này quan trọng vì Clay đóng băng và chưa từng thấy ảnh 8-bit đã giãn màu của FloodPlanet, nên ngữ cảnh của nó có thể kém tin cậy ở một số ảnh.
 
 ---
 
 ## 6. FuseBlock
 
-### 6.1. FuseBlock là gì?
+### 6.0. FuseBlock là gì, nằm ở đâu, làm gì?
 
-FuseBlock (khối ghép ngữ cảnh có điều kiện) là module nhận **đặc trưng CNN f** và **ctx**, rồi trả về **f' cùng kích thước với f** nhưng đã được điều chỉnh theo ngữ cảnh. Nó được đặt tại **f₃, f₄, f₅** (1/8, 1/16, 1/32).
+**FuseBlock** (khối ghép ngữ cảnh có điều kiện) là một module nhỏ, học được, có nhiệm vụ:
+
+- **Nhận vào:** đặc trưng CNN $f_k$ của một tầng ResNet34, và bản đồ ngữ cảnh ctx.
+- **Trả ra:** $f'_k$ có **đúng cùng kích thước** với $f_k$, nhưng đã được hiệu chỉnh theo ngữ cảnh Clay.
+
+Có **3 FuseBlock riêng biệt** (không dùng chung trọng số), đặt sau layer2, layer3, layer4 của ResNet34:
+
+| FuseBlock | Nhận | Trả | Đi tiếp vào |
+|---|---|---|---|
+| Fuse₃ | $f_3$: 128 × 64 × 64 | $f'_3$: 128 × 64 × 64 | Skip sang D2 |
+| Fuse₄ | $f_4$: 256 × 32 × 32 | $f'_4$: 256 × 32 × 32 | Skip sang D1 |
+| Fuse₅ | $f_5$: 512 × 16 × 16 | $f'_5$: 512 × 16 × 16 | Bottleneck, vào D1 |
+
+**Lưu ý quan trọng:** FuseBlock ghép vào **đặc trưng encoder**, không ghép vào decoder. Decoder chỉ nhận lại $f'_3, f'_4, f'_5$ qua skip và bottleneck, như một U-Net bình thường. Vì vậy decoder không cần sửa gì.
 
 ![Cấu trúc FuseBlock](hinh/h06_fuseblock.png)
 
-### 6.2. Năm bước
+Từ đây, viết gọn $f$ thay cho $f_k$, với $f\in\mathbb{R}^{B\times C_f\times h\times w}$:
 
-Với `f ∈ ℝ^{B×C_f×h×w}` và `ctx ∈ ℝ^{B×256×64×64}`:
+| Ký hiệu | Nghĩa | Fuse₃ | Fuse₄ | Fuse₅ |
+|---|---|---|---|---|
+| $C_f$ | Số kênh của f | 128 | 256 | 512 |
+| $h \times w$ | Kích thước không gian của f | 64 × 64 | 32 × 32 | 16 × 16 |
 
-1. **Nội suy:** `c̃ = Interp_bilinear(ctx, h × w)`. Đưa ctx về cùng kích thước không gian với f. Nội suy song tuyến tính mỗi giá trị mới từ 4 điểm lân cận, theo khoảng cách.
-2. **Nối kênh:** `u = [f ; c̃]` → (C_f + 256) × h × w.
-3. **Trộn cục bộ:** `h = ReLU(BN(W₃ * u))`, với W₃ là Conv 3×3, padding 1, không bias, C_f + 256 → C_f. Nhân 3×3 trộn đặc trưng CNN với ngữ cảnh trong vùng lân cận 3×3.
-4. **Tạo lượng chỉnh:** `Δf = W_o * h + b_o`, với W_o là Conv 1×1, C_f → C_f, **khởi tạo W_o = 0, b_o = 0**.
-5. **Cộng dư:** `f' = f + Δf`.
-
-Gộp lại:
+### 6.1. Bước 1 — Nội suy ctx về kích thước của f
 
 $$
-\boxed{\,f' = f + W_{o} * \mathrm{ReLU}\Big(\mathrm{BN}\big(W_{3} * [\,f;\ \mathrm{Interp}(\mathrm{ctx})\,]\big)\Big) + b_{o}\,}
+\tilde c = \mathrm{Interp}_{\text{bilinear}}\big(\mathrm{ctx};\ h\times w\big) \in \mathbb{R}^{B\times 256\times h\times w}
 $$
 
-### 6.3. Hình dạng tại ba điểm ghép
+**Chú thích:** $\tilde c$ (đọc là "c ngã") là ctx đã đổi kích thước. Phép nội suy **không có tham số**, làm riêng cho từng kênh.
 
-| Tầng | f | c̃ (ctx sau nội suy) | [f; c̃] | f' | Tham số |
-|---|---|---|---|---|---|
-| 1/8 (layer2) | 128 × 64 × 64 | 256 × 64 × 64 *(giữ nguyên)* | 384 × 64 × 64 | 128 × 64 × 64 | 0,46 triệu |
-| 1/16 (layer3) | 256 × 32 × 32 | 256 × 32 × 32 | 512 × 32 × 32 | 256 × 32 × 32 | 1,25 triệu |
-| 1/32 (layer4) | 512 × 16 × 16 | 256 × 16 × 16 | 768 × 16 × 16 | 512 × 16 × 16 | 3,80 triệu |
-| **Tổng** | | | | | **5,51 triệu** |
-
-Phần lớn tham số nằm ở tầng 1/32: Conv 3×3 có 768 × 512 × 9 ≈ 3,54 triệu trọng số.
-
-Chỉ có **một** bản ctx, dùng chung cho cả 3 FuseBlock. Ở tầng 1/16 và 1/32, nó được thu nhỏ bằng nội suy bilinear, nên mỗi ô khi đó đại diện cho 16 × 16 px (≈ 48 m) và 32 × 32 px (≈ 96 m).
-
-### 6.4. Khởi tạo bằng 0 (zero-init) — vì sao quan trọng?
-
-Ở bước train đầu tiên, W_o = 0 và b_o = 0, nên Δf = 0 và **f' = f** tại mọi tầng. Mô hình lai cho ra **đúng kết quả của ResNet34-UNet**. Clay chưa thể phá hỏng các đặc trưng ImageNet đã học.
-
-Mô hình vẫn học được. Với g = ∂L/∂f':
+**Nội suy song tuyến (bilinear) tính thế nào?** Với mỗi ô đích (i, j) trong lưới h × w, tìm toạ độ tương ứng (thường không nguyên) trên lưới nguồn 64 × 64 (giả sử dùng mặc định `align_corners=False` của PyTorch):
 
 $$
-\frac{\partial L}{\partial W_o} = g\, h^\top \neq 0, \qquad \frac{\partial L}{\partial h} = W_o^\top g = 0 \ \text{(chỉ ở bước 0)}
+u = \Big(i + \tfrac12\Big)\frac{64}{h} - \tfrac12, \qquad v = \Big(j + \tfrac12\Big)\frac{64}{w} - \tfrac12
 $$
 
-- Bước 0: chỉ W_o, b_o nhận gradient (vì h ≠ 0, là đầu ra ReLU của dữ liệu thật).
-- Từ bước 1: W_o ≠ 0, nên gradient chảy ngược vào W₃, BN và `clay_proj`.
-- Đóng góp của Clay tăng dần từ 0, **chỉ khi tối ưu thấy ngữ cảnh giúp giảm loss**.
+Đặt $i_0 = \lfloor u\rfloor$, $j_0 = \lfloor v\rfloor$, $\alpha = u - i_0$, $\beta = v - j_0$. Khi đó:
 
-Kỹ thuật này giống *zero convolution* trong ControlNet (Zhang và cộng sự, 2023).
+$$
+\tilde c(i,j) = (1-\alpha)(1-\beta)\,c(i_0,j_0) + (1-\alpha)\beta\,c(i_0,j_0{+}1) + \alpha(1-\beta)\,c(i_0{+}1,j_0) + \alpha\beta\,c(i_0{+}1,j_0{+}1)
+$$
 
-### 6.5. Vì sao nối kênh rồi conv, thay vì cộng thẳng ctx vào f?
+| Ký hiệu | Nghĩa |
+|---|---|
+| $(i, j)$ | Hàng, cột của ô đích (đánh số từ 0) |
+| $u, v$ | Toạ độ tương ứng trên lưới ctx 64 × 64 (số thực) |
+| $i_0, j_0$ | Ô nguồn gần nhất phía trên-trái |
+| $\alpha, \beta$ | Phần lẻ của u, v: khoảng cách tới ô trên-trái, trong [0, 1). (β ở đây khác β của BN) |
+| $c(\cdot,\cdot)$ | Giá trị ctx (một kênh) tại ô nguồn |
+| 4 hệ số $(1-\alpha)(1-\beta)$… | Trọng số của 4 ô lân cận; ô càng gần thì trọng số càng lớn; tổng 4 trọng số = 1 |
 
-- Cộng thẳng `f + proj(ctx)` buộc ngữ cảnh tác động như nhau ở mọi vị trí, bất kể CNN thấy gì tại đó.
-- Nối kênh rồi conv cho phép **Δf phụ thuộc vào cả f lẫn ctx**. Đó là nghĩa của chữ "có điều kiện". Ví dụ: cùng một pixel tối, nếu ngữ cảnh là *đô thị* thì có thể là bóng nhà; nếu ngữ cảnh là *đồng bằng ngập* thì nhiều khả năng là nước.
+![Nội suy ctx tại ba tầng](hinh/h11_noi_suy_bilinear.png)
 
-### 6.6. Vì sao không ghép ở 1/2 và 1/4?
+**Áp vào ba tầng:**
 
-- Patch của Clay là 8 × 8, nên **độ phân giải gốc cao nhất của ctx là 1/8**. Phóng ctx lên 1/4 hay 1/2 không thêm chi tiết biên, chỉ tốn thêm VRAM (Conv 3×3 ở tầng 1/2 chạy trên 256 × 256 vị trí).
-- f₁, f₂ chuyên giữ cạnh và chi tiết nhỏ (sông hẹp, mép nước). Giữ nguyên chúng nghĩa là skip tầng nông không bị nhiễu bởi ngữ cảnh thô.
+| Tầng | h | u | Kết quả |
+|---|---|---|---|
+| 1/8 | 64 | $u = i$, α = 0 | $\tilde c = \mathrm{ctx}$, **chép nguyên** |
+| 1/16 | 32 | $u = 2i + 0{,}5$, α = 0,5 | Mỗi ô = **trung bình khối 2 × 2** của ctx |
+| 1/32 | 16 | $u = 4i + 1{,}5$, α = 0,5 | Mỗi ô = trung bình **2 × 2 ở giữa** của khối 4 × 4 |
+
+Ở tầng 1/32, mỗi ô đích đại diện cho 4 × 4 = 16 ô ctx, nhưng bilinear chỉ đọc 4 ô ở giữa; **12 ô còn lại bị bỏ qua** (vì không bật `antialias`). Đây là một hạn chế nhỏ, nên ghi trung thực trong báo cáo.
+
+### 6.2. Bước 2 — Nối kênh
+
+$$
+u = [\,f;\ \tilde c\,] \in \mathbb{R}^{B\times(C_f+256)\times h\times w}
+$$
+
+Kênh 1 đến $C_f$ của u là f; kênh $C_f + 1$ đến $C_f + 256$ là $\tilde c$. Không có tham số. Đến đây, tại mỗi vị trí (i, j), ta có một vector chứa **cả** "CNN thấy gì" **lẫn** "Clay nói gì" về cùng một chỗ.
+
+| Tầng | Số kênh của u |
+|---|---|
+| 1/8 | 128 + 256 = **384** |
+| 1/16 | 256 + 256 = **512** |
+| 1/32 | 512 + 256 = **768** |
+
+### 6.3. Bước 3 — Conv 3×3 + BN + ReLU: trộn CNN với ngữ cảnh
+
+**Công thức Conv 3×3 tại một vị trí:**
+
+$$
+s_{b,o}(i,j) = \sum_{m=1}^{C_f+256}\ \sum_{\delta_i=-1}^{1}\ \sum_{\delta_j=-1}^{1} W_3[o, m, \delta_i, \delta_j]\cdot u_{b,m}(i+\delta_i,\ j+\delta_j), \qquad o = 1,\dots,C_f
+$$
+
+**Chú thích ký hiệu:**
+
+| Ký hiệu | Nghĩa | Kích thước |
+|---|---|---|
+| $W_3$ | Trọng số **học được** của Conv 3×3 | $C_f\times(C_f+256)\times 3\times 3$ |
+| $o$ | Chỉ số kênh ra (1 đến $C_f$) | |
+| $m$ | Chỉ số kênh vào (1 đến $C_f+256$) | |
+| $\delta_i, \delta_j$ | Độ lệch hàng, cột trong cửa sổ 3 × 3: −1, 0, +1 | |
+| $u_{b,m}(i+\delta_i, j+\delta_j)$ | Giá trị kênh m tại ô lân cận. Ô nằm ngoài biên coi bằng 0 (padding = 1) | |
+| $s_{b,o}(i,j)$ | Kết quả conv, kênh o, trước BN | 1 số |
+
+Padding = 1 giữ nguyên kích thước h × w. Không có bias (lý do giống mục 5.3: BN ngay sau).
+
+**Chỗ "kết hợp" thực sự nằm ở đây.** Tách $W_3$ thành hai phần theo chiều kênh vào:
+
+$$
+W_3 = [\,A \mid B\,], \qquad A\in\mathbb{R}^{C_f\times C_f\times 3\times 3},\quad B\in\mathbb{R}^{C_f\times 256\times 3\times 3}
+$$
+
+Khi đó (vì tổng theo m tách được thành hai đoạn):
+
+$$
+\boxed{\ s = A * f\ +\ B * \tilde c\ }
+$$
+
+![Conv 3×3 trên phần nối = A*f + B*c̃](hinh/h12_conv3x3_tach_A_B.png)
+
+| Phần | Ý nghĩa |
+|---|---|
+| $A * f$ | "Bằng chứng" từ CNN trong lân cận 3 × 3: biên, kết cấu, phổ cục bộ |
+| $B * \tilde c$ | "Bằng chứng" từ ngữ cảnh Clay trong lân cận 3 × 3 |
+| $s$ | Tổng hai bằng chứng, cho từng kênh ra o |
+
+Cửa sổ 3 × 3 cho phép ngữ cảnh của các ô bên cạnh ảnh hưởng tới ô giữa, và cũng giúp làm mờ bớt đường nối giữa 4 ô của Clay.
+
+**Tiếp theo là BN và ReLU:**
+
+$$
+h = \mathrm{ReLU}\big(\mathrm{BN}(s)\big), \qquad \mathrm{ReLU}(x) = \max(0, x)
+$$
+
+BN ở đây có cùng công thức như mục 5.4, với $C_f$ kênh (tham số $\gamma, \beta$ riêng). Ký hiệu $h \in \mathbb{R}^{B\times C_f\times h\times w}$ là đặc trưng trung gian ("hidden"). *(Chữ h in nghiêng chỉ tensor; h trong "h × w" chỉ chiều cao, hai thứ khác nhau.)*
+
+**Vì sao ReLU tạo ra "có điều kiện"?** Nếu không có ReLU, toàn bộ khối là tuyến tính, và đóng góp của ctx luôn là một lượng cố định $B * \tilde c$, cộng vào bất kể f là gì. Có ReLU, một kênh o chỉ "mở" khi $A*f + B*\tilde c$ (sau BN) **vượt 0**. Do đó:
+
+- Cùng một ctx, nhưng nếu f đã có bằng chứng ngược chiều rất mạnh thì tổng vẫn âm, kênh đóng lại, và ctx không tác động.
+- Cùng một f mơ hồ, thì ctx quyết định kênh nào mở.
+
+Nói cách khác, **tác động của ctx phụ thuộc vào f tại đúng vị trí đó**. Đây là nghĩa của chữ "có điều kiện" (conditional).
+
+### 6.4. Bước 4 — Conv 1×1 khởi tạo bằng 0: tạo lượng hiệu chỉnh Δf
+
+$$
+\Delta f_{b,o}(i,j) = \sum_{m=1}^{C_f} W_o[o,m]\cdot h_{b,m}(i,j) + b_o[o], \qquad o = 1,\dots,C_f
+$$
+
+**Chú thích ký hiệu:**
+
+| Ký hiệu | Nghĩa | Kích thước |
+|---|---|---|
+| $W_o$ | Trọng số **học được** của Conv 1×1 đầu ra (o = output) | $C_f\times C_f$ |
+| $b_o$ | Bias **học được** (lớp này có bias vì không có BN sau) | $C_f$ |
+| $\Delta f$ | "Lượng hiệu chỉnh" sẽ cộng vào f (Δ đọc là "đen-ta", nghĩa là "độ thay đổi") | $C_f\times h\times w$ |
+
+**Khởi tạo:** $W_o = 0$ và $b_o = 0$ (`nn.init.zeros_`). Hệ quả: lúc bắt đầu train, $\Delta f = 0$ ở mọi nơi.
+
+Lớp này có hai việc: (1) chọn và trộn các kênh trung gian h thành "hướng sửa" trong không gian kênh của f; (2) đóng vai **"van" điều chỉnh độ lớn**, mở từ 0 dần lên.
+
+### 6.5. Bước 5 — Kết nối dư
+
+$$
+f' = f + \Delta f
+$$
+
+f' có đúng hình dạng $C_f\times h\times w$ như f. Đường cộng thẳng f bảo đảm thông tin CNN gốc **luôn được giữ nguyên**; FuseBlock chỉ "cộng thêm" chứ không thay thế. Gradient cũng đi thẳng qua đường này về ResNet34 ($\partial f'/\partial f$ chứa ma trận đơn vị).
+
+### 6.6. Công thức FuseBlock đầy đủ
+
+$$
+\boxed{\ f' = f + W_o * \mathrm{ReLU}\Big(\mathrm{BN}\big(W_3 * [\,f;\ \mathrm{Interp}(\mathrm{ctx})\,]\big)\Big) + b_o\ }
+$$
+
+Viết tại một vị trí, kênh o, dùng dạng tách A, B:
+
+$$
+f'_o(i,j) = f_o(i,j) + \sum_{m=1}^{C_f} W_o[o,m]\cdot \mathrm{ReLU}\!\left(\gamma_m\frac{(A*f + B*\tilde c)_m(i,j) - \mu_m}{\sqrt{\sigma_m^2+\varepsilon}} + \beta_m\right) + b_o[o]
+$$
+
+**Bảng tổng hợp toàn bộ ký hiệu trong FuseBlock:**
+
+| Ký hiệu | Loại | Nghĩa |
+|---|---|---|
+| $f$ | Đầu vào | Đặc trưng ResNet34 tại tầng đang xét ($C_f\times h\times w$) |
+| $\mathrm{ctx}$ | Đầu vào | Bản đồ ngữ cảnh Clay (256 × 64 × 64), dùng chung 3 tầng |
+| $\mathrm{Interp}$ | Phép toán | Nội suy bilinear về h × w (không tham số) |
+| $\tilde c$ | Trung gian | ctx đã nội suy (256 × h × w) |
+| $[\,\cdot\,;\,\cdot\,]$ | Phép toán | Nối kênh (không tham số) |
+| $W_3 = [A\mid B]$ | **Học được** | Conv 3×3, $(C_f+256)\to C_f$, không bias |
+| $A$, $B$ | Phần của $W_3$ | Phần áp lên f, phần áp lên $\tilde c$ |
+| $*$ | Phép toán | Tích chập |
+| $\mu, \sigma^2$ | Thống kê | Trung bình, phương sai theo kênh (batch khi train, trung bình trượt khi suy luận) |
+| $\gamma, \beta$ | **Học được** | Co giãn, dịch của BN ($C_f$ mỗi loại) |
+| $\varepsilon$ | Hằng số | $10^{-5}$ |
+| $\mathrm{ReLU}$ | Hàm | $\max(0,x)$ |
+| $h$ | Trung gian | Đặc trưng ẩn ($C_f\times h\times w$) |
+| $W_o$, $b_o$ | **Học được** | Conv 1×1 $C_f\to C_f$, **khởi tạo 0** |
+| $\Delta f$ | Trung gian | Lượng hiệu chỉnh |
+| $f'$ | Đầu ra | Đặc trưng đã ghép ngữ cảnh ($C_f\times h\times w$) |
+
+### 6.7. Đếm tham số từng FuseBlock
+
+| Thành phần | Công thức | Fuse₃ ($C_f$=128) | Fuse₄ (256) | Fuse₅ (512) |
+|---|---|---|---|---|
+| $W_3$ | $C_f(C_f+256)\cdot 9$ | 442 368 | 1 179 648 | 3 538 944 |
+| BN ($\gamma,\beta$) | $2C_f$ | 256 | 512 | 1 024 |
+| $W_o$ + $b_o$ | $C_f^2 + C_f$ | 16 512 | 65 792 | 262 656 |
+| **Tổng** | | **459 136** | **1 245 952** | **3 802 624** |
+
+Tổng 3 FuseBlock: **5 507 712 ≈ 5,51 triệu**. Hơn 2/3 nằm ở $W_3$ của Fuse₅.
+
+### 6.8. Ví dụ số: cùng một pixel, hai ngữ cảnh
+
+Thu nhỏ để tính tay: $C_f = 2$ kênh CNN, ctx chỉ 1 kênh, chỉ xét ô giữa của nhân 3 × 3 (coi các ô lân cận giống hệt), và coi BN là phép đồng nhất ($\gamma=1, \beta=0, \mu=0, \sigma=1$).
+
+**Ý nghĩa giả định của các kênh:**
+
+- $f_1$: "trông giống mặt nước"; $f_2$: "trông giống bóng/mái tối".
+- ctx: $c = +1$ nghĩa là "đồng bằng ven sông", $c = -1$ nghĩa là "khu đô thị".
+
+**Pixel đang xét:** một vệt tối mơ hồ, $f = [\,0{,}5;\ 0{,}5\,]$.
+
+**Trọng số đã học** (giả định sau một thời gian train):
+
+$$
+A = \begin{bmatrix}0{,}8 & 0\\ 0 & 0{,}8\end{bmatrix},\quad
+B = \begin{bmatrix}1{,}0\\ -1{,}0\end{bmatrix},\quad
+W_o = \begin{bmatrix}0{,}5 & -0{,}5\\ -0{,}5 & 0{,}5\end{bmatrix},\quad b_o = 0
+$$
+
+**Trường hợp 1: ngữ cảnh "đồng bằng ven sông" (c = +1)**
+
+- $s = A f + B c = [\,0{,}4 + 1;\ 0{,}4 - 1\,] = [\,1{,}4;\ -0{,}6\,]$
+- $h = \mathrm{ReLU}(s) = [\,1{,}4;\ 0\,]$ (kênh 2 bị đóng)
+- $\Delta f = W_o h = [\,0{,}7;\ -0{,}7\,]$
+- $f' = f + \Delta f = [\,\mathbf{1{,}2};\ -0{,}2\,]$ → nghiêng hẳn về **nước**
+
+**Trường hợp 2: ngữ cảnh "đô thị" (c = −1)**
+
+- $s = [\,0{,}4 - 1;\ 0{,}4 + 1\,] = [\,-0{,}6;\ 1{,}4\,]$
+- $h = [\,0;\ 1{,}4\,]$
+- $\Delta f = [\,-0{,}7;\ 0{,}7\,]$
+- $f' = [\,-0{,}2;\ \mathbf{1{,}2}\,]$ → nghiêng hẳn về **bóng/mái tối**
+
+**Trường hợp 3: CNN đã chắc chắn là bóng, $f = [\,0;\ 2{,}0\,]$, dù ngữ cảnh là ven sông (c = +1)**
+
+- $s = [\,0 + 1;\ 1{,}6 - 1\,] = [\,1{,}0;\ 0{,}6\,]$
+- $h = [\,1{,}0;\ 0{,}6\,]$
+- $\Delta f = [\,0{,}5 - 0{,}3;\ -0{,}5 + 0{,}3\,] = [\,0{,}2;\ -0{,}2\,]$
+- $f' = [\,0{,}2;\ 1{,}8\,]$ → **vẫn là bóng**. Ngữ cảnh chỉ "kéo" nhẹ, không lật được bằng chứng CNN mạnh.
+
+**Trường hợp 4: lúc mới khởi tạo ($W_o = 0$, $b_o = 0$)**
+
+- Mọi trường hợp trên đều cho $\Delta f = 0$, nên $f' = f$. Mô hình hành xử y hệt ResNet34-UNet.
+
+**Trường hợp 5: tile bị context dropout (ctx = 0)**
+
+- $s = A f = [\,0{,}4;\ 0{,}4\,]$, $h = [\,0{,}4;\ 0{,}4\,]$, $\Delta f = [\,0;\ 0\,]$, nên $f' = f$. Khi không có Clay, FuseBlock gần như "đứng ngoài", và ResNet phải tự lo.
+
+Ba trường hợp đầu cho thấy đúng tinh thần thiết kế: **ngữ cảnh giải quyết chỗ mơ hồ, nhưng không đè lên bằng chứng cục bộ rõ ràng.**
+
+### 6.9. Khởi tạo bằng 0: gradient chạy thế nào?
+
+Ký hiệu $L$ là hàm loss, $g = \partial L / \partial f'$ là gradient đi từ decoder về tới $f'$ (cùng kích thước với f).
+
+**Gradient của từng phần:**
+
+$$
+\frac{\partial L}{\partial W_o[o,m]} = \sum_{b,i,j} g_{b,o}(i,j)\, h_{b,m}(i,j), \qquad
+\frac{\partial L}{\partial b_o[o]} = \sum_{b,i,j} g_{b,o}(i,j)
+$$
+
+$$
+\frac{\partial L}{\partial h_{b,m}(i,j)} = \sum_{o} W_o[o,m]\, g_{b,o}(i,j), \qquad
+\frac{\partial L}{\partial f} = g + (\text{phần đi qua } W_3)
+$$
+
+**Chú thích:** $\partial L/\partial X$ là đạo hàm riêng của loss theo X: cho biết thay đổi X một chút thì loss thay đổi bao nhiêu. Tổng $\sum_{b,i,j}$ là cộng dồn qua mọi tile và mọi vị trí, vì $W_o$ dùng chung ở mọi vị trí.
+
+**Bước 0** ($W_o = 0$):
+
+- $\partial L/\partial W_o \neq 0$, vì h ≠ 0 (h là ReLU của dữ liệu thật) và g ≠ 0.
+- $\partial L/\partial h = 0$ (vì nhân với $W_o = 0$), nên **$W_3$, BN của FuseBlock và `clay_proj` chưa nhận gradient**.
+- $\partial L/\partial f = g$: ResNet34 vẫn nhận gradient bình thường qua đường dư.
+
+**Từ bước 1:** sau một lần cập nhật, $W_o$ khác 0, nên gradient bắt đầu chảy ngược vào $W_3$ và `clay_proj`. Lượng đóng góp của Clay tăng dần từ 0, và chỉ tăng nếu điều đó giúp giảm loss.
+
+**Vì sao thiết kế như vậy?** ResNet34 đã có đặc trưng ImageNet tốt. Nếu FuseBlock khởi tạo ngẫu nhiên, ngay bước đầu $\Delta f$ sẽ là nhiễu lớn cộng vào f, làm hỏng đặc trưng đã học và train không ổn định. Zero-init giúp mô hình **bắt đầu từ một điểm an toàn đã biết** (ResNet34-UNet) rồi mới thêm Clay vào. Kỹ thuật này giống *zero convolution* trong ControlNet (Zhang và cộng sự, 2023).
+
+**Vì sao không khởi tạo $W_3$ bằng 0 luôn?** Nếu $W_3 = 0$ thì s = 0 ở mọi nơi, BN cho ra β = 0, và h = ReLU(0) = 0. Khi đó $\partial L/\partial W_o = g\,h^\top = 0$, còn gradient về $W_3$ phải đi qua ReLU tại điểm 0 (đạo hàm bằng 0 trong PyTorch), nên cũng bằng 0. Cả khối **"chết" vĩnh viễn**, không bao giờ học được. Chỉ cần **lớp cuối** ($W_o$) bằng 0 là đủ để Δf = 0, trong khi $W_3$ giữ khởi tạo ngẫu nhiên để h giàu thông tin.
+
+### 6.10. Vì sao nối kênh rồi conv, thay vì cộng thẳng ctx vào f?
+
+So sánh hai cách:
+
+| Cách | Công thức | Tác động của ctx |
+|---|---|---|
+| Cộng thẳng | $f' = f + P * \tilde c$ (P là một phép chiếu 256 → $C_f$) | Cố định, **không phụ thuộc f**: cùng ctx thì luôn cộng cùng một lượng |
+| FuseBlock | $f' = f + W_o * \mathrm{ReLU}(\mathrm{BN}(A*f + B*\tilde c))$ | **Phụ thuộc cả f lẫn ctx** nhờ ReLU (mục 6.3, ví dụ 6.8) |
+
+Cộng thẳng không làm được trường hợp 3 ở ví dụ 6.8: nó sẽ đẩy pixel "bóng chắc chắn" về phía nước chỉ vì ngữ cảnh là ven sông. FuseBlock thì không.
+
+### 6.11. Vì sao chỉ ghép ở 1/8, 1/16, 1/32?
+
+- **ctx không có chi tiết mịn hơn 1/8.** Patch của Clay là 8 × 8 px, nên mỗi ô ctx đã là tóm tắt của 8 × 8 px. Phóng ctx lên 1/4 hay 1/2 chỉ cho ra các khối giống nhau, không thêm thông tin biên.
+- **Tốn bộ nhớ.** Conv 3×3 ở tầng 1/2 phải chạy trên 256 × 256 vị trí với 64 + 256 = 320 kênh vào.
+- **Bảo vệ skip nông.** f₁, f₂ chuyên giữ cạnh và chi tiết nhỏ (sông hẹp, mép nước). Giữ nguyên chúng nghĩa là decoder có một nguồn biên "sạch", không bị ngữ cảnh thô làm nhoè.
+
+### 6.12. Tóm tắt mục 5–6 trong một sơ đồ chữ
+
+```text
+z₈, z₁₆, z₂₄ (3 × 1024×64²)
+   │ nối kênh
+   ▼
+Z (3072×64²) ──Conv1×1 W_p (3072→256)──BN(γ,β)──GELU──► ctx (256×64²)
+                                                         │ (train: Dropout2d 0,1 → tắt 30% tile)
+           ┌─────────────────────────────────────────────┼───────────────┐
+           ▼                                             ▼               ▼
+  Interp → 64×64 (chép)                         Interp → 32×32    Interp → 16×16
+           │                                             │               │
+f₃ ─[f₃;c̃]─Conv3×3─BN─ReLU─Conv1×1(0)─(+f₃)→ f'₃   (tương tự f'₄)  (tương tự f'₅)
+```
 
 ---
 
@@ -398,6 +932,21 @@ Mỗi khối (theo `segmentation_models_pytorch`) làm 3 việc:
 
 Số kênh decoder: (256, 128, 64, 32, 16).
 
+Viết thành công thức cho khối thứ k:
+
+$$
+d_k = \phi_2\Big(\phi_1\big([\,\mathrm{Up}_{\times 2}(d_{k-1});\ s_k\,]\big)\Big), \qquad \phi(x) = \mathrm{ReLU}\big(\mathrm{BN}(W * x)\big)
+$$
+
+| Ký hiệu | Nghĩa |
+|---|---|
+| $d_{k-1}$ | Đầu ra khối trước (với D1 là bottleneck $f'_5$) |
+| $\mathrm{Up}_{\times2}$ | Phóng to ×2 bằng nearest: $\mathrm{Up}(x)(i,j) = x(\lfloor i/2\rfloor, \lfloor j/2\rfloor)$ |
+| $s_k$ | Skip cùng kích thước (f'₄, f'₃, f₂, f₁; D5 không có) |
+| $[\,\cdot\,;\,\cdot\,]$ | Nối kênh |
+| $\phi_1, \phi_2$ | Hai lớp Conv 3×3 (padding 1) → BN → ReLU, mỗi lớp có trọng số W riêng |
+| $d_k$ | Đầu ra khối k |
+
 ### 8.3. Hình dạng qua từng khối
 
 | Khối | Đầu vào (sau ×2) | + Skip | Sau nối kênh | Đầu ra |
@@ -427,6 +976,16 @@ $$
 p = \sigma(z) = \frac{1}{1 + e^{-z}}
 $$
 
+**Chú thích ký hiệu:**
+
+| Ký hiệu | Nghĩa |
+|---|---|
+| $z$ | Logit tại một pixel (số thực bất kỳ) |
+| $e$ | Hằng số Euler ≈ 2,718 |
+| $e^{-z}$ | Rất lớn khi z âm nhiều; gần 0 khi z dương nhiều |
+| $\sigma$ | Ký hiệu hàm sigmoid (khác σ là độ lệch chuẩn ở BN) |
+| $p$ | Xác suất pixel là nước, trong (0, 1) |
+
 Sigmoid ép z về khoảng (0, 1) để thành **xác suất là nước**:
 
 | z | p |
@@ -441,11 +1000,27 @@ $$
 \text{mask}(i, j) = \begin{cases} 1 & \text{nếu } p(i, j) > t \\ 0 & \text{ngược lại} \end{cases}
 $$
 
+Trong đó $(i, j)$ là hàng, cột của pixel trên ảnh 512 × 512, $p(i,j)$ là xác suất tại pixel đó, $t$ là ngưỡng, và mask(i, j) = 1 nghĩa là "nước".
+
 Ngưỡng mặc định t = 0,5 (tương đương z > 0). Notebook quét t từ **0,20 đến 0,80, bước 0,05** trên tập validation (`tune_threshold`) để chọn ngưỡng tốt nhất.
 
 ### 9.4. Khi train
 
-Logit được đưa thẳng vào hàm loss có sẵn sigmoid bên trong (dạng `BCEWithLogits`), vì tính gộp như vậy ổn định số học hơn. Sigmoid riêng chỉ dùng lúc suy luận. Loss được tính ở **từng pixel** so với nhãn 0/1, rồi lấy trung bình.
+Logit được đưa thẳng vào hàm loss có sẵn sigmoid bên trong (dạng `BCEWithLogits`), vì tính gộp như vậy ổn định số học hơn. Sigmoid riêng chỉ dùng lúc suy luận. Loss được tính ở **từng pixel** so với nhãn 0/1, rồi lấy trung bình. Phần BCE (binary cross-entropy) có dạng:
+
+$$
+\mathcal{L}_{BCE} = -\frac{1}{N}\sum_{n=1}^{N}\Big[\,y_n\log p_n + (1-y_n)\log(1-p_n)\,\Big], \qquad p_n = \sigma(z_n)
+$$
+
+| Ký hiệu | Nghĩa |
+|---|---|
+| $N$ | Tổng số pixel được tính loss (B × 512 × 512, trừ pixel không có nhãn nếu có) |
+| $n$ | Chỉ số một pixel |
+| $y_n$ | Nhãn thật: 1 = nước, 0 = không |
+| $p_n$ | Xác suất mô hình dự đoán |
+| $\log$ | Logarit tự nhiên |
+
+Pixel là nước ($y=1$): loss = $-\log p$, nhỏ khi p gần 1. Pixel không phải nước ($y=0$): loss = $-\log(1-p)$, nhỏ khi p gần 0. (Nếu notebook kết hợp thêm loss khác, ví dụ Dice, thì cộng thêm vào đây.)
 
 ---
 
